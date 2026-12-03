@@ -19,7 +19,7 @@
 | 画像 | `public/jellyfish/` に置き、DB にはファイル名だけ保存。管理画面からのアップロードが必要になったら Vercel Blob |
 | 管理画面の認証 | 環境変数のパスワード + 署名付き Cookie(ユーザーテーブルは作らない) |
 | テスト | ロジック(投票の上限判定など)は Vitest。見た目は目視 + Lighthouse |
-| パッケージ管理 | npm(`package-lock.json` をコミット)。Node 22 |
+| パッケージ管理 | **pnpm**(`pnpm-lock.yaml` をコミット、`packageManager` で版を固定)。Node 22 |
 | ホスティング | Vercel (Hobby)。`main` が本番、PR はプレビュー |
 
 ## デザインの決めごと
@@ -67,10 +67,10 @@
 
 ## 確認コマンド
 ```bash
-npm run dev     # 開発サーバー
-npm run build   # 本番ビルド(PR前に必ず通す)
-npm run lint    # ESLint
-npm test        # Vitest(導入後)
+pnpm dev      # 開発サーバー
+pnpm build    # 本番ビルド(PR前に必ず通す)
+pnpm lint     # ESLint
+pnpm test     # Vitest(導入後)
 ```
 
 ## プライバシー・安全

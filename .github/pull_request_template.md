@@ -17,8 +17,8 @@ Closes #
 <!-- どう動かして確認したか -->
 
 ## チェックリスト
-- [ ] `npm run build` が通る
-- [ ] `npm run lint` が通る
+- [ ] `pnpm build` が通る
+- [ ] `pnpm lint` が通る
 - [ ] 3つのテーマで文字が読める(コントラスト)
 - [ ] `prefers-reduced-motion` でアニメーションが止まる
 - [ ] スマホ幅(360px〜)で崩れない

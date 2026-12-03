@@ -12,8 +12,8 @@ Next.js (App Router) + Vercel のリニューアル版です。旧 Rails 版は�
 ## 開発
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 ## 画像
