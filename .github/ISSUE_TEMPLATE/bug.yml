@@ -1,0 +1,26 @@
+name: 不具合
+description: 動きがおかしいところ
+title: "[不具合] "
+labels:
+  - bug
+assignees:
+  - hiiragi17
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 何が起きたか
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      placeholder: "1. ...\n2. ..."
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 環境
+      description: ブラウザ、端末、昼・夕方・夜のどのテーマか

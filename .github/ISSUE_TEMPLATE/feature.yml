@@ -1,0 +1,27 @@
+name: 機能・タスク
+description: 作りたいもの、やること
+title: "[機能] "
+labels: []
+assignees:
+  - hiiragi17
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: 内容
+      description: 何を、なぜ作るか
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 完了条件
+      description: チェックリストで書く
+      placeholder: "- [ ] ..."
+    validations:
+      required: true
+  - type: input
+    id: deps
+    attributes:
+      label: 依存するイシュー
+      placeholder: "#1, #2"
