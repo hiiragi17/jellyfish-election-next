@@ -39,13 +39,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // サーバーと最初の描画を揃えるため、保存値はマウント後に読む(<html data-theme> は init-script が先に設定済み)
   const [mode, setMode] = useState<ThemeMode>("auto");
   const [theme, setTheme] = useState<ThemeName | null>(null);
+  // 保存値を読み終えるまで data-theme を触らない(読む前の "auto" で上書きすると、手動で選んだテーマが一瞬ちらつく)
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 外部(localStorage)の値をマウント後に反映する
     setMode(readStoredMode());
+    setReady(true);
   }, []);
 
   useEffect(() => {
+    if (!ready) return;
     const apply = () => {
       const next = resolveTheme(mode);
       document.documentElement.setAttribute("data-theme", next);
@@ -54,7 +58,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     apply();
     const id = window.setInterval(apply, 60_000);
     return () => window.clearInterval(id);
-  }, [mode]);
+  }, [mode, ready]);
 
   const cycleMode = useCallback(() => {
     setMode((current) => {
