@@ -1,79 +1,127 @@
-# CLAUDE.md — クラゲ総選挙 (jellyfish-election-next)
+# クラゲ総選挙 (jellyfish-election-next)
 
-このリポジトリで作業するときの決めごと。迷ったらここに従う。変えたいときは、このファイルを直すPRを出す。
+クラゲの選抜メンバーを、みんなの投票で決める総選挙サイト。旧 Rails 版 (`hiiragi17/jellyfish-election`) のリニューアル。個人開発(オーナー: `hiiragi17`)。
+決めごとはこのファイルが正。覆したいときは、実装の前に提案・確認する。
 
-## プロジェクト
-- **何か**: クラゲの選抜メンバーを、みんなの投票で決める総選挙サイト。旧 Rails 版 (`hiiragi17/jellyfish-election`) のリニューアル。
-- **オーナー**: `hiiragi17`(個人プロジェクト)。
-- **言語**: 画面の文言・コミット・イシュー・PR・コメントはすべて**日本語**。コード中の識別子は英語。
-- **旧機能は引き継ぐ**: クラゲ一覧と詳細、投票(旧「いいね」)、コメント、ランキング、管理画面。
+## 現在地
+リポジトリ作成・デザインモック・イシュー作成まで完了。実装はこれから(#1 から順に)。進め方は GitHub のイシューが正。
 
-## 技術スタック(決定事項)
+## 最重要ルール
+- **見た目の正解は `design/mock/`**(Claude Design の `.dc.html`)。迷ったらモックに合わせる。`design/` はビルド・import の対象にしない(tsconfig で exclude)。
+- 画面の文言・コミット・イシュー・PR・コメントはすべて**日本語**。識別子は英語。
+- タスクは**1イシュー=1ブランチ**で進め、**1タスク=1コミット単位**を目安にする。完了時は、イシューの完了条件を自分で確認してからコミットする。
+- 秘密情報(`.env`、鍵、トークン)は絶対にコミットしない。値は Vercel の環境変数に置き、名前だけ `.env.example` に書く。
+- 個人情報(名前、メール、IP)を、外部サービスへのリクエスト・ログ・イシュー・PR に書かない。
+
+## 技術スタック
 | 項目 | 決定 |
 |---|---|
-| フレームワーク | Next.js (App Router) + TypeScript |
-| スタイル | **素の CSS**(`app/globals.css` + CSS Modules)。Tailwind は使わない。色は CSS 変数で持つ |
+| フレームワーク | Next.js 16 (App Router) + React 19 + TypeScript |
+| スタイル | Tailwind CSS 4。**テーマ(昼/夕方/夜)・クラゲのアニメーションは CSS 変数 + `globals.css` の素の CSS** で持つ(`design/mock/theme.css` が元) |
 | フォント | `next/font` で Zen Maru Gothic |
-| DB | Neon (Postgres) の無料枠。接続は `@neondatabase/serverless` |
-| ORM | Drizzle ORM(マイグレーションは `drizzle-kit`) |
-| 画像 | `public/jellyfish/` に置き、DB にはファイル名だけ保存。管理画面からのアップロードが必要になったら Vercel Blob |
-| 管理画面の認証 | 環境変数のパスワード + 署名付き Cookie(ユーザーテーブルは作らない) |
-| テスト | ロジック(投票の上限判定など)は Vitest。見た目は目視 + Lighthouse |
-| パッケージ管理 | **pnpm**(`pnpm-lock.yaml` をコミット、`packageManager` で版を固定)。Node 22 |
+| DB | Neon (Postgres) 無料枠。`@neondatabase/serverless` + Drizzle ORM(`drizzle-kit` でマイグレーション) |
+| 画像 | `public/jellyfish/` に置き、DB にはファイル名と `alt` を保存。管理画面アップロードが必要になったら Vercel Blob |
+| 管理画面の認証 | 環境変数のパスワード + 署名付き Cookie。サインアップは作らない。`/admin/*` は `middleware.ts` で認証ガード。公開 UI にログインへのリンクは出さない |
+| テスト | Vitest(ロジック) + Playwright(E2E スモーク: トップ表示・投票) |
+| Lint | ESLint 9(flat config)+ `tsc --noEmit` |
+| パッケージ管理 | **pnpm**(`packageManager` で版固定、`pnpm-lock.yaml` をコミット)。Node 24 |
 | ホスティング | Vercel (Hobby)。`main` が本番、PR はプレビュー |
+| CI | GitHub Actions(lint / tsc / test / build)。Dependabot は毎週月曜 9:00 JST |
+
+> Next.js 16 は学習データと API が違うことがある。実装前に `node_modules/next/dist/docs/` の該当ガイドを読む(`AGENTS.md` 参照)。
+
+## コマンド
+```bash
+pnpm install        # 依存インストール
+pnpm dev            # 開発サーバー
+pnpm build          # 本番ビルド(PR前に必ず通す)
+pnpm lint           # ESLint
+pnpm exec tsc --noEmit  # 型チェック
+pnpm test           # Vitest
+pnpm test:e2e       # Playwright(導入後)
+```
+
+## ディレクトリ構成(計画)
+```
+src/
+  app/
+    (public)/            # 公開側(Route Group)
+      page.tsx           # トップ
+      vote/              # 投票一覧 + [id]/ 詳細
+      ranking/           # 開票結果
+      references/        # 参考サイト(旧「参考文献」)
+      terms/, privacy/   # 利用規約・プライバシー(静的)
+    admin/               # 管理画面(認証必須)
+    layout.tsx, globals.css, not-found.tsx
+  components/
+    ui/                  # 汎用UI(button, card, toast)
+    layout/              # header, footer, nav
+    jellyfish/           # Jellyfish SVG, Bubbles, Sky, DriftingJellyfish
+    theme/               # テーマ切り替え
+  lib/
+    db/                  # client.ts, schema.ts(Drizzle)
+    queries/             # データ取得(SELECT。Server Components から呼ぶ)
+    actions/             # Server Actions(投票・管理画面の INSERT/UPDATE/DELETE)
+    theme/               # 時刻判定(theme.js の移植)
+    utils/
+  middleware.ts          # /admin/* 認証ガード
+design/mock/             # デザインモック(見た目の正。ビルド対象外)
+docs/                    # 詳細ドキュメント、credits.md
+public/jellyfish/        # クラゲ写真
+```
+エイリアス: `@/*` → `./src/*`。
 
 ## デザインの決めごと
-- **見た目の正解は `design/mock/`**(Claude Design の `.dc.html`)。`theme.css` / `theme.js` が昼夜テーマの元。
-- 昼 / 夕方 / 夜 を時刻で自動切り替え(6:00–15:59 昼、16:00–18:59 夕方、それ以外 夜)。手動は 自動 → 昼 → 夕方 → 夜。端末の時刻で判定する。
+- 昼 / 夕方 / 夜 を時刻で自動切り替え(6:00–15:59 昼、16:00–18:59 夕方、それ以外 夜)。端末の時刻で判定。手動は 自動 → 昼 → 夕方 → 夜。切り替えは約1.4秒のクロスフェード。
 - クラゲは**ふわふわ漂う**のが核。傘の伸縮、触手の揺れ、上下左右のゆれ、泡、遠くを横切る小さなクラゲ。
 - `prefers-reduced-motion` では必ずアニメーションを止める。
 - 文字は各テーマでコントラスト 4.5:1 以上(大きい文字は 3:1)。月・太陽はメニューと重ねない。
-- 装飾の SVG は `aria-hidden="true"`。操作は `<button>` / `<a>`(div にクリックを付けない)。絵文字はアイコンに使わない。
+- 装飾の SVG は `aria-hidden="true"`。操作は `<button>` / `<a>`(div にクリックを付けない)。絵文字はアイコンに使わない。写真には `alt` を付ける。
 - スマホ幅(360px〜)で崩れないこと。
 
 ## データと投票のルール
-- 1日3票まで。日付は **JST 0:00** で切り替え。
+- 1日3票まで(同じクラゲにも入れられる)。日付は **JST 0:00** で切り替え。
 - 重複判定は Cookie + IP。**IP は生で保存せず、ハッシュにして保存**する。
-- コメントは文字数制限と連投制限を入れる。管理画面から削除できる。
+- 順位は、0票も一覧に出し、同票は同順位にする。
+- 投票期間(開始日・終了日)を持つ。終了後は投票を止めて、結果だけ見られるようにする。
 
-## ブランチ
+## コーディング規約
+- **Server Components 優先**。データ取得は `lib/queries/`。フォームやインタラクティブな部品だけ Client Components。
+- 書き込みは Server Actions(`lib/actions/`、`"use server"`)。
+- 型は `strict: true`。`any` を避ける。
+- **import**: 同階層は `./x`、親1階層は `../x` まで。**親2階層以上は `@/*` エイリアス必須**(ESLint の `no-restricted-imports` で検査)。
+- コメントは「なぜ」が非自明なときだけ。
+- DB マイグレーションは、Drizzle が生成した SQL をそのままコミットする。手で編集しない。
+
+## ブランチ・コミット
 - `main` は常にデプロイ可能に保つ。**`main` へ直接プッシュしない**(リポジトリの初期整備を除く)。
-- ブランチ名: `feat/<イシュー番号>-<短い英語>`、`fix/…`、`chore/…`、`docs/…`。例: `feat/2-theme`。
-- Claude のクラウドセッションでは、セッションに指定されたブランチ(`claude/…`)を使う。
-- 1ブランチ = 1イシュー(または密接な少数のイシュー)。
+- ブランチ名は、Claude のクラウドセッションでは指定される `claude/<名前>`。手作業のときは `feat/<番号>-<名前>`、`fix/…`、`chore/…`。
+- コミットは日本語で、種別を付ける: `feat:` `fix:` `style:` `refactor:` `docs:` `chore:` `test:`(依存更新は `chore(deps):`)。
+- 関連イシューは末尾に付ける: `feat: 昼夜夕方のテーマを追加 (Refs #2)`。
 
-## コミット
-- 日本語で、先頭に種別: `feat:` `fix:` `style:` `refactor:` `docs:` `chore:` `test:`。
-- 例: `feat: 昼夜夕方のテーマを追加 (#2)`。関連イシュー番号を末尾に付ける。
-- `.env` や鍵は絶対にコミットしない(`.gitignore` 済み)。値は Vercel の環境変数に置き、必要な名前だけ `.env.example` に書く。
+## GitHub PR ルール
+- **PR は、オーナーが頼んだときだけ作る。**
+- PR 本文は**日本語**。`.github/pull_request_template.md` の見出しを埋める(認証情報や関係ない項目は書かない)。
+- **assignee に `hiiragi17` を設定する**。レビュアーは指定しない。
+- 関連イシューは本文に `Closes #<番号>` で紐づける。ラベルもイシューに合わせる。
+- 見た目が変わるときは、**昼・夕方・夜**のスクリーンショットを貼る。
+- マージは **Create a merge commit**(通常のマージ)。マージ後のブランチは自動削除(リポジトリ設定 `Automatically delete head branches` を有効にする)。
+- PR を作ったら、CI とレビューコメントを見守る。ビルドが落ちたら直す。テストを無効にして通さない。
 
-## プルリクエスト
-- **PR は、オーナーが頼んだときだけ作る。** 勝手に作らない。
-- 作るとき:
-  1. `.github/pull_request_template.md` の見出しを埋める(認証情報や関係ない項目は書かない)。
-  2. **Assignees に `hiiragi17` を入れる。** レビュアーは指定しない(個人プロジェクトのため)。
-  3. タイトルは日本語で、コミットと同じ種別プレフィックス。例: `feat: 昼夜夕方のテーマ`。
-  4. 本文に `Closes #<番号>` を書いて、イシューと紐づける。
-  5. イシューのラベルを PR にも付ける。
-  6. 見た目が変わるときは、**昼・夕方・夜**のスクリーンショットを貼る。
-  7. Claude が作る PR は、本文の末尾に、セッションが指定する署名行を付ける。
-- マージは **Squash and merge**。マージ後はブランチを削除する。
-- PR を作ったら、そのPRのCI・コメントを見守る(ビルドが落ちたら直す。テストを無効にして通さない)。
+## レビューコメント対応ルール
+PR には CodeRabbit などの bot レビューが付く。基本方針:
+- **小さく明確な指摘**(typo / lint / 表記揺れ / docs の整合性)→ すぐ修正コミット。
+- **セキュリティ・データ整合性の指摘**(二重投票、競合、SQL インジェクション、秘密情報)→ 妥当性を確認して修正。
+- **設計に影響する指摘**(責務分離、依存の変更)→ 自己判断せず、オーナーに確認してから対応。
+- 複数の bot から同じ指摘が来たら、1コミットにまとめて反映する。
+- 指摘が誤っていることもある。**指摘も自分の記録も、無条件には信頼しない。**
+- bot / 人を問わず、全てのレビューコメントにスレッド返信する。返信には「対応コミットの hash」と「何をどう変えたか」を書く。対応しないときは理由を書く。
+- スキップしてよいもの: 「Review in progress」の進捗通知、すでに直した指摘との重複、bot の「お礼・確認」の自動返信(返すと無限ループになる)。
 
-## イシュー
-- テンプレートは `.github/ISSUE_TEMPLATE/`。**Assignees は `hiiragi17`**。
-- ラベル: `setup` `design` `frontend` `backend` `admin` `accessibility` `chore` `documentation` `bug` `later`(次のリリース以降)。
-- 完了条件をチェックリストで書く。依存するイシューは `#番号` で書く。
-
-## 確認コマンド
-```bash
-pnpm dev      # 開発サーバー
-pnpm build    # 本番ビルド(PR前に必ず通す)
-pnpm lint     # ESLint
-pnpm test     # Vitest(導入後)
-```
-
-## プライバシー・安全
-- 個人情報(名前、メール、IP)を、外部サービスへのリクエストやログ、イシュー、PR に書かない。
-- 写真は、再配布が許可されたフリー素材だけ。出典とライセンスを `docs/credits.md` に必ず記録する。
+## 著作権・素材
+- 写真は、再配布が許可されたフリー素材だけ。出典・作者・ライセンス・クレジット要否を `docs/credits.md` に必ず記録する。
+- クラゲの説明文は、参考サイトの文章をコピーせず、自分の言葉で書く。参考にしたサイトは `references` ページに載せる。
 - 公開リポジトリなので、秘密情報・個人情報・利用条件が不明な素材は入れない。
+
+## 詳細ドキュメント
+詳細は `docs/` に置く(必要になったら作る): `docs/design.md`(DB 設計・画面一覧)、`docs/setup.md`(環境構築)、`docs/credits.md`(素材のクレジット)。
