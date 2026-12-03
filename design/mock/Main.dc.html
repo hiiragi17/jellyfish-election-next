@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>クラゲ総選挙 トップ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+<script src="./theme.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+.jf{--c:#ff9ecb;display:block;width:100%;height:100%;overflow:visible;filter:var(--jfFilter)}
+.jf .bell{fill:var(--c);fill-opacity:.85;stroke:rgba(255,255,255,.8);stroke-width:2}
+.jf .shine{fill:#fff;opacity:.6}
+.jf .eye{fill:#12305a}
+.jf .blush{fill:#ff7eb6;opacity:.55}
+.jf .smile{fill:none;stroke:#12305a;stroke-width:3;stroke-linecap:round}
+.jf .t{fill:none;stroke:var(--c);stroke-width:5;stroke-linecap:round;opacity:.85;transform-box:fill-box;transform-origin:50% 0;animation:sway 3.6s ease-in-out infinite alternate}
+.jf .b{transform-box:fill-box;transform-origin:50% 100%;animation:pulse 3.2s ease-in-out infinite}
+@keyframes sway{from{transform:skewX(-8deg) scaleY(1)}to{transform:skewX(8deg) scaleY(1.07)}}
+@keyframes pulse{0%,100%{transform:scale(1,1)}50%{transform:scale(1.07,.92)}}
+@keyframes bob{0%,100%{transform:translate(0,0) rotate(-2deg)}25%{transform:translate(28px,-32px) rotate(2deg)}50%{transform:translate(-8px,-60px) rotate(-1deg)}75%{transform:translate(-32px,-26px) rotate(3deg)}}
+@keyframes rise{0%{transform:translate(0,0) scale(.8);opacity:0}10%{opacity:1}30%{transform:translate(18px,-230px) scale(1)}55%{transform:translate(-16px,-420px)}80%{transform:translate(14px,-600px)}100%{transform:translate(-6px,-780px) scale(1.1);opacity:0}}
+@keyframes cross{from{transform:translateX(-160px)}to{transform:translateX(1500px)}}
+.bob{animation:bob 7s ease-in-out infinite}
+.bub{position:absolute;bottom:-30px;border-radius:50%;background:var(--bubble);border:1px solid var(--border);animation:rise 12s linear infinite}
+.far{position:absolute;left:0;opacity:.5;filter:blur(1px);animation:cross 44s linear infinite}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 28px;border-radius:999px;font-weight:700;font-size:17px;text-decoration:none;border:0;cursor:pointer;font-family:inherit}
+.btn-main{background:var(--accent);color:var(--onAccent);box-shadow:0 0 28px var(--glow)}
+.btn-sub{background:transparent;color:var(--text);border:2px solid var(--border)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:28px;backdrop-filter:blur(6px)}
+.nav a{text-decoration:none;font-weight:700;padding:10px 14px;border-radius:999px}
+.nav a:hover{background:var(--card)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</helmet>
+
+<div class="page">
+
+  <!-- 空(星・月・太陽) -->
+  <div class="sky" aria-hidden="true"><div class="dusk"></div><div class="stars"></div><div class="moon"></div><div class="sun"></div></div>
+
+  <!-- 小さなクラゲの群れ(ページ全体をふわふわ横切る) -->
+  <div class="drift" aria-hidden="true" style="height:1950px">
+    <div class="far farL" style="top:120px;width:44px;height:62px;animation-duration:64s;animation-delay:-8s"><div class="bob" style="width:100%;height:100%;animation-duration:6s"><svg class="jf" viewBox="0 0 200 280" style="--c:#7ee8e0"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far" style="top:220px;width:72px;height:100px;animation-duration:48s;animation-delay:-30s"><div class="bob" style="width:100%;height:100%;animation-duration:7s"><svg class="jf" viewBox="0 0 200 280" style="--c:#b9a4ff"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far farL" style="top:330px;width:50px;height:70px;animation-duration:58s;animation-delay:-12s"><div class="bob" style="width:100%;height:100%;animation-duration:5s"><svg class="jf" viewBox="0 0 200 280" style="--c:#ff9ecb"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far" style="top:430px;width:96px;height:134px;opacity:.3;animation-duration:74s;animation-delay:-40s"><div class="bob" style="width:100%;height:100%;animation-duration:9s"><svg class="jf" viewBox="0 0 200 280" style="--c:#8fd0ff"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far farL" style="top:520px;width:40px;height:56px;animation-duration:44s;animation-delay:-20s"><div class="bob" style="width:100%;height:100%;animation-duration:5s"><svg class="jf" viewBox="0 0 200 280" style="--c:#ffc09f"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far" style="top:640px;width:64px;height:90px;animation-duration:56s;animation-delay:-5s"><div class="bob" style="width:100%;height:100%;animation-duration:7s"><svg class="jf" viewBox="0 0 200 280" style="--c:#ffe38f"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far farL" style="top:760px;width:46px;height:64px;animation-duration:66s;animation-delay:-34s"><div class="bob" style="width:100%;height:100%;animation-duration:6s"><svg class="jf" viewBox="0 0 200 280" style="--c:#b9a4ff"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far" style="top:860px;width:80px;height:112px;animation-duration:50s;animation-delay:-18s"><div class="bob" style="width:100%;height:100%;animation-duration:8s"><svg class="jf" viewBox="0 0 200 280" style="--c:#7ee8e0"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far" style="top:1020px;width:56px;height:78px;animation-duration:60s;animation-delay:-44s"><div class="bob" style="width:100%;height:100%;animation-duration:6s"><svg class="jf" viewBox="0 0 200 280" style="--c:#ff9ecb"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far farL" style="top:1180px;width:42px;height:58px;animation-duration:46s;animation-delay:-9s"><div class="bob" style="width:100%;height:100%;animation-duration:5s"><svg class="jf" viewBox="0 0 200 280" style="--c:#8fd0ff"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far farL" style="top:1330px;width:74px;height:104px;animation-duration:68s;animation-delay:-28s"><div class="bob" style="width:100%;height:100%;animation-duration:8s"><svg class="jf" viewBox="0 0 200 280" style="--c:#ffc09f"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far" style="top:1480px;width:52px;height:72px;animation-duration:54s;animation-delay:-36s"><div class="bob" style="width:100%;height:100%;animation-duration:6s"><svg class="jf" viewBox="0 0 200 280" style="--c:#b9a4ff"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far farL" style="top:1620px;width:66px;height:92px;animation-duration:62s;animation-delay:-15s"><div class="bob" style="width:100%;height:100%;animation-duration:7s"><svg class="jf" viewBox="0 0 200 280" style="--c:#7ee8e0"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far" style="top:1760px;width:48px;height:66px;animation-duration:52s;animation-delay:-22s"><div class="bob" style="width:100%;height:100%;animation-duration:5s"><svg class="jf" viewBox="0 0 200 280" style="--c:#ffe38f"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+  </div>
+
+  <!-- 遠くを横切る小さなクラゲ -->
+  <div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:900px;pointer-events:none;z-index:0">
+    <div class="far" style="top:300px;width:64px;height:90px">
+      <div class="bob" style="width:100%;height:100%;animation-duration:5s">
+        <svg class="jf" viewBox="0 0 200 280" style="--c:#b9a4ff"><g class="t"><path d="M70 128 C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128 C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120 C28 56 66 20 100 20 C134 20 172 56 172 120 C160 128 152 122 142 130 C130 138 118 128 100 134 C82 128 70 138 58 130 C48 122 40 128 28 120 Z"/></g></svg>
+      </div>
+    </div>
+    <div class="far" style="top:560px;width:48px;height:68px;animation-duration:58s;animation-delay:-26s">
+      <div class="bob" style="width:100%;height:100%;animation-duration:6s">
+        <svg class="jf" viewBox="0 0 200 280" style="--c:#7ee8e0"><g class="t"><path d="M70 128 C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128 C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120 C28 56 66 20 100 20 C134 20 172 56 172 120 C160 128 152 122 142 130 C130 138 118 128 100 134 C82 128 70 138 58 130 C48 122 40 128 28 120 Z"/></g></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ヘッダー -->
+  <header style="position:relative;z-index:2;max-width:1200px;margin:0 auto;padding:20px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px">
+    <a href="Main.dc.html" style="display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:900;font-size:22px">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 18C4 9 10 4 17 4s13 5 13 14c-3 2-5 0-7 2-2 2-4 0-6 2-2-2-4 0-6-2-2-2-4 0-7-2z" style="fill:var(--accent2)"/><circle cx="12" cy="14" r="1.8" fill="#12305a"/><circle cx="22" cy="14" r="1.8" fill="#12305a"/></svg>
+      クラゲ総選挙
+    </a>
+    <nav class="nav" style="margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px">
+      <a href="Vote.dc.html">投票する</a>
+      <a href="Ranking.dc.html">開票結果</a>
+      <a href="Vote.dc.html">クラゲ図鑑</a>
+      <button onClick="{{toggle}}" aria-label="{{toggleAria}}" title="自動 → 昼 → 夕方 → 夜 の順に切り替わります" style="margin-left:8px;min-height:44px;padding:0 16px 0 12px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text);font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:8px">
+        <sc-if value="{{isNight}}" hint-placeholder-val="{{ true }}">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+        </sc-if>
+        <sc-if value="{{isDay}}" hint-placeholder-val="{{ false }}">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>
+        </sc-if>
+        {{toggleLabel}}
+      </button>
+    </nav>
+  </header>
+
+  <!-- ヒーロー -->
+  <section style="position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:24px 24px 40px;display:flex;flex-wrap:wrap;align-items:center;gap:24px">
+    <div style="flex:1 1 440px;min-width:0">
+      <div style="display:inline-block;padding:6px 16px;border-radius:999px;background:var(--card);border:1px solid var(--border);font-weight:700;color:var(--accentText)">第1回 開催中</div>
+      <h1 style="margin:20px 0 0;font-size:84px;line-height:1.05;font-weight:900;letter-spacing:.02em">クラゲ<br>総選挙</h1>
+      <p style="margin:24px 0 0;font-size:20px;line-height:1.8;color:var(--muted);max-width:30em">ふわふわ漂う、わたしの推しクラゲ。<br>選抜メンバー上位を、みんなの投票で決めよう！</p>
+      <div style="margin-top:32px;display:flex;flex-wrap:wrap;gap:16px">
+        <a class="btn btn-main" href="Vote.dc.html">推しに投票する</a>
+        <a class="btn btn-sub" href="Ranking.dc.html">いまの順位を見る</a>
+      </div>
+      <p style="margin:28px 0 0;font-size:16px;color:var(--muted)">開票まで あと <strong style="color:var(--accentText);font-size:26px">3</strong> 日　/　1日3票まで</p>
+    </div>
+
+    <div style="flex:1 1 380px;height:560px;position:relative">
+      <div class="bob" style="position:absolute;left:18%;top:10px;width:280px;height:392px">
+        <svg class="jf" viewBox="0 0 200 280" aria-hidden="true" style="--c:#ff9ecb">
+          <g class="t" style="animation-delay:-.4s"><path d="M62 128 C52 165 76 190 60 240"/></g>
+          <g class="t" style="animation-delay:-1.2s"><path d="M82 132 C74 170 94 200 82 255"/></g>
+          <g class="t" style="animation-delay:-2s"><path d="M100 134 C108 175 90 205 102 265"/></g>
+          <g class="t" style="animation-delay:-.8s"><path d="M120 132 C128 170 108 200 120 250"/></g>
+          <g class="t" style="animation-delay:-1.6s"><path d="M140 128 C150 165 126 190 142 238"/></g>
+          <g class="b">
+            <path class="bell" d="M28 120 C28 56 66 20 100 20 C134 20 172 56 172 120 C160 128 152 122 142 130 C130 138 118 128 100 134 C82 128 70 138 58 130 C48 122 40 128 28 120 Z"/>
+            <ellipse class="shine" cx="70" cy="52" rx="18" ry="9" transform="rotate(-25 70 52)"/>
+            <circle class="eye" cx="78" cy="88" r="5.5"/><circle class="eye" cx="122" cy="88" r="5.5"/>
+            <ellipse class="blush" cx="64" cy="100" rx="9" ry="5"/><ellipse class="blush" cx="136" cy="100" rx="9" ry="5"/>
+            <path class="smile" d="M92 98 Q100 108 108 98"/>
+          </g>
+        </svg>
+      </div>
+      <div class="bob" style="position:absolute;left:0;top:300px;width:130px;height:182px;animation-delay:-2.5s;animation-duration:8s">
+        <svg class="jf" viewBox="0 0 200 280" aria-hidden="true" style="--c:#b9a4ff">
+          <g class="t" style="animation-delay:-.6s"><path d="M62 128 C52 165 76 190 60 240"/></g>
+          <g class="t" style="animation-delay:-1.4s"><path d="M100 134 C108 175 90 205 102 265"/></g>
+          <g class="t" style="animation-delay:-2.2s"><path d="M140 128 C150 165 126 190 142 238"/></g>
+          <g class="b">
+            <path class="bell" d="M28 120 C28 56 66 20 100 20 C134 20 172 56 172 120 C160 128 152 122 142 130 C130 138 118 128 100 134 C82 128 70 138 58 130 C48 122 40 128 28 120 Z"/>
+            <ellipse class="shine" cx="70" cy="52" rx="18" ry="9" transform="rotate(-25 70 52)"/>
+            <circle class="eye" cx="78" cy="88" r="5.5"/><circle class="eye" cx="122" cy="88" r="5.5"/>
+            <path class="smile" d="M92 98 Q100 108 108 98"/>
+          </g>
+        </svg>
+      </div>
+      <div class="bob" style="position:absolute;right:0;top:250px;width:170px;height:238px;animation-delay:-4s;animation-duration:9s">
+        <svg class="jf" viewBox="0 0 200 280" aria-hidden="true" style="--c:#7ee8e0">
+          <g class="t" style="animation-delay:-.2s"><path d="M62 128 C52 165 76 190 60 240"/></g>
+          <g class="t" style="animation-delay:-1s"><path d="M100 134 C108 175 90 205 102 265"/></g>
+          <g class="t" style="animation-delay:-1.8s"><path d="M140 128 C150 165 126 190 142 238"/></g>
+          <g class="b">
+            <path class="bell" d="M28 120 C28 56 66 20 100 20 C134 20 172 56 172 120 C160 128 152 122 142 130 C130 138 118 128 100 134 C82 128 70 138 58 130 C48 122 40 128 28 120 Z"/>
+            <ellipse class="shine" cx="70" cy="52" rx="18" ry="9" transform="rotate(-25 70 52)"/>
+            <circle class="eye" cx="78" cy="88" r="5.5"/><circle class="eye" cx="122" cy="88" r="5.5"/>
+            <path class="smile" d="M92 98 Q100 108 108 98"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 泡 -->
+  <div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:900px;pointer-events:none;z-index:0">
+    <div class="bub" style="left:4%;width:14px;height:14px;animation-duration:11s"></div>
+    <div class="bub" style="left:9%;width:8px;height:8px;animation-duration:9s;animation-delay:-5s"></div>
+    <div class="bub" style="left:15%;width:26px;height:26px;animation-duration:15s;animation-delay:-4s"></div>
+    <div class="bub" style="left:22%;width:12px;height:12px;animation-duration:10s;animation-delay:-8s"></div>
+    <div class="bub" style="left:27%;width:10px;height:10px;animation-duration:13s;animation-delay:-8s"></div>
+    <div class="bub" style="left:34%;width:34px;height:34px;animation-duration:17s;animation-delay:-11s"></div>
+    <div class="bub" style="left:41%;width:20px;height:20px;animation-duration:12s;animation-delay:-2s"></div>
+    <div class="bub" style="left:48%;width:9px;height:9px;animation-duration:9s;animation-delay:-6s"></div>
+    <div class="bub" style="left:55%;width:12px;height:12px;animation-duration:14s;animation-delay:-6s"></div>
+    <div class="bub" style="left:61%;width:18px;height:18px;animation-duration:10s;animation-delay:-3s"></div>
+    <div class="bub" style="left:66%;width:30px;height:30px;animation-duration:16s;animation-delay:-10s"></div>
+    <div class="bub" style="left:72%;width:10px;height:10px;animation-duration:11s;animation-delay:-9s"></div>
+    <div class="bub" style="left:78%;width:16px;height:16px;animation-duration:13s;animation-delay:-3s"></div>
+    <div class="bub" style="left:84%;width:24px;height:24px;animation-duration:15s;animation-delay:-12s"></div>
+    <div class="bub" style="left:88%;width:22px;height:22px;animation-duration:12s;animation-delay:-7s"></div>
+    <div class="bub" style="left:91%;width:8px;height:8px;animation-duration:9s;animation-delay:-1s"></div>
+    <div class="bub" style="left:96%;width:14px;height:14px;animation-duration:14s;animation-delay:-5s"></div>
+  </div>
+
+  <!-- 暫定TOP3 -->
+  <section style="position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:56px 24px 24px">
+    <h2 style="margin:0;font-size:40px;font-weight:900">いまの暫定ランキング</h2>
+    <p style="margin:8px 0 0;color:var(--muted);font-size:18px">※ 数字はサンプルです</p>
+    <div style="margin-top:40px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:24px">
+
+      <div class="card" style="flex:1 1 260px;padding:24px;text-align:center">
+        <div style="font-weight:900;font-size:22px;color:var(--accentText)">第2位</div>
+        <div style="width:150px;height:210px;margin:12px auto 0">
+          <svg class="jf" viewBox="0 0 200 280" aria-hidden="true" style="--c:#b9a4ff">
+            <g class="t" style="animation-delay:-.5s"><path d="M62 128 C52 165 76 190 60 240"/></g>
+            <g class="t" style="animation-delay:-1.3s"><path d="M100 134 C108 175 90 205 102 265"/></g>
+            <g class="t" style="animation-delay:-2.1s"><path d="M140 128 C150 165 126 190 142 238"/></g>
+            <g class="b"><path class="bell" d="M28 120 C28 56 66 20 100 20 C134 20 172 56 172 120 C160 128 152 122 142 130 C130 138 118 128 100 134 C82 128 70 138 58 130 C48 122 40 128 28 120 Z"/><ellipse class="shine" cx="70" cy="52" rx="18" ry="9" transform="rotate(-25 70 52)"/><circle class="eye" cx="78" cy="88" r="5.5"/><circle class="eye" cx="122" cy="88" r="5.5"/><path class="smile" d="M92 98 Q100 108 108 98"/></g>
+          </svg>
+        </div>
+        <div style="margin-top:12px;font-weight:900;font-size:24px">タコクラゲ</div>
+        <div style="color:var(--muted);font-size:17px">1,284 票</div>
+      </div>
+
+      <div class="card" style="flex:1 1 300px;padding:32px 24px;text-align:center;border-color:var(--accent);box-shadow:0 0 48px var(--glow)">
+        <div style="font-weight:900;font-size:28px;color:var(--accentText)">第1位 センター</div>
+        <div style="width:190px;height:266px;margin:12px auto 0">
+          <svg class="jf" viewBox="0 0 200 280" aria-hidden="true" style="--c:#ff9ecb">
+            <g class="t" style="animation-delay:-.4s"><path d="M62 128 C52 165 76 190 60 240"/></g>
+            <g class="t" style="animation-delay:-1.2s"><path d="M100 134 C108 175 90 205 102 265"/></g>
+            <g class="t" style="animation-delay:-2s"><path d="M140 128 C150 165 126 190 142 238"/></g>
+            <g class="b"><path class="bell" d="M28 120 C28 56 66 20 100 20 C134 20 172 56 172 120 C160 128 152 122 142 130 C130 138 118 128 100 134 C82 128 70 138 58 130 C48 122 40 128 28 120 Z"/><ellipse class="shine" cx="70" cy="52" rx="18" ry="9" transform="rotate(-25 70 52)"/><circle class="eye" cx="78" cy="88" r="5.5"/><circle class="eye" cx="122" cy="88" r="5.5"/><path class="smile" d="M92 98 Q100 108 108 98"/></g>
+          </svg>
+        </div>
+        <div style="margin-top:12px;font-weight:900;font-size:30px">ミズクラゲ</div>
+        <div style="color:var(--muted);font-size:18px">1,502 票</div>
+      </div>
+
+      <div class="card" style="flex:1 1 260px;padding:24px;text-align:center">
+        <div style="font-weight:900;font-size:22px;color:var(--accentText)">第3位</div>
+        <div style="width:150px;height:210px;margin:12px auto 0">
+          <svg class="jf" viewBox="0 0 200 280" aria-hidden="true" style="--c:#7ee8e0">
+            <g class="t" style="animation-delay:-.7s"><path d="M62 128 C52 165 76 190 60 240"/></g>
+            <g class="t" style="animation-delay:-1.5s"><path d="M100 134 C108 175 90 205 102 265"/></g>
+            <g class="t" style="animation-delay:-2.3s"><path d="M140 128 C150 165 126 190 142 238"/></g>
+            <g class="b"><path class="bell" d="M28 120 C28 56 66 20 100 20 C134 20 172 56 172 120 C160 128 152 122 142 130 C130 138 118 128 100 134 C82 128 70 138 58 130 C48 122 40 128 28 120 Z"/><ellipse class="shine" cx="70" cy="52" rx="18" ry="9" transform="rotate(-25 70 52)"/><circle class="eye" cx="78" cy="88" r="5.5"/><circle class="eye" cx="122" cy="88" r="5.5"/><path class="smile" d="M92 98 Q100 108 108 98"/></g>
+          </svg>
+        </div>
+        <div style="margin-top:12px;font-weight:900;font-size:24px">ハナガサクラゲ</div>
+        <div style="color:var(--muted);font-size:17px">1,107 票</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 写真ギャラリー(フリー素材を入れる枠) -->
+  <section style="position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:56px 24px 24px">
+    <h2 style="margin:0;font-size:40px;font-weight:900">今日のクラゲ</h2>
+    <div style="margin-top:28px;display:flex;flex-wrap:wrap;gap:20px">
+      <div class="card" style="flex:1 1 300px;height:220px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700;text-align:center;padding:16px;box-sizing:border-box">フリー写真 1<br>(幅 800px 前後)</div>
+      <div class="card" style="flex:1 1 300px;height:220px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700;text-align:center;padding:16px;box-sizing:border-box">フリー写真 2</div>
+      <div class="card" style="flex:1 1 300px;height:220px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700;text-align:center;padding:16px;box-sizing:border-box">フリー写真 3</div>
+    </div>
+  </section>
+
+  <!-- 投票の流れ -->
+  <section style="position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:56px 24px 48px">
+    <h2 style="margin:0;font-size:40px;font-weight:900">投票のしかた</h2>
+    <div style="margin-top:28px;display:flex;flex-wrap:wrap;gap:20px">
+      <div class="card" style="flex:1 1 280px;padding:28px;box-sizing:border-box"><div style="font-size:48px;font-weight:900;color:var(--accentText)">1</div><div style="font-size:22px;font-weight:900;margin-top:4px">推しを見つける</div><p style="margin:10px 0 0;color:var(--muted);font-size:17px;line-height:1.7">一覧から気になるクラゲをタップ。写真とプロフィールが見られます。</p></div>
+      <div class="card" style="flex:1 1 280px;padding:28px;box-sizing:border-box"><div style="font-size:48px;font-weight:900;color:var(--accentText)">2</div><div style="font-size:22px;font-weight:900;margin-top:4px">「応援する」を押す</div><p style="margin:10px 0 0;color:var(--muted);font-size:17px;line-height:1.7">ログイン不要。1日3票まで、同じ子にも入れられます。</p></div>
+      <div class="card" style="flex:1 1 280px;padding:28px;box-sizing:border-box"><div style="font-size:48px;font-weight:900;color:var(--accentText)">3</div><div style="font-size:22px;font-weight:900;margin-top:4px">開票を待つ</div><p style="margin:10px 0 0;color:var(--muted);font-size:17px;line-height:1.7">結果発表は第10位から順にめくる演出で発表します。</p></div>
+    </div>
+  </section>
+
+  <footer style="position:relative;z-index:1;padding:40px 24px 56px;text-align:center;color:var(--muted);font-size:15px">
+    © クラゲ総選挙
+  </footer>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1950}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    this._t = setInterval(() => this.forceUpdate(), 30000);
+  }
+  componentWillUnmount() {
+    clearInterval(this._t);
+  }
+  renderVals() {
+    const J = window.JfTheme || { mode: 'auto', effective: () => 'night', set: () => {} };
+    const eff = J.effective();
+    const names = { day: '昼', dusk: '夕方', night: '夜' };
+    const label = J.mode === 'auto' ? '自動(いま' + names[eff] + ')' : names[J.mode] + 'に固定';
+    return {
+      isNight: eff === 'night',
+      isDay: eff !== 'night',
+      toggleLabel: label,
+      toggleAria: '表示モードを切り替える。現在は' + label,
+      toggle: () => {
+        const next = { auto: 'day', day: 'dusk', dusk: 'night', night: 'auto' }[J.mode] || 'auto';
+        J.set(next);
+        this.forceUpdate();
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>

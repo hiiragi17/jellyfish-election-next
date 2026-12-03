@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>クラゲ総選挙 投票</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+<script src="./theme.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;font-weight:700;font-size:17px;text-decoration:none;border:0;cursor:pointer;font-family:inherit}
+.btn-main{background:var(--accent);color:var(--onAccent);box-shadow:0 0 24px var(--glow)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:28px;overflow:hidden}
+.nav a{text-decoration:none;font-weight:700;padding:10px 14px;border-radius:999px}
+.nav a:hover{background:var(--card)}
+.chip{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text);font-family:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.chip-on{background:var(--accent);color:var(--onAccent);border-color:var(--accent)}
+.photo{height:210px;display:flex;align-items:center;justify-content:center;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.4);font-weight:700;font-size:15px;position:relative}
+.rise{position:absolute;bottom:-20px;border-radius:50%;background:var(--bubble);border:1px solid var(--border);animation:up 12s linear infinite}
+@keyframes up{0%{transform:translate(0,0) scale(.8);opacity:0}10%{opacity:1}30%{transform:translate(16px,-190px) scale(1)}55%{transform:translate(-14px,-360px)}80%{transform:translate(12px,-520px)}100%{transform:translate(-6px,-680px) scale(1.1);opacity:0}}
+.card:hover .photo{filter:brightness(1.12)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</helmet>
+
+<div class="page">
+  <div class="sky" aria-hidden="true"><div class="dusk"></div><div class="stars"></div><div class="moon"></div><div class="sun"></div></div>
+  <div class="drift" aria-hidden="true" style="height:1600px">
+    <div class="far farL" style="top:180px;width:48px;height:68px;animation-duration:60s;animation-delay:-10s"><div class="bob" style="width:100%;height:100%;animation-duration:6s"><svg class="jf" viewBox="0 0 200 280" style="--c:#7ee8e0"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far" style="top:330px;width:70px;height:98px;animation-duration:50s;animation-delay:-28s"><div class="bob" style="width:100%;height:100%;animation-duration:7s"><svg class="jf" viewBox="0 0 200 280" style="--c:#b9a4ff"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far farL" style="top:520px;width:56px;height:78px;animation-duration:64s;animation-delay:-38s"><div class="bob" style="width:100%;height:100%;animation-duration:6s"><svg class="jf" viewBox="0 0 200 280" style="--c:#ff9ecb"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far" style="top:700px;width:42px;height:58px;animation-duration:46s;animation-delay:-14s"><div class="bob" style="width:100%;height:100%;animation-duration:5s"><svg class="jf" viewBox="0 0 200 280" style="--c:#ffc09f"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far farL" style="top:900px;width:84px;height:118px;opacity:.3;animation-duration:70s;animation-delay:-50s"><div class="bob" style="width:100%;height:100%;animation-duration:9s"><svg class="jf" viewBox="0 0 200 280" style="--c:#8fd0ff"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far" style="top:1100px;width:52px;height:72px;animation-duration:56s;animation-delay:-6s"><div class="bob" style="width:100%;height:100%;animation-duration:6s"><svg class="jf" viewBox="0 0 200 280" style="--c:#ffe38f"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far farL" style="top:1290px;width:62px;height:86px;animation-duration:52s;animation-delay:-24s"><div class="bob" style="width:100%;height:100%;animation-duration:7s"><svg class="jf" viewBox="0 0 200 280" style="--c:#7ee8e0"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+    <div class="far" style="top:1450px;width:44px;height:62px;animation-duration:62s;animation-delay:-32s"><div class="bob" style="width:100%;height:100%;animation-duration:5s"><svg class="jf" viewBox="0 0 200 280" style="--c:#b9a4ff"><g class="t"><path d="M70 128C60 170 84 200 70 250"/></g><g class="t" style="animation-delay:-1.5s"><path d="M130 128C140 170 116 200 130 250"/></g><g class="b"><path class="bell" d="M28 120C28 56 66 20 100 20S172 56 172 120Q100 142 28 120Z"/></g></svg></div></div>
+  </div>
+  <header style="position:relative;z-index:2;max-width:1200px;margin:0 auto;padding:20px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px">
+    <a href="Main.dc.html" style="display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:900;font-size:22px">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 18C4 9 10 4 17 4s13 5 13 14c-3 2-5 0-7 2-2 2-4 0-6 2-2-2-4 0-6-2-2-2-4 0-7-2z" fill="#ff9ecb"/><circle cx="12" cy="14" r="1.8" fill="#12305a"/><circle cx="22" cy="14" r="1.8" fill="#12305a"/></svg>
+      クラゲ総選挙
+    </a>
+    <nav class="nav" style="margin-left:auto;display:flex;flex-wrap:wrap;gap:4px">
+      <a href="Vote.dc.html" style="background:var(--card)">投票する</a>
+      <a href="Ranking.dc.html">開票結果</a>
+      <a href="Vote.dc.html">クラゲ図鑑</a>
+    </nav>
+  </header>
+
+  <div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:700px;pointer-events:none">
+    <div class="rise" style="left:5%;width:18px;height:18px"></div>
+    <div class="rise" style="left:12%;width:9px;height:9px;animation-duration:9s;animation-delay:-4s"></div>
+    <div class="rise" style="left:20%;width:28px;height:28px;animation-duration:16s;animation-delay:-9s"></div>
+    <div class="rise" style="left:33%;width:12px;height:12px;animation-delay:-5s"></div>
+    <div class="rise" style="left:42%;width:20px;height:20px;animation-duration:14s;animation-delay:-2s"></div>
+    <div class="rise" style="left:52%;width:10px;height:10px;animation-duration:10s;animation-delay:-7s"></div>
+    <div class="rise" style="left:61%;width:24px;height:24px;animation-delay:-3s"></div>
+    <div class="rise" style="left:70%;width:14px;height:14px;animation-duration:13s;animation-delay:-11s"></div>
+    <div class="rise" style="left:80%;width:32px;height:32px;animation-duration:17s;animation-delay:-6s"></div>
+    <div class="rise" style="left:90%;width:14px;height:14px;animation-delay:-7s"></div>
+    <div class="rise" style="left:95%;width:9px;height:9px;animation-duration:10s;animation-delay:-1s"></div>
+  </div>
+
+  <main style="position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:24px 24px 64px">
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 32px">
+      <div style="flex:1 1 400px">
+        <h1 style="margin:0;font-size:56px;font-weight:900">推しに投票</h1>
+        <p style="margin:10px 0 0;font-size:19px;color:var(--muted)">気になるクラゲの「応援する」を押してね。</p>
+      </div>
+      <div class="card" style="padding:14px 24px;display:flex;align-items:center;gap:14px">
+        <span style="color:var(--muted);font-weight:700">きょうの残り票</span>
+        <span style="font-size:32px;font-weight:900;color:var(--accentText)">3</span>
+        <span style="color:var(--muted)">/ 3</span>
+      </div>
+    </div>
+
+    <div style="margin-top:32px;display:flex;flex-wrap:wrap;gap:12px">
+      <button class="chip chip-on">すべて</button>
+      <button class="chip">ふわふわ系</button>
+      <button class="chip">ひかる系</button>
+      <button class="chip">ちいさい系</button>
+      <button class="chip">おおきい系</button>
+    </div>
+
+    <div style="margin-top:32px;display:flex;flex-wrap:wrap;gap:24px">
+
+      <article class="card" style="flex:1 1 340px;max-width:380px">
+        <div class="photo" style="background:linear-gradient(135deg,#ff9ecb,#8a6bd8)">フリー写真</div>
+        <div style="padding:20px 22px 24px">
+          <h2 style="margin:0;font-size:26px;font-weight:900">ミズクラゲ</h2>
+          <p style="margin:6px 0 0;color:var(--muted);font-size:16px;line-height:1.6">いちばん身近なクラゲ。四つ葉のクローバー模様がチャームポイント。</p>
+          <div style="margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <span style="font-size:20px;font-weight:900">1,502 <span style="font-size:14px;color:var(--muted);font-weight:700">票</span></span>
+            <button class="btn btn-main">応援する</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" style="flex:1 1 340px;max-width:380px">
+        <div class="photo" style="background:linear-gradient(135deg,#b9a4ff,#4b6fd6)">フリー写真</div>
+        <div style="padding:20px 22px 24px">
+          <h2 style="margin:0;font-size:26px;font-weight:900">タコクラゲ</h2>
+          <p style="margin:6px 0 0;color:var(--muted);font-size:16px;line-height:1.6">傘の縁の模様がかわいい、水族館の人気者。</p>
+          <div style="margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <span style="font-size:20px;font-weight:900">1,284 <span style="font-size:14px;color:var(--muted);font-weight:700">票</span></span>
+            <button class="btn btn-main">応援する</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" style="flex:1 1 340px;max-width:380px">
+        <div class="photo" style="background:linear-gradient(135deg,#7ee8e0,#2b7fd0)">フリー写真</div>
+        <div style="padding:20px 22px 24px">
+          <h2 style="margin:0;font-size:26px;font-weight:900">ハナガサクラゲ</h2>
+          <p style="margin:6px 0 0;color:var(--muted);font-size:16px;line-height:1.6">花がさのような傘と、きらきら光る触手。</p>
+          <div style="margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <span style="font-size:20px;font-weight:900">1,107 <span style="font-size:14px;color:var(--muted);font-weight:700">票</span></span>
+            <button class="btn btn-main">応援する</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" style="flex:1 1 340px;max-width:380px">
+        <div class="photo" style="background:linear-gradient(135deg,#ffc09f,#e0678f)">フリー写真</div>
+        <div style="padding:20px 22px 24px">
+          <h2 style="margin:0;font-size:26px;font-weight:900">アンドンクラゲ</h2>
+          <p style="margin:6px 0 0;color:var(--muted);font-size:16px;line-height:1.6">四角い傘が行灯みたい。ちいさくて元気。</p>
+          <div style="margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <span style="font-size:20px;font-weight:900">864 <span style="font-size:14px;color:var(--muted);font-weight:700">票</span></span>
+            <button class="btn btn-main">応援する</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" style="flex:1 1 340px;max-width:380px">
+        <div class="photo" style="background:linear-gradient(135deg,#8fd0ff,#5a56c9)">フリー写真</div>
+        <div style="padding:20px 22px 24px">
+          <h2 style="margin:0;font-size:26px;font-weight:900">サカサクラゲ</h2>
+          <p style="margin:6px 0 0;color:var(--muted);font-size:16px;line-height:1.6">さかさまで暮らす、ちょっと変わり者。</p>
+          <div style="margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <span style="font-size:20px;font-weight:900">731 <span style="font-size:14px;color:var(--muted);font-weight:700">票</span></span>
+            <button class="btn btn-main">応援する</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" style="flex:1 1 340px;max-width:380px">
+        <div class="photo" style="background:linear-gradient(135deg,#ffe38f,#e08a5a)">フリー写真</div>
+        <div style="padding:20px 22px 24px">
+          <h2 style="margin:0;font-size:26px;font-weight:900">ユウレイクラゲ</h2>
+          <p style="margin:6px 0 0;color:var(--muted);font-size:16px;line-height:1.6">ひらひらのレースみたいな腕が優雅。</p>
+          <div style="margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <span style="font-size:20px;font-weight:900">598 <span style="font-size:14px;color:var(--muted);font-weight:700">票</span></span>
+            <button class="btn btn-main">応援する</button>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <p style="margin:32px 0 0;color:var(--muted);font-size:15px">※ 数字・写真枠はサンプルです。投票すると、ぽわっと泡がはじけて票数が増えます。</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1600}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

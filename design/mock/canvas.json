@@ -1,0 +1,16 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-02T12:00:00Z" },
+  "title": "クラゲ総選挙 デザインモック",
+  "launch": { "view": "canvas" },
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1280, "h": 1950, "title": "トップ(自動・切り替えボタン付き)", "expand": "fill", "is_interactive": true },
+    "Top-Day.dc.html": { "x": 1360, "y": 0, "w": 1280, "h": 1950, "title": "トップ(昼)", "expand": "fill" },
+    "Top-Dusk.dc.html": { "x": 2720, "y": 0, "w": 1280, "h": 1950, "title": "トップ(夕方)", "expand": "fill" },
+    "Vote.dc.html": { "x": 0, "y": 2070, "w": 1280, "h": 1600, "title": "投票一覧(自動)", "expand": "fill" },
+    "Ranking.dc.html": { "x": 1360, "y": 2070, "w": 1280, "h": 1750, "title": "開票結果(自動)", "expand": "fill" }
+  },
+  "order": ["Main.dc.html", "Top-Day.dc.html", "Top-Dusk.dc.html", "Vote.dc.html", "Ranking.dc.html"],
+  "notes": {},
+  "designSystems": []
+}
