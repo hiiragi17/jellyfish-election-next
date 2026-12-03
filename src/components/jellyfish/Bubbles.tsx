@@ -17,8 +17,9 @@ export function Bubbles({ count = 18, seed = 7 }: Props) {
       key: i,
       style: {
         left: `${between(random, 2, 98).toFixed(1)}%`,
-        width: size.toFixed(1),
-        height: size.toFixed(1),
+        // 数値で渡す(文字列だと単位が付かず、ブラウザが無視する)
+        width: Math.round(size * 10) / 10,
+        height: Math.round(size * 10) / 10,
         animationDuration: `${between(random, 9, 17).toFixed(1)}s`,
         animationDelay: `-${between(random, 0, 17).toFixed(1)}s`,
       } satisfies CSSProperties,

@@ -27,6 +27,15 @@ describe("Bubbles", () => {
     expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
     expect(container.querySelectorAll(".bub")).toHaveLength(5);
   });
+  it("泡の大きさに単位(px)が付く(単位がないと無視されて、泡が点になる)", () => {
+    const { container } = render(<Bubbles count={6} />);
+    for (const bub of container.querySelectorAll<HTMLElement>(".bub")) {
+      expect(bub.style.width).toMatch(/^\d+(\.\d+)?px$/);
+      expect(bub.style.height).toBe(bub.style.width);
+      expect(parseFloat(bub.style.width)).toBeGreaterThanOrEqual(6);
+      expect(parseFloat(bub.style.width)).toBeLessThanOrEqual(22);
+    }
+  });
   it("同じ種なら同じ配置(描画のたびに変わらない)", () => {
     const a = render(<Bubbles count={8} seed={3} />).container.innerHTML;
     const b = render(<Bubbles count={8} seed={3} />).container.innerHTML;
