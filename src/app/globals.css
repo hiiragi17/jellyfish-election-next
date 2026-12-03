@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+/* 昼 / 夕方 / 夜 のテーマ(CSS 変数)は #2 で追加する。元: design/mock/theme.css */
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-zen-maru-gothic), system-ui, sans-serif;
+}
