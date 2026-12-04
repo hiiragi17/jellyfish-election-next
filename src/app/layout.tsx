@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Zen_Maru_Gothic } from "next/font/google";
 import "./globals.css";
+import { Ambient } from "@/components/jellyfish/Ambient";
 import { ThemeBackdrop } from "@/components/theme/ThemeBackdrop";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -30,6 +31,7 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           <ThemeBackdrop />
+          <Ambient />
           {children}
           <ThemeToggle />
         </ThemeProvider>

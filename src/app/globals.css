@@ -204,13 +204,147 @@ body {
   outline-offset: 3px;
 }
 
+/* ===== クラゲ(元: design/mock/theme.css の .jf) =====
+ * 傘の伸縮(.b)と触手のゆれ(.t)は SVG の中。ふわふわ上下左右にゆれる動き(.bob)は外側の要素に付ける。
+ * アニメーションは transform と opacity だけ(再レイアウトを起こさない)。
+ */
+.jf {
+  --c: #ff9ecb;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 200 / 280;
+  overflow: visible;
+  filter: var(--jf-filter);
+}
+.jf .bell {
+  fill: var(--c);
+  fill-opacity: 0.85;
+  stroke: rgba(255, 255, 255, 0.8);
+  stroke-width: 2;
+}
+.jf .shine { fill: #fff; opacity: 0.6; }
+.jf .eye { fill: #12305a; }
+.jf .blush { fill: #ff7eb6; opacity: 0.55; }
+.jf .smile {
+  fill: none;
+  stroke: #12305a;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.jf .t {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0.85;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: sway 3.6s ease-in-out infinite alternate;
+}
+.jf .b {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: pulse 3.2s ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+.jf-still .t,
+.jf-still .b {
+  animation: none;
+}
+@keyframes sway {
+  from { transform: skewX(-8deg) scaleY(1); }
+  to { transform: skewX(8deg) scaleY(1.07); }
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.07, 0.92); }
+}
+@keyframes bob {
+  0%, 100% { transform: translate(0, 0) rotate(-2deg); }
+  25% { transform: translate(28px, -32px) rotate(2deg); }
+  50% { transform: translate(-8px, -60px) rotate(-1deg); }
+  75% { transform: translate(-32px, -26px) rotate(3deg); }
+}
+.bob {
+  animation: bob 7s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* ===== 背景に漂うもの(泡・小さなクラゲ)。画面に固定して、文字の後ろ ===== */
+.ambient-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bub {
+  position: absolute;
+  bottom: -30px;
+  border-radius: 50%;
+  background: var(--bubble);
+  border: 1px solid var(--border);
+  animation: rise 12s linear infinite;
+  will-change: transform, opacity;
+}
+@keyframes rise {
+  0% { transform: translate(0, 0) scale(0.8); opacity: 0; }
+  10% { opacity: 1; }
+  30% { transform: translate(18px, -30vh) scale(1); }
+  55% { transform: translate(-16px, -55vh); }
+  80% { transform: translate(14px, -80vh); }
+  100% { transform: translate(-6px, -108vh) scale(1.1); opacity: 0; }
+}
+/* 遠くをゆっくり横切る小さなクラゲ(右へ .far、左へ .far-left) */
+.far {
+  position: absolute;
+  left: 0;
+  opacity: var(--drift-opacity, 0.5);
+  filter: blur(0.8px);
+  animation: cross 56s linear infinite;
+  will-change: transform;
+}
+.far .jf {
+  filter: none; /* 数が多いので、影(drop-shadow)は付けない */
+}
+.far-left {
+  animation-name: crossLeft;
+}
+@keyframes cross {
+  from { transform: translateX(-200px); }
+  to { transform: translateX(calc(100vw + 200px)); }
+}
+@keyframes crossLeft {
+  from { transform: translateX(calc(100vw + 200px)); }
+  to { transform: translateX(-200px); }
+}
+/* スマホでは数を減らして軽くする */
+@media (max-width: 640px) {
+  .drift .far:nth-child(n + 7) { display: none; }
+  .bubbles .bub:nth-child(n + 10) { display: none; }
+}
+
 /* 動きを減らす設定のときは、アニメーションと切り替えのフェードを止める */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --fade: 0s;
   }
-  .stars {
+  .stars,
+  .jf .t,
+  .jf .b,
+  .bob,
+  .bub,
+  .far {
     animation: none;
+  }
+  /* 止まったままの泡は不自然なので出さない。小さなクラゲは、決めた位置にそっと置く */
+  .bubbles {
+    display: none;
+  }
+  .far {
+    left: var(--x, 20%);
+    will-change: auto;
   }
   .sun {
     transition: none;
