@@ -79,7 +79,7 @@ export function Jellyfish({
       focusable="false"
     >
       {TENTACLES[tentacles].map((d, i) => (
-        <g className="t" key={d} style={{ animationDelay: `${TENTACLE_DELAYS[i % TENTACLE_DELAYS.length]}s` }}>
+        <g className="t" key={d} style={{ animationDelay: `calc(var(--delay, 0s) + ${TENTACLE_DELAYS[i % TENTACLE_DELAYS.length]}s)` }}>
           <path d={d} />
         </g>
       ))}

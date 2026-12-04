@@ -43,4 +43,13 @@ describe("Jellyfish", () => {
     const { container } = render(<Jellyfish animate={false} />);
     expect(container.querySelector("svg")).toHaveClass("jf-still");
   });
+
+  it("delay は触手のアニメーション遅延にも反映される", () => {
+    const { container } = render(<Jellyfish delay={2} />);
+    const svg = container.querySelector("svg")!;
+    expect(svg.style.getPropertyValue("--delay")).toBe("2s");
+    container.querySelectorAll<SVGGElement>("g.t").forEach((g) => {
+      expect(g.style.animationDelay).toContain("var(--delay");
+    });
+  });
 });
