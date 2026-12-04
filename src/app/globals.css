@@ -407,3 +407,218 @@ body {
   font-size: 0.875rem;
   color: var(--muted);
 }
+
+/* トップページ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 28px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.btn-main {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 28px var(--glow);
+}
+.btn-sub {
+  color: var(--text);
+  border-color: var(--border);
+}
+.btn:focus-visible {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 3px;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  backdrop-filter: blur(6px);
+}
+.home-section {
+  position: relative;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 20px 24px;
+}
+.home-h2 {
+  margin: 0;
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  font-weight: 900;
+}
+.home-sub {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+.home-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+}
+.home-hero-text {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+.home-badge {
+  display: inline-block;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-weight: 700;
+  color: var(--accent-text);
+}
+.home-title {
+  margin: 20px 0 0;
+  font-size: clamp(3.25rem, 12vw, 5.25rem);
+  line-height: 1.05;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+.home-lead {
+  margin: 24px 0 0;
+  max-width: 30em;
+  font-size: clamp(1rem, 3.5vw, 1.25rem);
+  line-height: 1.8;
+  color: var(--muted);
+}
+.home-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 32px;
+}
+.home-note {
+  margin: 24px 0 0;
+  color: var(--muted);
+}
+.home-hero-art {
+  position: relative;
+  flex: 1 1 320px;
+  height: 460px;
+}
+.hero-jf {
+  position: absolute;
+}
+.hero-jf-main {
+  left: 18%;
+  top: 10px;
+  width: 240px;
+}
+.hero-jf-left {
+  left: 0;
+  top: 260px;
+  width: 120px;
+}
+.hero-jf-right {
+  right: 0;
+  top: 220px;
+  width: 150px;
+}
+.rank-list,
+.photo-grid,
+.howto-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rank-list {
+  align-items: flex-end;
+}
+.rank {
+  flex: 1 1 240px;
+  padding: 24px;
+  text-align: center;
+}
+/* 読み上げ順は 1→2→3。見た目だけ 2→1→3 の表彰台の並びにする */
+.rank-2 {
+  order: 1;
+}
+.rank-1 {
+  order: 2;
+}
+.rank-3 {
+  order: 3;
+}
+.rank-1 {
+  flex-basis: 280px;
+  padding: 32px 24px;
+  border-color: var(--accent);
+  box-shadow: 0 0 48px var(--glow);
+}
+.rank-1 .rank-art {
+  width: 170px;
+}
+.rank-1 .rank-name {
+  font-size: 1.75rem;
+}
+.rank-label {
+  font-weight: 900;
+  font-size: 1.25rem;
+  color: var(--accent-text);
+}
+.rank-art {
+  width: 130px;
+  margin: 12px auto 0;
+}
+.rank-name {
+  margin-top: 12px;
+  font-weight: 900;
+  font-size: 1.5rem;
+}
+.rank-votes {
+  color: var(--muted);
+}
+.photo-slot {
+  flex: 1 1 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.howto {
+  flex: 1 1 260px;
+  padding: 28px;
+}
+.howto-num {
+  font-size: 3rem;
+  font-weight: 900;
+  color: var(--accent-text);
+}
+.howto-title {
+  margin-top: 4px;
+  font-size: 1.375rem;
+  font-weight: 900;
+}
+.howto-body {
+  margin: 10px 0 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+@media (max-width: 640px) {
+  .home-hero-art {
+    height: 340px;
+  }
+  .hero-jf-main {
+    width: 180px;
+  }
+  .hero-jf-left {
+    top: 200px;
+    width: 90px;
+  }
+  .hero-jf-right {
+    top: 170px;
+    width: 110px;
+  }
+}

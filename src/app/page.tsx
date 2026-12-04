@@ -1,9 +1,15 @@
+import { Hero } from "@/components/home/Hero";
+import { HowTo } from "@/components/home/HowTo";
+import { PhotoGallery } from "@/components/home/PhotoGallery";
+import { TopRanking } from "@/components/home/TopRanking";
+
 export default function Home() {
   return (
-    <main className="flex min-h-[70vh] flex-col items-center justify-center gap-4 p-8 text-center">
-      <h1 className="text-5xl font-black">クラゲ総選挙</h1>
-      <p className="text-lg">クラゲの選抜メンバー上位を、みんなの投票で決めよう。</p>
-      <p className="text-sm" style={{ color: "var(--muted)" }}>準備中です(リニューアル作業中)</p>
+    <main>
+      <Hero />
+      <TopRanking />
+      <PhotoGallery />
+      <HowTo />
     </main>
   );
 }
