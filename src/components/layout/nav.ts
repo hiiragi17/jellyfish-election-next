@@ -1,0 +1,13 @@
+export type NavItem = { href: string; label: string };
+
+/** 上部ナビ。投票=/vote(#6)、開票結果=/results(#8)、図鑑=/jellyfish(#7)。 */
+export const NAV_ITEMS: readonly NavItem[] = [
+  { href: "/vote", label: "投票する" },
+  { href: "/results", label: "開票結果" },
+  { href: "/jellyfish", label: "クラゲ図鑑" },
+];
+
+/** 現在のパスがナビ項目に当たるか(配下のページも含む)。 */
+export function isActive(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
