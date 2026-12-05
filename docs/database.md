@@ -1,0 +1,22 @@
+# データベース(Neon / Drizzle)
+
+## 使い方
+1. Neon でプロジェクトを作り、Connection string(pooled)を `.env.local` の `DATABASE_URL` に書く(`.env.example` 参照。値はコミットしない)。
+2. `pnpm db:migrate` でテーブルを作る。
+3. `pnpm db:seed` で開発用のサンプルのクラゲを入れる(本データの 48 種は #27)。
+4. スキーマを変えたら `pnpm db:generate` で `drizzle/` にマイグレーションを作ってコミットする。
+
+## テーブル
+- `jellyfishes`: クラゲ。カード用 `summary`、詳細用 `description`、学名・分類(門綱目科属)・生息地、画像ファイル名と alt、色、並び順。
+- `votes`: 1票=1行。`voter_hash`(Cookie と IP のハッシュ。IP は生で持たない)、`voted_on`(JST の日付)。コメントは #11 で別テーブル。
+- 票数は `votes` を数えて出す(カウンタ列は持たない)。数え間違い・二重加算が起きない作りにしてある。
+
+## 無料枠(1GB / 月100 CU時間)の見積もり
+- `votes` の1行は 50〜60 バイト程度。インデックス2本を足しても 1 票 ≒ 150 バイトとして、**100万票で約150MB**。1GB には 600万票以上入る。
+- 集計は `jellyfishes`(約48行)と `votes` の結合。`votes_jellyfish_id_idx` で数えるので、100万票でも軽い。
+- 1日3票の判定は `votes_voter_day_idx`(`voter_hash`, `voted_on`)で引く。
+- CU時間は、アクセスがない間は Neon が止まる(スケールゼロ)ので、小規模ならまず収まる。**実測は Neon に繋いでから確認する**(まだ未確認)。
+- ランキングを何度も数え直す負荷が気になったら、`unstable_cache` / `revalidate` で数十秒キャッシュする。
+
+## テスト
+集計クエリのテストは PGlite(WASM の Postgres)に、生成したマイグレーション SQL をそのまま流して行う(`src/lib/db/queries.test.ts`)。Neon には繋がない。
