@@ -8,6 +8,13 @@
       "when": 1796431650454,
       "tag": "0000_nifty_smiling_tiger",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796554111160,
+      "tag": "0001_powerful_shocker",
+      "breakpoints": true
     }
   ]
 }

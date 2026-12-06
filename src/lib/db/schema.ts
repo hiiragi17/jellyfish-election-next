@@ -42,7 +42,22 @@ export const jellyfishes = pgTable("jellyfishes", {
 });
 
 /**
- * 投票 1 票 = 1 行。
+ * 総選挙の「回」。第1回、第2回…と複数開ける。票は回ごとに数え、終わった回は過去の結果として残す。
+ * 期間は JST の日付(開始日・終了日を含む)。期間の判定と管理画面からの編集は #25。
+ */
+export const elections = pgTable("elections", {
+  id: serial("id").primaryKey(),
+  /** URL に使う識別子(例: 2026-spring)。過去の結果ページ用 */
+  slug: text("slug").notNull().unique(),
+  /** 表示名(例: 第1回 クラゲ総選挙) */
+  title: text("title").notNull(),
+  startsOn: date("starts_on", { mode: "string" }).notNull(),
+  endsOn: date("ends_on", { mode: "string" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * 投票 1 票 = 1 行。どの回の票かを `electionId` で持つ(回を消すときは票が残っていれば拒否する)。
  * `voterHash` は Cookie と IP から作ったハッシュ(IP は生で保存しない。作り方は #10)。
  * `votedOn` は JST の日付で、1日3票の判定に使う。
  */
@@ -50,6 +65,9 @@ export const votes = pgTable(
   "votes",
   {
     id: bigserial("id", { mode: "number" }).primaryKey(),
+    electionId: integer("election_id")
+      .notNull()
+      .references(() => elections.id),
     jellyfishId: integer("jellyfish_id")
       .notNull()
       .references(() => jellyfishes.id, { onDelete: "cascade" }),
@@ -60,14 +78,18 @@ export const votes = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    // 票数の集計(クラゲごとの count)
+    // 票数の集計(回ごと・クラゲごとの count)
+    index("votes_election_jellyfish_idx").on(t.electionId, t.jellyfishId),
+    // 「この人がこの回で今日何票入れたか」の判定
+    index("votes_voter_day_idx").on(t.electionId, t.voterHash, t.votedOn),
+    // クラゲ削除時の外部キー確認用
     index("votes_jellyfish_id_idx").on(t.jellyfishId),
-    // 「この人が今日何票入れたか」の判定
-    index("votes_voter_day_idx").on(t.voterHash, t.votedOn),
   ],
 );
 
 export type Jellyfish = typeof jellyfishes.$inferSelect;
 export type NewJellyfish = typeof jellyfishes.$inferInsert;
+export type Election = typeof elections.$inferSelect;
+export type NewElection = typeof elections.$inferInsert;
 export type Vote = typeof votes.$inferSelect;
 export type NewVote = typeof votes.$inferInsert;
