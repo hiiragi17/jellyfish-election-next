@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { PGlite } from "@electric-sql/pglite";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -61,6 +61,12 @@ describe("getRanking", () => {
     ]);
   });
 
+  it("limit=0 は0件(未指定=全件とは区別する)", async () => {
+    await vote(1, 2);
+    expect(await getRanking(db, 0)).toEqual([]);
+    expect(await getRanking(db)).toHaveLength(4);
+  });
+
   it("limit で上位だけ返す", async () => {
     await vote(3, 4);
     await vote(1, 2);
@@ -71,9 +77,16 @@ describe("getRanking", () => {
 
 describe("votes のテーブル", () => {
   it("voted_on は JST の日付で入る", async () => {
-    await vote(1, 1);
-    const [row] = await db.select().from(votes);
-    const jstToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo" }).format(new Date());
+    // 挿入と期待値を同じトランザクションに入れる(now() は同一トランザクション内で固定)。
+    // こうすると、JST の0時をまたいでもテストが不安定にならない。
+    const { row, jstToday } = await db.transaction(async (tx) => {
+      await tx.insert(votes).values({ jellyfishId: 1, voterHash: "h" });
+      const [row] = await tx.select().from(votes);
+      const [{ jstToday }] = await tx.execute<{ jstToday: string }>(
+        sql`select to_char((now() at time zone 'Asia/Tokyo')::date, 'YYYY-MM-DD') as "jstToday"`,
+      ).then((r) => r.rows);
+      return { row, jstToday };
+    });
     expect(row.votedOn).toBe(jstToday);
   });
 

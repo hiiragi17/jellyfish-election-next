@@ -36,7 +36,7 @@ export async function getRanking(db: Db, limit?: number): Promise<RankedJellyfis
     .leftJoin(votes, eq(votes.jellyfishId, jellyfishes.id))
     .groupBy(jellyfishes.id)
     .orderBy(desc(voteCount), asc(jellyfishes.sortOrder), asc(jellyfishes.id));
-  const rows = await (limit ? query.limit(limit) : query);
+  const rows = await (limit !== undefined ? query.limit(limit) : query);
   return withRanks(rows);
 }
 
