@@ -1,5 +1,12 @@
-import { getActiveElection, getRanking, type Db, type RankedJellyfish } from "@/lib/db/queries";
-import type { Election } from "@/lib/db/schema";
+import {
+  getActiveElection,
+  getJellyfishBySlug,
+  getRanking,
+  getRelatedJellyfishes,
+  type Db,
+  type RankedJellyfish,
+} from "@/lib/db/queries";
+import type { Election, Jellyfish } from "@/lib/db/schema";
 
 export type VotePageData =
   | { status: "open"; election: Election; items: RankedJellyfish[] }
@@ -15,6 +22,38 @@ export async function loadVotePageData(getDatabase: () => Db): Promise<VotePageD
     return { status: "open", election, items: await getRanking(db, election.id) };
   } catch (error) {
     console.error("投票一覧のデータを読めませんでした", error);
+    return { status: "unavailable" };
+  }
+}
+
+export type DetailPageData =
+  | {
+      status: "found";
+      jellyfish: Jellyfish;
+      related: Jellyfish[];
+      /** 開催中の回のときだけ。なければ投票はできず、票数・順位も出さない */
+      current: { election: Election; votes: number; rank: number } | null;
+    }
+  | { status: "not_found" }
+  | { status: "unavailable" };
+
+/** クラゲ詳細ページに出すデータ。開催中の回があれば、そのときの票数と順位も付ける。 */
+export async function loadDetailPageData(getDatabase: () => Db, slug: string): Promise<DetailPageData> {
+  try {
+    const db = getDatabase();
+    const jellyfish = await getJellyfishBySlug(db, slug);
+    if (!jellyfish) return { status: "not_found" };
+    const [related, election] = await Promise.all([getRelatedJellyfishes(db, jellyfish), getActiveElection(db)]);
+    if (!election) return { status: "found", jellyfish, related, current: null };
+    const ranked = (await getRanking(db, election.id)).find((r) => r.id === jellyfish.id);
+    return {
+      status: "found",
+      jellyfish,
+      related,
+      current: { election, votes: ranked?.votes ?? 0, rank: ranked?.rank ?? 0 },
+    };
+  } catch (error) {
+    console.error("クラゲ詳細のデータを読めませんでした", error);
     return { status: "unavailable" };
   }
 }

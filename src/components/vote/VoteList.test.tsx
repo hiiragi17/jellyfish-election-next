@@ -2,9 +2,12 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { msUntilNextJstMidnight, VoteList, type VoteItem } from "./VoteList";
 
+const refreshMock = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: refreshMock }) }));
+
 const ITEMS: VoteItem[] = [
-  { id: 1, name: "ミズクラゲ", summary: "身近なクラゲ", color: "#ff9ecb", imageFile: null, imageAlt: null, votes: 10 },
-  { id: 2, name: "タコクラゲ", summary: "縁の模様", color: "#b9a4ff", imageFile: null, imageAlt: null, votes: 5 },
+  { id: 1, slug: "mizukurage", name: "ミズクラゲ", summary: "身近なクラゲ", color: "#ff9ecb", imageFile: null, imageAlt: null, votes: 10 },
+  { id: 2, slug: "takokurage", name: "タコクラゲ", summary: "縁の模様", color: "#b9a4ff", imageFile: null, imageAlt: null, votes: 5 },
 ];
 
 const reply = (status: number, body: unknown) =>
@@ -12,6 +15,7 @@ const reply = (status: number, body: unknown) =>
 
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
+  refreshMock.mockClear();
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
@@ -148,6 +152,39 @@ describe("VoteList", () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
+  });
+
+  it("名前は詳細ページへのリンクになる。compact では写真・名前を出さず、ボタンだけ残る", async () => {
+    const { unmount } = render(<VoteList items={ITEMS} />);
+    expect(screen.getByRole("link", { name: "ミズクラゲ" })).toHaveAttribute("href", "/vote/mizukurage");
+    unmount();
+    render(<VoteList items={[ITEMS[0]]} compact />);
+    expect(screen.queryByRole("link", { name: "ミズクラゲ" })).toBeNull();
+    expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeInTheDocument();
+  });
+
+  it("compact(詳細ページ)で投票したら、順位を取り直すために refresh する。一覧では refresh しない", async () => {
+    fetchMock.mockImplementationOnce(() => reply(200, { remaining: 3 }));
+    fetchMock.mockImplementationOnce(() => reply(201, { remaining: 2 }));
+    render(<VoteList items={[ITEMS[0]]} compact />);
+    await waitFor(() => expect(screen.getByText("3")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+    await waitFor(() => expect(refreshMock).toHaveBeenCalledTimes(1));
+  });
+
+  it("一覧では投票しても refresh しない", async () => {
+    setup(3, [201, { remaining: 2 }]);
+    await waitFor(() => expect(screen.getByText("3")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+    await waitFor(() => expect(screen.getByText(/1票入れました/)).toBeInTheDocument());
+    expect(refreshMock).not.toHaveBeenCalled();
+  });
+
+  it("サーバーから新しい票数(items)が届いたら、表示の票数もそれに合わせる", async () => {
+    const { rerender } = render(<VoteList items={[ITEMS[0]]} compact />);
+    expect(screen.getAllByText("10").length).toBeGreaterThan(0);
+    rerender(<VoteList items={[{ ...ITEMS[0], votes: 13 }]} compact />);
+    await waitFor(() => expect(screen.getAllByText("13").length).toBeGreaterThan(0));
   });
 
   it("残り0票のときは、全部のボタンが押せない", async () => {
