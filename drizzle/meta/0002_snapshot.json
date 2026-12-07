@@ -1,5 +1,5 @@
 {
-  "id": "06fb6527-74a4-4f5c-ad7c-d748cf90d3ae",
+  "id": "b42de8f2-8997-49c7-8bcc-9dbf5df25cce",
   "prevId": "6d63b7b1-b0bd-4490-9ddd-88dad87b185e",
   "version": "7",
   "dialect": "postgresql",
@@ -223,6 +223,18 @@
           "primaryKey": false,
           "notNull": true
         },
+        "voter_slot": {
+          "name": "voter_slot",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ip_slot": {
+          "name": "ip_slot",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
         "voted_on": {
           "name": "voted_on",
           "type": "date",
@@ -260,8 +272,8 @@
           "method": "btree",
           "with": {}
         },
-        "votes_voter_day_idx": {
-          "name": "votes_voter_day_idx",
+        "votes_voter_slot_uq": {
+          "name": "votes_voter_slot_uq",
           "columns": [
             {
               "expression": "election_id",
@@ -280,15 +292,21 @@
               "isExpression": false,
               "asc": true,
               "nulls": "last"
+            },
+            {
+              "expression": "voter_slot",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
             }
           ],
-          "isUnique": false,
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
         },
-        "votes_ip_day_idx": {
-          "name": "votes_ip_day_idx",
+        "votes_ip_slot_uq": {
+          "name": "votes_ip_slot_uq",
           "columns": [
             {
               "expression": "election_id",
@@ -307,9 +325,15 @@
               "isExpression": false,
               "asc": true,
               "nulls": "last"
+            },
+            {
+              "expression": "ip_slot",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
             }
           ],
-          "isUnique": false,
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}

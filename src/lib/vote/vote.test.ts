@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { sql } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "@/lib/db/testing";
 import { getActiveElection } from "@/lib/db/queries";
 import { elections, jellyfishes, votes } from "@/lib/db/schema";
@@ -54,7 +54,15 @@ describe("castVote", () => {
   it("昨日(JST)の票は数えない", async () => {
     await db
       .insert(votes)
-      .values(Array.from({ length: 3 }, () => ({ ...who("v1"), jellyfishId: 1, votedOn: "2000-01-01" })));
+      .values(
+        Array.from({ length: 3 }, (_, i) => ({
+          ...who("v1"),
+          jellyfishId: 1,
+          votedOn: "2000-01-01",
+          voterSlot: i + 1,
+          ipSlot: i + 1,
+        })),
+      );
     expect(await getRemainingVotes(db, { electionId: 1, voterHash: "v1" })).toBe(3);
     expect(await castVote(db, { ...who("v1"), jellyfishId: 1 })).toEqual({ ok: true, remaining: 2 });
   });
@@ -77,9 +85,55 @@ describe("castVote", () => {
     const hourAgo = new Date(Date.now() - 60 * 60 * 1000);
     await db
       .insert(votes)
-      .values(Array.from({ length: IP_DAILY_CAP }, (_, i) => ({ ...who(`old${i}`), jellyfishId: 1, createdAt: hourAgo })));
+      .values(
+        Array.from({ length: IP_DAILY_CAP }, (_, i) => ({
+          ...who(`old${i}`),
+          jellyfishId: 1,
+          createdAt: hourAgo,
+          voterSlot: 1,
+          ipSlot: i + 1,
+        })),
+      );
     // voted_on は JST の今日。createdAt だけ1時間前にしたので、burst には引っかからない
     expect(await castVote(db, { ...who("fresh"), jellyfishId: 1 })).toMatchObject({ ok: false, reason: "ip_limit" });
+  });
+});
+
+describe("同時に届いても上限を超えない", () => {
+  it("同じ投票者の6件を同時に送っても、入るのは3票", async () => {
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () => castVote(db, { ...who("v1", "ip-many"), jellyfishId: 1 })),
+    );
+    expect(results.filter((r) => r.ok)).toHaveLength(DAILY_VOTES);
+    expect(await db.$count(votes)).toBe(DAILY_VOTES);
+  });
+
+  it("DB 自身が、同じ枠の二重使用を拒否する(同時実行で両方が空きと判定しても、片方は入らない)", async () => {
+    const row = { ...who("v1"), jellyfishId: 1, voterSlot: 1, ipSlot: 1 };
+    await db.insert(votes).values(row);
+    // 同じ投票者・同じ日・同じ枠(別の IP でも)
+    await expect(db.insert(votes).values({ ...row, ipHash: "ip-x", ipSlot: 1 })).rejects.toThrow();
+    // 同じ IP・同じ日・同じ枠(別の投票者でも)
+    await expect(db.insert(votes).values({ ...row, voterHash: "v-x", voterSlot: 1 })).rejects.toThrow();
+  });
+
+  it("空き枠の判定は、すでに使われた枠を飛ばして次の枠を使う", async () => {
+    await db.insert(votes).values({ ...who("v1", "ip-other"), jellyfishId: 1, voterSlot: 1, ipSlot: 1 });
+    expect(await castVote(db, { ...who("v1", "ip-mine"), jellyfishId: 1 })).toEqual({ ok: true, remaining: 1 });
+    expect((await db.select().from(votes)).map((v) => v.voterSlot).sort()).toEqual([1, 2]);
+  });
+
+  it("枠の競合で1回弾かれても(どの上限にも当たっていなければ)入れ直す", async () => {
+    // 競合で INSERT が0行になった状況を、最初の1回だけ空の結果を返して再現する
+    const original = db.execute.bind(db);
+    let calls = 0;
+    vi.spyOn(db, "execute").mockImplementation(((query: Parameters<typeof original>[0]) => {
+      calls += 1;
+      return calls === 1 ? Promise.resolve({ rows: [] }) : original(query);
+    }) as typeof db.execute);
+    const result = await castVote(db, { ...who("v1"), jellyfishId: 1 });
+    expect(result).toEqual({ ok: true, remaining: 2 });
+    expect(await db.$count(votes)).toBe(1);
   });
 });
 

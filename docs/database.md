@@ -15,7 +15,7 @@
 ## 無料枠(1GB / 月100 CU時間)の見積もり
 - `votes` の1行は 50〜60 バイト程度。インデックス2本を足しても 1 票 ≒ 150 バイトとして、**100万票で約150MB**。1GB には 600万票以上入る。
 - 集計は `jellyfishes`(約48行)と `votes` の結合。`votes_jellyfish_id_idx` で数えるので、100万票でも軽い。
-- 1日3票の判定は `votes_voter_day_idx`(`election_id`, `voter_hash`, `voted_on`)で引く。
+- 1日3票は、`votes_voter_slot_uq`(`election_id`, `voter_hash`, `voted_on`, `voter_slot`)のユニーク制約で守る。同時に届いても超えない(詳しくは vote-api.md)。
 - CU時間は、アクセスがない間は Neon が止まる(スケールゼロ)ので、小規模ならまず収まる。**実測は Neon に繋いでから確認する**(まだ未確認)。
 - ランキングを何度も数え直す負荷が気になったら、`unstable_cache` / `revalidate` で数十秒キャッシュする。
 

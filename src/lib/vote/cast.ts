@@ -36,29 +36,53 @@ export async function getRemainingVotes(db: Db, { electionId, voterHash }: Omit<
   return Math.max(0, DAILY_VOTES - used);
 }
 
+/** 競合で枠を取り合って負けたときの再試行の上限(3票の枠しかないので、数回で必ず決着する)。 */
+const MAX_ATTEMPTS = 5;
+
 /**
- * 1票入れる。上限の確認と INSERT を1文で行うので、読んでから書くまでの間に
- * 別のリクエストが割り込む隙間は、ほぼない。
+ * 1票入れる。
+ *
+ * 上限は「枠」で守る: 1日の票は 1〜3 番の枠のどれかを使い、同じ枠は二度使えない
+ * (`votes_voter_slot_uq` のユニーク制約)。同時に届いた2つのリクエストが同じ空き枠を選んでも、
+ * 先にコミットしたほうだけが入り、もう一方は競合で弾かれて次の空き枠で再試行する。
+ * なので、どれだけ並行に届いても 3票を超えない。IP の1日の上限も同じ仕組み。
+ * 直近1分の連打の制限だけは目安(同時に届くと数票超えることがある)。
  */
 export async function castVote(db: Db, voter: Voter & { jellyfishId: number }): Promise<CastResult> {
   const { electionId, voterHash, ipHash, jellyfishId } = voter;
-  const inserted = await db.execute(sql`
-    insert into votes (election_id, jellyfish_id, voter_hash, ip_hash)
-    select ${electionId}, ${jellyfishId}, ${voterHash}, ${ipHash}
-    where (select count(*) from votes where election_id = ${electionId} and voter_hash = ${voterHash} and voted_on = ${today}) < ${DAILY_VOTES}
-      and (select count(*) from votes where election_id = ${electionId} and ip_hash = ${ipHash} and voted_on = ${today}) < ${IP_DAILY_CAP}
-      and (select count(*) from votes where ip_hash = ${ipHash} and created_at > now() - interval '1 minute') < ${IP_BURST_CAP}
-    returning id
-  `);
-  const remaining = await getRemainingVotes(db, voter);
-  if (rowsOf(inserted).length > 0) return { ok: true, remaining };
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const inserted = await db.execute(sql`
+      insert into votes (election_id, jellyfish_id, voter_hash, ip_hash, voter_slot, ip_slot)
+      select ${electionId}, ${jellyfishId}, ${voterHash}, ${ipHash}, slots.voter_slot, slots.ip_slot
+      from (
+        select
+          (select min(s) from generate_series(1, ${DAILY_VOTES}) s
+            where not exists (select 1 from votes where election_id = ${electionId} and voter_hash = ${voterHash} and voted_on = ${today} and voter_slot = s)) as voter_slot,
+          (select min(s) from generate_series(1, ${IP_DAILY_CAP}) s
+            where not exists (select 1 from votes where election_id = ${electionId} and ip_hash = ${ipHash} and voted_on = ${today} and ip_slot = s)) as ip_slot
+      ) slots
+      where slots.voter_slot is not null
+        and slots.ip_slot is not null
+        and (select count(*) from votes where ip_hash = ${ipHash} and created_at > now() - interval '1 minute') < ${IP_BURST_CAP}
+      on conflict do nothing
+      returning id
+    `);
+    const remaining = await getRemainingVotes(db, voter);
+    if (rowsOf(inserted).length > 0) return { ok: true, remaining };
 
-  // 入らなかった理由を、優先度の高い順に調べる
-  if (remaining === 0) return { ok: false, reason: "daily_limit", remaining };
-  const ipToday = await countOne(
-    db,
-    sql`select count(*)::int as n from votes where election_id = ${electionId} and ip_hash = ${ipHash} and voted_on = ${today}`,
-  );
-  if (ipToday >= IP_DAILY_CAP) return { ok: false, reason: "ip_limit", remaining };
-  return { ok: false, reason: "too_fast", remaining };
+    // 入らなかった理由を、優先度の高い順に調べる
+    if (remaining === 0) return { ok: false, reason: "daily_limit", remaining };
+    const ipToday = await countOne(
+      db,
+      sql`select count(*)::int as n from votes where election_id = ${electionId} and ip_hash = ${ipHash} and voted_on = ${today}`,
+    );
+    if (ipToday >= IP_DAILY_CAP) return { ok: false, reason: "ip_limit", remaining };
+    const burst = await countOne(
+      db,
+      sql`select count(*)::int as n from votes where ip_hash = ${ipHash} and created_at > now() - interval '1 minute'`,
+    );
+    if (burst >= IP_BURST_CAP) return { ok: false, reason: "too_fast", remaining };
+    // どの上限にも当たっていない = 同時に届いた別のリクエストと枠を取り合って負けた。もう一度試す
+  }
+  return { ok: false, reason: "too_fast", remaining: await getRemainingVotes(db, voter) };
 }

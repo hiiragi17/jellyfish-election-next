@@ -24,7 +24,7 @@ beforeEach(async () => {
 const vote = (jellyfishId: number, n: number, electionId = 1) =>
   db
     .insert(votes)
-    .values(Array.from({ length: n }, (_, i) => ({ electionId, jellyfishId, voterHash: `h${i}`, ipHash: `ip${i}` })));
+    .values(Array.from({ length: n }, (_, i) => ({ electionId, jellyfishId, voterHash: `h${jellyfishId}-${i}`, ipHash: `ip${jellyfishId}-${i}`, voterSlot: 1, ipSlot: 1 })));
 
 describe("getRanking", () => {
   it("票数の多い順に並び、票ゼロのクラゲも含む", async () => {
@@ -91,7 +91,7 @@ describe("votes のテーブル", () => {
     // 挿入と期待値を同じトランザクションに入れる(now() は同一トランザクション内で固定)。
     // こうすると、JST の0時をまたいでもテストが不安定にならない。
     const { row, jstToday } = await db.transaction(async (tx) => {
-      await tx.insert(votes).values({ electionId: 1, jellyfishId: 1, voterHash: "h", ipHash: "ip" });
+      await tx.insert(votes).values({ electionId: 1, jellyfishId: 1, voterHash: "h", ipHash: "ip", voterSlot: 1, ipSlot: 1 });
       const [row] = await tx.select().from(votes);
       const [{ jstToday }] = await tx.execute<{ jstToday: string }>(
         sql`select to_char((now() at time zone 'Asia/Tokyo')::date, 'YYYY-MM-DD') as "jstToday"`,

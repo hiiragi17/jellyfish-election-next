@@ -5,7 +5,9 @@ import {
   index,
   integer,
   pgTable,
+  uniqueIndex,
   serial,
+  smallint,
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
@@ -74,6 +76,10 @@ export const votes = pgTable(
     voterHash: text("voter_hash").notNull(),
     /** IP のハッシュ(生の IP は保存しない)。同じ IP からの連投・大量投票の上限に使う */
     ipHash: text("ip_hash").notNull(),
+    /** 投票者がその日に使った枠の番号(1〜3)。同じ枠は二度使えない(ユニーク制約)ので、同時に届いても3票を超えない */
+    voterSlot: smallint("voter_slot").notNull(),
+    /** 同じ IP のその日の枠の番号(1〜上限)。仕組みは voterSlot と同じ */
+    ipSlot: smallint("ip_slot").notNull(),
     votedOn: date("voted_on", { mode: "string" })
       .notNull()
       .default(sql`(now() AT TIME ZONE 'Asia/Tokyo')::date`),
@@ -82,10 +88,11 @@ export const votes = pgTable(
   (t) => [
     // 票数の集計(回ごと・クラゲごとの count)
     index("votes_election_jellyfish_idx").on(t.electionId, t.jellyfishId),
-    // 「この人がこの回で今日何票入れたか」の判定
-    index("votes_voter_day_idx").on(t.electionId, t.voterHash, t.votedOn),
-    // 「この IP がこの回で今日何票入れたか」の判定
-    index("votes_ip_day_idx").on(t.electionId, t.ipHash, t.votedOn),
+    // 1人1日の票数の上限を、データベース自身が守る(票の数え間違い・同時投票の取りこぼしを防ぐ)。
+    // 「今日何票入れたか」の判定にも、この先頭3列のインデックスを使う
+    uniqueIndex("votes_voter_slot_uq").on(t.electionId, t.voterHash, t.votedOn, t.voterSlot),
+    // 同じ IP の1日の票数の上限も同じ仕組みで守る
+    uniqueIndex("votes_ip_slot_uq").on(t.electionId, t.ipHash, t.votedOn, t.ipSlot),
     // 「この IP が直近1分に何票入れたか」の判定(連打の制限)
     index("votes_ip_time_idx").on(t.ipHash, t.createdAt),
     // クラゲ削除時の外部キー確認用
