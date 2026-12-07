@@ -64,13 +64,16 @@ export async function getTotalVotes(db: Db, electionId: number): Promise<number>
 
 /** JST の今日の日付(`votes.voted_on` の既定値と同じ計算)。 */
 const jstToday = sql`(now() AT TIME ZONE 'Asia/Tokyo')::date`;
+/** 基準日。`today`(YYYY-MM-DD)を渡すと、何回照会しても同じ日付で判定できる(JST 0:00 をまたいでもずれない)。 */
+const dayOf = (today?: string) => (today ? sql`${today}::date` : jstToday);
 
 /** 今日(JST)が期間内の回。重なっていたら開始が新しいほう。なければ null(投票は受け付けない)。 */
-export async function getActiveElection(db: Db) {
+export async function getActiveElection(db: Db, today?: string) {
+  const day = dayOf(today);
   const [row] = await db
     .select()
     .from(elections)
-    .where(and(lte(elections.startsOn, jstToday), gte(elections.endsOn, jstToday)))
+    .where(and(lte(elections.startsOn, day), gte(elections.endsOn, day)))
     .orderBy(desc(elections.startsOn), desc(elections.id))
     .limit(1);
   return row ?? null;
@@ -95,22 +98,23 @@ export async function getRelatedJellyfishes(db: Db, jellyfish: Pick<Jellyfish, "
  * 開票結果に出す回。開始済みの回のうち、いちばん新しいもの(開催中ならその回、終わっていれば直近の終了した回)。
  * まだ始まっていない回しかなければ null。`open` は、いま投票を受け付けているか(終了日を過ぎていない)。
  */
-export async function getResultsElection(db: Db) {
+export async function getResultsElection(db: Db, today?: string) {
+  const day = dayOf(today);
   const [row] = await db
-    .select({ election: elections, open: sql<boolean>`${elections.endsOn} >= ${jstToday}` })
+    .select({ election: elections, open: sql<boolean>`${elections.endsOn} >= ${day}` })
     .from(elections)
-    .where(lte(elections.startsOn, jstToday))
+    .where(lte(elections.startsOn, day))
     .orderBy(desc(elections.startsOn), desc(elections.id))
     .limit(1);
   return row ? { ...row.election, open: row.open } : null;
 }
 
 /** まだ始まっていない回のうち、いちばん早く始まるもの。なければ null。 */
-export async function getUpcomingElection(db: Db) {
+export async function getUpcomingElection(db: Db, today?: string) {
   const [row] = await db
     .select()
     .from(elections)
-    .where(gt(elections.startsOn, jstToday))
+    .where(gt(elections.startsOn, dayOf(today)))
     .orderBy(asc(elections.startsOn), asc(elections.id))
     .limit(1);
   return row ?? null;

@@ -44,6 +44,29 @@ describe("loadElectionStatus", () => {
     expect(await loadElectionStatus(() => db, now)).toEqual({ kind: "open", title: "第1回", daysToResult: 5 });
   });
 
+  it("判定も日数も、渡した now の JST 日付だけで決める(DB の now() には頼らない)", async () => {
+    await db.insert(elections).values([
+      { slug: "a", title: "第1回", startsOn: "2030-01-01", endsOn: "2030-01-01" },
+      { slug: "b", title: "第2回", startsOn: "2030-01-05", endsOn: "2030-01-10" },
+    ]);
+    // 2029-12-31 23:59 JST はまだ前日。0:00 を過ぎたら開催中で、その日が最終日
+    expect(await loadElectionStatus(() => db, Date.parse("2029-12-31T14:59:59Z"))).toEqual({
+      kind: "upcoming",
+      title: "第1回",
+      daysToStart: 1,
+    });
+    expect(await loadElectionStatus(() => db, Date.parse("2029-12-31T15:00:00Z"))).toEqual({
+      kind: "open",
+      title: "第1回",
+      daysToResult: 1,
+    });
+    expect(await loadElectionStatus(() => db, Date.parse("2030-01-02T03:00:00Z"))).toEqual({
+      kind: "upcoming",
+      title: "第2回",
+      daysToStart: 3,
+    });
+  });
+
   it("開催中の回がなく、次の回が先にあれば、開始までの日数(終わった回より優先)", async () => {
     await db.insert(elections).values([
       { slug: "old", title: "第1回", startsOn: shift(-30), endsOn: shift(-10) },

@@ -31,12 +31,13 @@ export async function loadElectionStatus(getDatabase: () => Db, nowMs: number = 
   try {
     const db = getDatabase();
     const today = jstToday(nowMs);
-    // 開催中かどうかは、投票の受付(getActiveElection)と同じ条件で決める
-    const active = await getActiveElection(db);
+    // 開催中かどうかは、投票の受付(getActiveElection)と同じ条件で決める。
+    // どの照会も同じ today で判定する(途中で JST 0:00 をまたいでも、判定と日数がずれない)
+    const active = await getActiveElection(db, today);
     if (active) return { kind: "open", title: active.title, daysToResult: daysBetween(today, active.endsOn) + 1 };
-    const upcoming = await getUpcomingElection(db);
+    const upcoming = await getUpcomingElection(db, today);
     if (upcoming) return { kind: "upcoming", title: upcoming.title, daysToStart: daysBetween(today, upcoming.startsOn) };
-    const last = await getResultsElection(db);
+    const last = await getResultsElection(db, today);
     if (last) return { kind: "ended", title: last.title };
     return { kind: "none" };
   } catch (error) {
