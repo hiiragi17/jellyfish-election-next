@@ -582,6 +582,14 @@ body {
 .rank-votes {
   color: var(--muted);
 }
+.home-more {
+  margin: 20px 0 0;
+  text-align: center;
+  font-weight: 700;
+}
+.home-more a {
+  color: var(--accent-text);
+}
 .photo-slot {
   flex: 1 1 260px;
   display: flex;
