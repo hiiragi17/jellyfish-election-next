@@ -68,6 +68,27 @@ describe("VoteList", () => {
     expect(screen.getByText(/読み込めませんでした/)).toBeInTheDocument();
   });
 
+  it("初回の取得が『受付停止(503)』のときは、停止の案内を出して、ボタンも押せない", async () => {
+    fetchMock.mockImplementationOnce(() => reply(503, { error: "no_active_election" }));
+    render(<VoteList items={ITEMS} />);
+    await waitFor(() => expect(screen.getByText(/受け付けていません/)).toBeInTheDocument());
+    expect(screen.queryByText(/投票はできます/)).toBeNull();
+    expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled();
+  });
+
+  it("取得に失敗したあと、タブ復帰で取れたら、失敗の案内を消す", async () => {
+    fetchMock.mockImplementationOnce(() => Promise.reject(new Error("offline")));
+    render(<VoteList items={ITEMS} />);
+    await waitFor(() => expect(screen.getByText(/読み込めませんでした/)).toBeInTheDocument());
+    await act(async () => {}); // タブ復帰の監視が始まるのを待つ
+    fetchMock.mockImplementationOnce(() => reply(200, { remaining: 3 }));
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(screen.queryByText(/読み込めませんでした/)).toBeNull());
+    expect(screen.getByText("3")).toBeInTheDocument();
+  });
+
   it("最後の1票を入れたら、使い切りの案内も出る", async () => {
     setup(1, [201, { remaining: 0 }]);
     await waitFor(() => screen.getByText("1"));

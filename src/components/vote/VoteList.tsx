@@ -35,13 +35,14 @@ export function msUntilNextJstMidnight(nowMs: number): number {
   return (Math.floor((nowMs + JST) / DAY) + 1) * DAY - JST - nowMs;
 }
 
-/** 今日の残り票数を取る。取れなければ null。 */
-async function fetchRemaining(): Promise<number | null> {
+/** 今日の残り票数を取る。投票を受け付けていなければ "stopped"、取れなければ null。 */
+async function fetchRemaining(): Promise<number | "stopped" | null> {
   try {
     const res = await fetch("/api/vote");
+    const body = (await res.json().catch(() => null)) as { remaining?: number; error?: string } | null;
+    if (res.status === 503 && body?.error === "no_active_election") return "stopped";
     if (!res.ok) return null;
-    const body = (await res.json()) as { remaining?: number };
-    return typeof body.remaining === "number" ? body.remaining : null;
+    return typeof body?.remaining === "number" ? body.remaining : null;
   } catch {
     return null;
   }
@@ -56,19 +57,28 @@ export function VoteList({ items }: { items: VoteItem[] }) {
   const [remaining, setRemaining] = useState<number | null>(null);
   // 初回の残り票の取得が終わるまで投票させない(終わる前に POST すると、Cookie が2つ発行されて上書きされ、票数を数え間違える)
   const [ready, setReady] = useState(false);
+  // 開催中の回がなくなったとき(受付停止)
+  const [stopped, setStopped] = useState(false);
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [bursts, setBursts] = useState<Record<number, number>>({});
   const burstSeq = useRef(0);
 
-  // 取得した残り票数を画面に反映する。取れなかったときは案内を出す(投票はできる)
-  const applyRemaining = useCallback((value: number | null) => {
+  // 取得した残り票数を画面に反映する。前回の取得失敗・受付停止の案内は、取れたら消す
+  const applyRemaining = useCallback((value: number | "stopped" | null) => {
+    setStopped(value === "stopped");
     if (value === null) {
       setNotice({ kind: "error", text: MESSAGES.load_failed });
-      return;
+    } else if (value === "stopped") {
+      setNotice({ kind: "error", text: MESSAGES.no_active_election });
+    } else {
+      setRemaining(value);
+      setNotice((n) => {
+        if (value === 0) return { kind: "ok", text: MESSAGES.daily_limit };
+        const stale = n && [MESSAGES.load_failed, MESSAGES.no_active_election].some((m) => n.text === m);
+        return stale || n?.text.includes(MESSAGES.daily_limit) ? null : n;
+      });
     }
-    setRemaining(value);
-    if (value === 0) setNotice({ kind: "ok", text: MESSAGES.daily_limit });
   }, []);
 
   // 今日の残り票数。Cookie が初めてのときは、ここで発行される
@@ -90,13 +100,7 @@ export function VoteList({ items }: { items: VoteItem[] }) {
   useEffect(() => {
     if (!ready) return;
     const refresh = () => {
-      void fetchRemaining().then((value) => {
-        if (value === null) return;
-        setRemaining(value);
-        // 使い切りの案内は、票が戻ったら消す
-        setNotice((n) => (value > 0 && n?.text.includes(MESSAGES.daily_limit) ? null : n));
-        if (value === 0) setNotice({ kind: "ok", text: MESSAGES.daily_limit });
-      });
+      void fetchRemaining().then(applyRemaining);
     };
     const onVisible = () => {
       if (document.visibilityState === "visible") refresh();
@@ -107,7 +111,7 @@ export function VoteList({ items }: { items: VoteItem[] }) {
       document.removeEventListener("visibilitychange", onVisible);
       clearTimeout(timer);
     };
-  }, [ready]);
+  }, [ready, applyRemaining]);
 
   function burst(id: number) {
     const key = ++burstSeq.current;
@@ -116,7 +120,7 @@ export function VoteList({ items }: { items: VoteItem[] }) {
   }
 
   async function vote(item: VoteItem) {
-    if (!ready || pendingId !== null) return;
+    if (!ready || stopped || pendingId !== null) return;
     setPendingId(item.id);
     setNotice(null);
     try {
@@ -187,7 +191,7 @@ export function VoteList({ items }: { items: VoteItem[] }) {
                     type="button"
                     className="btn btn-main"
                     onClick={() => vote(item)}
-                    disabled={!ready || usedUp || pendingId !== null}
+                    disabled={!ready || stopped || usedUp || pendingId !== null}
                     aria-label={`${item.name}を応援する`}
                   >
                     応援する
