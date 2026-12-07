@@ -34,6 +34,8 @@ export function VoteList({ items }: { items: VoteItem[] }) {
     Object.fromEntries(items.map((i) => [i.id, i.votes])),
   );
   const [remaining, setRemaining] = useState<number | null>(null);
+  // 初回の残り票の取得が終わるまで投票させない(終わる前に POST すると、Cookie が2つ発行されて上書きされ、票数を数え間違える)
+  const [ready, setReady] = useState(false);
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [bursts, setBursts] = useState<Record<number, number>>({});
@@ -47,7 +49,10 @@ export function VoteList({ items }: { items: VoteItem[] }) {
       .then((body: { remaining?: number } | null) => {
         if (!cancelled && typeof body?.remaining === "number") setRemaining(body.remaining);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setReady(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -60,7 +65,7 @@ export function VoteList({ items }: { items: VoteItem[] }) {
   }
 
   async function vote(item: VoteItem) {
-    if (pendingId !== null) return;
+    if (!ready || pendingId !== null) return;
     setPendingId(item.id);
     setNotice(null);
     try {
@@ -127,7 +132,7 @@ export function VoteList({ items }: { items: VoteItem[] }) {
                     type="button"
                     className="btn btn-main"
                     onClick={() => vote(item)}
-                    disabled={usedUp || pendingId !== null}
+                    disabled={!ready || usedUp || pendingId !== null}
                     aria-label={`${item.name}を応援する`}
                   >
                     応援する

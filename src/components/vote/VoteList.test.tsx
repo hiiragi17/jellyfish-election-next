@@ -49,6 +49,24 @@ describe("VoteList", () => {
     expect(screen.getByText("2")).toBeInTheDocument();
   });
 
+  it("残り票の取得が終わるまでは、投票できない(Cookie が二重に発行されるのを防ぐ)", async () => {
+    let resolveGet: (r: Response) => void = () => {};
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (resolveGet = r)));
+    render(<VoteList items={ITEMS} />);
+    expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      resolveGet(new Response(JSON.stringify({ remaining: 3 }), { status: 200 }));
+    });
+    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
+  });
+
+  it("残り票の取得に失敗しても、投票はできる(Cookie は投票時に発行される)", async () => {
+    fetchMock.mockImplementationOnce(() => Promise.reject(new Error("offline")));
+    render(<VoteList items={ITEMS} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
+  });
+
   it("残り0票のときは、全部のボタンが押せない", async () => {
     setup(0);
     await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled());
