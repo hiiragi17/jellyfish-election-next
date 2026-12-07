@@ -15,6 +15,13 @@
       "when": 1796554111160,
       "tag": "0001_powerful_shocker",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796609487939,
+      "tag": "0002_minor_iron_monger",
+      "breakpoints": true
     }
   ]
 }

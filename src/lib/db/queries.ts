@@ -1,9 +1,10 @@
-import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, lte, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-import { jellyfishes, votes } from "./schema";
+import * as schema from "./schema";
+import { elections, jellyfishes, votes } from "./schema";
 
 /** Neon(本番)と PGlite(テスト)のどちらでも使えるように、Drizzle の共通型で受ける。 */
-export type Db = PgDatabase<PgQueryResultHKT, Record<string, never>>;
+export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 export type RankedJellyfish = {
   id: number;
@@ -59,4 +60,18 @@ export async function getTotalVotes(db: Db, electionId: number): Promise<number>
     .from(votes)
     .where(eq(votes.electionId, electionId));
   return row?.total ?? 0;
+}
+
+/** JST の今日の日付(`votes.voted_on` の既定値と同じ計算)。 */
+const jstToday = sql`(now() AT TIME ZONE 'Asia/Tokyo')::date`;
+
+/** 今日(JST)が期間内の回。重なっていたら開始が新しいほう。なければ null(投票は受け付けない)。 */
+export async function getActiveElection(db: Db) {
+  const [row] = await db
+    .select()
+    .from(elections)
+    .where(and(lte(elections.startsOn, jstToday), gte(elections.endsOn, jstToday)))
+    .orderBy(desc(elections.startsOn), desc(elections.id))
+    .limit(1);
+  return row ?? null;
 }

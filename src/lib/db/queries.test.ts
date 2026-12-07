@@ -1,25 +1,10 @@
 // @vitest-environment node
-import { PGlite } from "@electric-sql/pglite";
 import { eq, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/pglite";
-import { readFileSync, readdirSync } from "node:fs";
-import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getRanking, getTotalVotes, withRanks } from "./queries";
 import { SAMPLE_JELLYFISHES } from "./seed/sample";
+import { createTestDb } from "./testing";
 import { elections, jellyfishes, votes } from "./schema";
-
-/** 生成済みのマイグレーション SQL をそのまま流し込んだ、本物の Postgres(WASM)。 */
-async function createTestDb() {
-  const client = new PGlite();
-  const dir = path.resolve(__dirname, "../../../drizzle");
-  for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
-    for (const stmt of readFileSync(path.join(dir, file), "utf8").split("--> statement-breakpoint")) {
-      if (stmt.trim()) await client.exec(stmt);
-    }
-  }
-  return drizzle(client);
-}
 
 let db: Awaited<ReturnType<typeof createTestDb>>;
 beforeEach(async () => {
@@ -39,7 +24,7 @@ beforeEach(async () => {
 const vote = (jellyfishId: number, n: number, electionId = 1) =>
   db
     .insert(votes)
-    .values(Array.from({ length: n }, (_, i) => ({ electionId, jellyfishId, voterHash: `h${i}` })));
+    .values(Array.from({ length: n }, (_, i) => ({ electionId, jellyfishId, voterHash: `h${jellyfishId}-${i}`, ipHash: `ip${jellyfishId}-${i}`, voterSlot: 1, ipSlot: 1 })));
 
 describe("getRanking", () => {
   it("票数の多い順に並び、票ゼロのクラゲも含む", async () => {
@@ -106,7 +91,7 @@ describe("votes のテーブル", () => {
     // 挿入と期待値を同じトランザクションに入れる(now() は同一トランザクション内で固定)。
     // こうすると、JST の0時をまたいでもテストが不安定にならない。
     const { row, jstToday } = await db.transaction(async (tx) => {
-      await tx.insert(votes).values({ electionId: 1, jellyfishId: 1, voterHash: "h" });
+      await tx.insert(votes).values({ electionId: 1, jellyfishId: 1, voterHash: "h", ipHash: "ip", voterSlot: 1, ipSlot: 1 });
       const [row] = await tx.select().from(votes);
       const [{ jstToday }] = await tx.execute<{ jstToday: string }>(
         sql`select to_char((now() at time zone 'Asia/Tokyo')::date, 'YYYY-MM-DD') as "jstToday"`,
