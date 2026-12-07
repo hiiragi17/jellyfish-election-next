@@ -1,12 +1,50 @@
 import Link from "next/link";
 import { Jellyfish } from "@/components/jellyfish/Jellyfish";
 import { JELLYFISH_COLORS } from "@/components/jellyfish/palette";
+import type { ElectionStatus } from "@/lib/election/period";
 
-export function Hero() {
+function Badge({ status }: { status: ElectionStatus }) {
+  if (status.kind === "open") return <span className="home-badge">{status.title} 開催中</span>;
+  if (status.kind === "upcoming") return <span className="home-badge">{status.title} まもなく開催</span>;
+  if (status.kind === "ended") return <span className="home-badge">{status.title} 投票終了</span>;
+  return null;
+}
+
+/** ヒーロー下の一行。開催中は開票までの日数、始まる前は開始までの日数、終わったあとは結果への案内。 */
+function Note({ status }: { status: ElectionStatus }) {
+  const limit = "1日3票まで";
+  if (status.kind === "open") {
+    return (
+      <p className="home-note">
+        {status.daysToResult <= 1 ? (
+          <>きょうが投票の最終日</>
+        ) : (
+          <>
+            開票まで あと <strong className="home-note-num">{status.daysToResult}</strong> 日
+          </>
+        )}
+        {"\u3000/\u3000"}
+        {limit}
+      </p>
+    );
+  }
+  if (status.kind === "upcoming") {
+    return (
+      <p className="home-note">
+        投票開始まで あと <strong className="home-note-num">{status.daysToStart}</strong> 日{"\u3000/\u3000"}
+        {limit}
+      </p>
+    );
+  }
+  if (status.kind === "ended") return <p className="home-note">投票は終わりました。結果は「開票結果」で見られます。</p>;
+  return <p className="home-note">{limit}</p>;
+}
+
+export function Hero({ status }: { status: ElectionStatus }) {
   return (
     <section className="home-section home-hero">
       <div className="home-hero-text">
-        <span className="home-badge">第1回 開催中</span>
+        <Badge status={status} />
         <h1 className="home-title">
           クラゲ
           <br />
@@ -25,7 +63,7 @@ export function Hero() {
             いまの順位を見る
           </Link>
         </div>
-        <p className="home-note">1日3票まで</p>
+        <Note status={status} />
       </div>
       <div className="home-hero-art" aria-hidden="true">
         <div className="bob hero-jf hero-jf-main">

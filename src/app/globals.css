@@ -498,6 +498,10 @@ body {
   margin: 24px 0 0;
   color: var(--muted);
 }
+.home-note-num {
+  font-size: 1.625rem;
+  color: var(--accent-text);
+}
 .home-hero-art {
   position: relative;
   flex: 1 1 320px;
