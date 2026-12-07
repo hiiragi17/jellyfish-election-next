@@ -1,6 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Hero } from "@/components/home/Hero";
+import { TopRanking } from "@/components/home/TopRanking";
+import type { RankedJellyfish } from "@/lib/db/queries";
+import type { Election } from "@/lib/db/schema";
 import Home from "./page";
 
 // DB には繋がない(回の状態は unavailable になり、ヒーローは「1日3票まで」だけ出す)
@@ -22,13 +25,55 @@ describe("トップページ", () => {
     }
   });
 
-  it("暫定ランキングは読み上げ順が1→2→3で、サンプルだと明記される", async () => {
+  it("DB に繋がらないと、TOP3 の代わりに案内を出す", async () => {
     render(await Home());
-    const labels = screen.getAllByRole("listitem").map((li) => li.querySelector(".rank-label")?.textContent).filter(Boolean);
-    expect(labels).toEqual(["第1位 センター", "第2位", "第3位"]);
-    expect(screen.getByText("※ 数字はサンプルです")).toBeInTheDocument();
-    expect(screen.getByText("第1位 センター")).toBeInTheDocument();
-    expect(screen.getByText("1,502 票")).toBeInTheDocument();
+    expect(screen.getByText(/ランキングを読み込めません/)).toBeInTheDocument();
+  });
+
+  describe("TOP3", () => {
+    const election = { id: 1, slug: "s1", title: "第1回" } as Election;
+    const item = (id: number, votes: number, rank: number): RankedJellyfish => ({
+      id,
+      slug: `jf-${id}`,
+      name: `クラゲ${id}`,
+      summary: "",
+      color: "#ff9ecb",
+      imageFile: null,
+      imageAlt: null,
+      votes,
+      rank,
+    });
+    const items = [item(1, 1502, 1), item(2, 1284, 2), item(3, 1107, 3), item(4, 10, 4)];
+    const labels = () =>
+      screen.getAllByRole("listitem").map((li) => li.querySelector(".rank-label")?.textContent);
+
+    it("開催中は暫定。上の3件だけを1→2→3の順に出し、詳細と全体へのリンクを付ける", () => {
+      render(<TopRanking data={{ status: "ready", election, open: true, items, total: 3903 }} />);
+      expect(screen.getByRole("heading", { level: 2, name: "いまの暫定ランキング" })).toBeInTheDocument();
+      expect(labels()).toEqual(["第1位", "第2位", "第3位"]);
+      expect(screen.getByText("1,502 票")).toBeInTheDocument();
+      expect(screen.queryByText("クラゲ4")).toBeNull();
+      expect(screen.getByRole("link", { name: "クラゲ1" })).toHaveAttribute("href", "/vote/jf-1");
+      expect(screen.getByRole("link", { name: "ランキングをすべて見る" })).toHaveAttribute("href", "/ranking");
+    });
+
+    it("投票が終わったら、その回の結果。1位が1件ならセンター、同票ならセンターなし", () => {
+      const { rerender } = render(<TopRanking data={{ status: "ready", election, open: false, items, total: 3903 }} />);
+      expect(screen.getByRole("heading", { level: 2, name: "第1回の結果" })).toBeInTheDocument();
+      expect(labels()[0]).toBe("第1位 センター");
+      const tied = [item(1, 5, 1), item(2, 5, 1), item(3, 3, 3)];
+      rerender(<TopRanking data={{ status: "ready", election, open: false, items: tied, total: 13 }} />);
+      expect(labels()).toEqual(["第1位", "第1位", "第3位"]);
+    });
+
+    it("票が0なら一覧を出さず、まだ回がなければその案内", () => {
+      const zero = items.map((i) => ({ ...i, votes: 0, rank: 1 }));
+      const { rerender } = render(<TopRanking data={{ status: "ready", election, open: true, items: zero, total: 0 }} />);
+      expect(screen.queryByRole("list")).toBeNull();
+      expect(screen.getByText(/まだ票が入っていません/)).toBeInTheDocument();
+      rerender(<TopRanking data={{ status: "empty" }} />);
+      expect(screen.getByText(/投票が始まると/)).toBeInTheDocument();
+    });
   });
 
   it("ヒーローは回の状態で、バッジと一行の案内が変わる", () => {

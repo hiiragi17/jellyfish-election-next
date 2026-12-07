@@ -4,16 +4,17 @@ import { PhotoGallery } from "@/components/home/PhotoGallery";
 import { TopRanking } from "@/components/home/TopRanking";
 import { getDb } from "@/lib/db";
 import { loadElectionStatus } from "@/lib/election/period";
+import { loadRankingPageData } from "@/lib/vote/page-data";
 
-// 開票までの日数は、その日の日付で数える(ビルド時に作り置きしない)
+// 開票までの日数と TOP3 は、開くたびに数える(ビルド時に作り置きしない)
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const status = await loadElectionStatus(getDb);
+  const [status, ranking] = await Promise.all([loadElectionStatus(getDb), loadRankingPageData(getDb)]);
   return (
     <main>
       <Hero status={status} />
-      <TopRanking />
+      <TopRanking data={ranking} />
       <PhotoGallery />
       <HowTo />
     </main>
