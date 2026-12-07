@@ -1028,3 +1028,29 @@ body {
 .result-first > svg {
   margin-inline: auto;
 }
+
+/* 404 / 500 */
+.status-page {
+  text-align: center;
+}
+/* <wbr> の位置だけで折り返す(「ま / せん」のように切れないように) */
+.status-page .vote-title {
+  word-break: keep-all;
+}
+.status-art {
+  width: 140px;
+  margin: 0 auto;
+}
+.status-code {
+  margin: 16px 0 0;
+  font-size: 3rem;
+  font-weight: 900;
+  color: var(--accent-text);
+}
+.status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
