@@ -1,0 +1,64 @@
+import { sql } from "drizzle-orm";
+import type { Db } from "@/lib/db/queries";
+
+/** 1人(Cookie)が1回の選挙で、1日(JST)に入れられる票数。 */
+export const DAILY_VOTES = 3;
+/** 同じ IP から1日に入る票数の上限。Cookie を消して繰り返す不正の歯止め(学校や会場の共有 IP を考えてゆるめ)。 */
+export const IP_DAILY_CAP = 30;
+/** 同じ IP から直近1分に入る票数の上限(連打の制限)。 */
+export const IP_BURST_CAP = 5;
+
+export type CastResult =
+  | { ok: true; remaining: number }
+  | { ok: false; reason: "daily_limit" | "ip_limit" | "too_fast"; remaining: number };
+
+type Voter = { electionId: number; voterHash: string; ipHash: string };
+
+const today = sql`(now() AT TIME ZONE 'Asia/Tokyo')::date`;
+
+/** `db.execute` の結果は、Neon も PGlite も `{ rows }` の形。共通の型がないので、ここで取り出す。 */
+function rowsOf<T>(result: unknown): T[] {
+  const rows = (result as { rows?: unknown }).rows;
+  return Array.isArray(rows) ? (rows as T[]) : [];
+}
+
+async function countOne(db: Db, query: ReturnType<typeof sql>): Promise<number> {
+  const [row] = rowsOf<{ n: number }>(await db.execute(query));
+  return Number(row?.n ?? 0);
+}
+
+/** 今日(JST)あと何票入れられるか。 */
+export async function getRemainingVotes(db: Db, { electionId, voterHash }: Omit<Voter, "ipHash">) {
+  const used = await countOne(
+    db,
+    sql`select count(*)::int as n from votes where election_id = ${electionId} and voter_hash = ${voterHash} and voted_on = ${today}`,
+  );
+  return Math.max(0, DAILY_VOTES - used);
+}
+
+/**
+ * 1票入れる。上限の確認と INSERT を1文で行うので、読んでから書くまでの間に
+ * 別のリクエストが割り込む隙間は、ほぼない。
+ */
+export async function castVote(db: Db, voter: Voter & { jellyfishId: number }): Promise<CastResult> {
+  const { electionId, voterHash, ipHash, jellyfishId } = voter;
+  const inserted = await db.execute(sql`
+    insert into votes (election_id, jellyfish_id, voter_hash, ip_hash)
+    select ${electionId}, ${jellyfishId}, ${voterHash}, ${ipHash}
+    where (select count(*) from votes where election_id = ${electionId} and voter_hash = ${voterHash} and voted_on = ${today}) < ${DAILY_VOTES}
+      and (select count(*) from votes where election_id = ${electionId} and ip_hash = ${ipHash} and voted_on = ${today}) < ${IP_DAILY_CAP}
+      and (select count(*) from votes where ip_hash = ${ipHash} and created_at > now() - interval '1 minute') < ${IP_BURST_CAP}
+    returning id
+  `);
+  const remaining = await getRemainingVotes(db, voter);
+  if (rowsOf(inserted).length > 0) return { ok: true, remaining };
+
+  // 入らなかった理由を、優先度の高い順に調べる
+  if (remaining === 0) return { ok: false, reason: "daily_limit", remaining };
+  const ipToday = await countOne(
+    db,
+    sql`select count(*)::int as n from votes where election_id = ${electionId} and ip_hash = ${ipHash} and voted_on = ${today}`,
+  );
+  if (ipToday >= IP_DAILY_CAP) return { ok: false, reason: "ip_limit", remaining };
+  return { ok: false, reason: "too_fast", remaining };
+}

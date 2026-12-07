@@ -58,7 +58,7 @@ export const elections = pgTable("elections", {
 
 /**
  * 投票 1 票 = 1 行。どの回の票かを `electionId` で持つ(回を消すときは票が残っていれば拒否する)。
- * `voterHash` は Cookie と IP から作ったハッシュ(IP は生で保存しない。作り方は #10)。
+ * `voterHash` は投票者 Cookie のハッシュ、`ipHash` は IP のハッシュ(どちらも生では保存しない。作り方は `src/lib/vote/hash.ts`)。
  * `votedOn` は JST の日付で、1日3票の判定に使う。
  */
 export const votes = pgTable(
@@ -72,6 +72,8 @@ export const votes = pgTable(
       .notNull()
       .references(() => jellyfishes.id, { onDelete: "cascade" }),
     voterHash: text("voter_hash").notNull(),
+    /** IP のハッシュ(生の IP は保存しない)。同じ IP からの連投・大量投票の上限に使う */
+    ipHash: text("ip_hash").notNull(),
     votedOn: date("voted_on", { mode: "string" })
       .notNull()
       .default(sql`(now() AT TIME ZONE 'Asia/Tokyo')::date`),
@@ -82,6 +84,10 @@ export const votes = pgTable(
     index("votes_election_jellyfish_idx").on(t.electionId, t.jellyfishId),
     // 「この人がこの回で今日何票入れたか」の判定
     index("votes_voter_day_idx").on(t.electionId, t.voterHash, t.votedOn),
+    // 「この IP がこの回で今日何票入れたか」の判定
+    index("votes_ip_day_idx").on(t.electionId, t.ipHash, t.votedOn),
+    // 「この IP が直近1分に何票入れたか」の判定(連打の制限)
+    index("votes_ip_time_idx").on(t.ipHash, t.createdAt),
     // クラゲ削除時の外部キー確認用
     index("votes_jellyfish_id_idx").on(t.jellyfishId),
   ],

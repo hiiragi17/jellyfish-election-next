@@ -15,6 +15,13 @@
       "when": 1796554111160,
       "tag": "0001_powerful_shocker",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796608981573,
+      "tag": "0002_noisy_husk",
+      "breakpoints": true
     }
   ]
 }
