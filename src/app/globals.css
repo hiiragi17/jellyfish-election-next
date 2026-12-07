@@ -856,3 +856,125 @@ body {
   height: 14px;
   border-radius: 50%;
 }
+
+/* 開票結果ページ */
+.result-page {
+  max-width: 1000px;
+}
+.result-head {
+  text-align: center;
+}
+.result-badge {
+  display: inline-block;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-weight: 700;
+  color: var(--accent-text);
+}
+.result-head .vote-title {
+  margin-top: 18px;
+}
+.result-first {
+  margin-top: 40px;
+  padding: 40px 24px;
+  text-align: center;
+  border-color: var(--accent);
+  box-shadow: 0 0 64px var(--glow);
+}
+.result-first-label {
+  font-size: 1.875rem;
+  font-weight: 900;
+  color: var(--accent-text);
+}
+.result-first-art {
+  width: 220px;
+  margin: 16px auto 0;
+}
+.result-first-name {
+  margin: 16px 0 0;
+  font-size: 2.5rem;
+  font-weight: 900;
+}
+.result-first-votes {
+  margin-top: 6px;
+  font-size: 1.375rem;
+  color: var(--muted);
+}
+.result-pair {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+.result-second {
+  flex: 1 1 280px;
+  padding: 28px 24px;
+  text-align: center;
+}
+.result-second-label {
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: var(--accent-text);
+}
+.result-second-name {
+  margin: 8px 0 0;
+  font-size: 1.875rem;
+  font-weight: 900;
+}
+.result-second-votes {
+  margin-top: 4px;
+  font-size: 1.1875rem;
+  color: var(--muted);
+}
+.result-list {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 12px 28px;
+}
+.result-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--border);
+}
+.result-row:last-child {
+  border-bottom: 0;
+}
+.result-row-rank {
+  width: 64px;
+  font-size: 1.375rem;
+  font-weight: 900;
+  color: var(--accent-text);
+}
+.result-row-name {
+  flex: 1 1 180px;
+  font-size: 1.3125rem;
+  font-weight: 700;
+}
+.result-track {
+  flex: 1 1 160px;
+  min-width: 120px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.result-bar {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), #ff9ecb);
+}
+.result-row-votes {
+  width: 96px;
+  text-align: right;
+  font-weight: 700;
+}
+.result-cta {
+  margin-top: 36px;
+  text-align: center;
+}

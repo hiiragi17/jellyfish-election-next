@@ -21,7 +21,7 @@ export function Hero() {
           <Link className="btn btn-main" href="/vote">
             推しに投票する
           </Link>
-          <Link className="btn btn-sub" href="/results">
+          <Link className="btn btn-sub" href="/ranking">
             いまの順位を見る
           </Link>
         </div>
