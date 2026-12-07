@@ -1,12 +1,14 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Jellyfish } from "@/components/jellyfish/Jellyfish";
 import { AnimatedNumber } from "./AnimatedNumber";
 
 export type VoteItem = {
   id: number;
+  slug: string;
   name: string;
   summary: string;
   color: string;
@@ -50,7 +52,8 @@ async function fetchRemaining(): Promise<number | "stopped" | null> {
 
 type Notice = { kind: "ok" | "error"; text: string } | null;
 
-export function VoteList({ items }: { items: VoteItem[] }) {
+/** `compact` は詳細ページ用。写真と名前のリンクを出さず、残り票・票数・ボタンだけにする。 */
+export function VoteList({ items, compact = false }: { items: VoteItem[]; compact?: boolean }) {
   const [counts, setCounts] = useState<Record<number, number>>(() =>
     Object.fromEntries(items.map((i) => [i.id, i.votes])),
   );
@@ -175,22 +178,33 @@ export function VoteList({ items }: { items: VoteItem[] }) {
       <ul className="vote-grid">
         {items.map((item) => (
           <li key={item.id} className="card vote-card">
-            <div className="vote-photo" style={{ background: `linear-gradient(135deg, ${item.color}, #5a56c9)` }}>
-              {item.imageFile ? (
-                <Image
-                  src={`/jellyfish/${item.imageFile}`}
-                  alt={item.imageAlt ?? item.name}
-                  fill
-                  sizes="(max-width: 640px) 100vw, 380px"
-                  className="vote-photo-img"
-                />
-              ) : (
-                <Jellyfish color={item.color} tentacles={3} width={110} />
-              )}
-            </div>
+            {!compact && (
+              <div className="vote-photo" style={{ background: `linear-gradient(135deg, ${item.color}, #5a56c9)` }}>
+                {item.imageFile ? (
+                  <Image
+                    src={`/jellyfish/${item.imageFile}`}
+                    alt={item.imageAlt ?? item.name}
+                    fill
+                    sizes="(max-width: 640px) 100vw, 380px"
+                    className="vote-photo-img"
+                  />
+                ) : (
+                  <Jellyfish color={item.color} tentacles={3} width={110} />
+                )}
+              </div>
+
+            )}
             <div className="vote-body">
-              <h2 className="vote-name">{item.name}</h2>
-              <p className="vote-summary">{item.summary}</p>
+              {!compact && (
+                <>
+                  <h2 className="vote-name">
+                    <Link href={`/vote/${item.slug}`} className="vote-name-link">
+                      {item.name}
+                    </Link>
+                  </h2>
+                  <p className="vote-summary">{item.summary}</p>
+                </>
+              )}
               <div className="vote-foot">
                 <span className="vote-count">
                   <AnimatedNumber value={counts[item.id] ?? 0} /> <span className="vote-count-unit">票</span>

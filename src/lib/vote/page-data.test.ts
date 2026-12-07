@@ -2,8 +2,8 @@
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "@/lib/db/testing";
-import { elections, jellyfishes } from "@/lib/db/schema";
-import { loadVotePageData } from "./page-data";
+import { elections, jellyfishes, votes } from "@/lib/db/schema";
+import { loadDetailPageData, loadVotePageData } from "./page-data";
 
 let db: Awaited<ReturnType<typeof createTestDb>>;
 beforeEach(async () => {
@@ -33,5 +33,55 @@ describe("loadVotePageData", () => {
       throw new Error("DATABASE_URL が設定されていません");
     });
     expect(data).toEqual({ status: "unavailable" });
+  });
+});
+
+describe("loadDetailPageData", () => {
+  beforeEach(async () => {
+    await db.insert(jellyfishes).values([
+      { slug: "c", name: "C", summary: "c", color: "#111111", sortOrder: 3 },
+      { slug: "d", name: "D", summary: "d", color: "#111111", sortOrder: 4 },
+    ]);
+  });
+
+  it("slug のクラゲと、同じ色のほかのクラゲ(自分は除く)、開催中の票数・順位を返す", async () => {
+    const [election] = await db.select().from(elections);
+    const [d] = await db.select().from(jellyfishes).where(sql`slug = 'd'`);
+    await db.insert(votes).values(
+      [1, 2].map((n) => ({
+        electionId: election.id,
+        jellyfishId: d.id,
+        voterHash: `v${n}`,
+        ipHash: `i${n}`,
+        voterSlot: 1,
+        ipSlot: n,
+      })),
+    );
+    const data = await loadDetailPageData(() => db, "c");
+    expect(data.status).toBe("found");
+    if (data.status === "found") {
+      expect(data.jellyfish.slug).toBe("c");
+      expect(data.related.map((r) => r.slug)).toEqual(["d"]);
+      expect(data.current).toMatchObject({ votes: 0, rank: 2 });
+    }
+    const dd = await loadDetailPageData(() => db, "d");
+    if (dd.status === "found") expect(dd.current).toMatchObject({ votes: 2, rank: 1 });
+  });
+
+  it("開催中の回がなければ、票数なし(current が null)で詳細だけ返す", async () => {
+    await db.execute(sql`update elections set ends_on = '2000-12-31'`);
+    const data = await loadDetailPageData(() => db, "a");
+    expect(data.status).toBe("found");
+    if (data.status === "found") expect(data.current).toBeNull();
+  });
+
+  it("ないクラゲは not_found、DB に繋がらなければ unavailable", async () => {
+    expect(await loadDetailPageData(() => db, "nothing")).toEqual({ status: "not_found" });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(
+      await loadDetailPageData(() => {
+        throw new Error("x");
+      }, "a"),
+    ).toEqual({ status: "unavailable" });
   });
 });

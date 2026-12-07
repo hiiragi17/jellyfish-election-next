@@ -1,7 +1,7 @@
-import { and, asc, count, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, lte, ne, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "./schema";
-import { elections, jellyfishes, votes } from "./schema";
+import { elections, jellyfishes, votes, type Jellyfish } from "./schema";
 
 /** Neon(本番)と PGlite(テスト)のどちらでも使えるように、Drizzle の共通型で受ける。 */
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
@@ -74,4 +74,19 @@ export async function getActiveElection(db: Db) {
     .orderBy(desc(elections.startsOn), desc(elections.id))
     .limit(1);
   return row ?? null;
+}
+
+/** slug からクラゲを1件。なければ null。 */
+export async function getJellyfishBySlug(db: Db, slug: string): Promise<Jellyfish | null> {
+  const [row] = await db.select().from(jellyfishes).where(eq(jellyfishes.slug, slug)).limit(1);
+  return row ?? null;
+}
+
+/** 同じ色のほかのクラゲ(並び順)。 */
+export async function getRelatedJellyfishes(db: Db, jellyfish: Pick<Jellyfish, "id" | "color">): Promise<Jellyfish[]> {
+  return db
+    .select()
+    .from(jellyfishes)
+    .where(and(eq(jellyfishes.color, jellyfish.color), ne(jellyfishes.id, jellyfish.id)))
+    .orderBy(asc(jellyfishes.sortOrder), asc(jellyfishes.id));
 }

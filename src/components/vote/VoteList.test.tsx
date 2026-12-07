@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { msUntilNextJstMidnight, VoteList, type VoteItem } from "./VoteList";
 
 const ITEMS: VoteItem[] = [
-  { id: 1, name: "ミズクラゲ", summary: "身近なクラゲ", color: "#ff9ecb", imageFile: null, imageAlt: null, votes: 10 },
-  { id: 2, name: "タコクラゲ", summary: "縁の模様", color: "#b9a4ff", imageFile: null, imageAlt: null, votes: 5 },
+  { id: 1, slug: "mizukurage", name: "ミズクラゲ", summary: "身近なクラゲ", color: "#ff9ecb", imageFile: null, imageAlt: null, votes: 10 },
+  { id: 2, slug: "takokurage", name: "タコクラゲ", summary: "縁の模様", color: "#b9a4ff", imageFile: null, imageAlt: null, votes: 5 },
 ];
 
 const reply = (status: number, body: unknown) =>
@@ -148,6 +148,15 @@ describe("VoteList", () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
+  });
+
+  it("名前は詳細ページへのリンクになる。compact では写真・名前を出さず、ボタンだけ残る", async () => {
+    const { unmount } = render(<VoteList items={ITEMS} />);
+    expect(screen.getByRole("link", { name: "ミズクラゲ" })).toHaveAttribute("href", "/vote/mizukurage");
+    unmount();
+    render(<VoteList items={[ITEMS[0]]} compact />);
+    expect(screen.queryByRole("link", { name: "ミズクラゲ" })).toBeNull();
+    expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeInTheDocument();
   });
 
   it("残り0票のときは、全部のボタンが押せない", async () => {
