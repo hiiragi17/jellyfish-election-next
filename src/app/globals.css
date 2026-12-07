@@ -978,3 +978,7 @@ body {
   margin-top: 36px;
   text-align: center;
 }
+.result-candidates {
+  margin-top: 32px;
+  justify-content: center;
+}

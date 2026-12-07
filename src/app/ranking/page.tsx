@@ -90,6 +90,19 @@ export default async function RankingPage() {
         </p>
       </div>
 
+      {total === 0 && items.length > 0 && (
+        <ul className="detail-related result-candidates" aria-label="候補のクラゲ">
+          {items.map((j) => (
+            <li key={j.id}>
+              <Link href={`/vote/${j.slug}`} className="card detail-related-link">
+                <span className="detail-related-dot" style={{ background: j.color }} aria-hidden="true" />
+                {j.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
       {total > 0 && top.length > 0 && <Podium first={top[0]} others={top.slice(1)} open={open} />}
 
       {total > 0 && rest.length > 0 && (

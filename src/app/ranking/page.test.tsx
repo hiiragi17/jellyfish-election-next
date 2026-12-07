@@ -42,9 +42,10 @@ describe("開票結果ページ", () => {
     expect(html).toContain('href="/vote/a"');
   });
 
-  it("票がまだないときは、順位を出さずに案内する", async () => {
+  it("票がまだないときは、順位は出さずに案内して、候補のクラゲは一覧に残す", async () => {
     const html = renderToStaticMarkup(await RankingPage());
     expect(html).toContain("まだ票が入っていません");
     expect(html).not.toContain("第1位");
+    for (const s of ["a", "b", "c", "d", "e"]) expect(html).toContain(`href="/vote/${s}"`);
   });
 });
