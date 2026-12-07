@@ -68,6 +68,7 @@ export function VoteList({ items }: { items: VoteItem[] }) {
   const applyRemaining = useCallback((value: number | "stopped" | null) => {
     setStopped(value === "stopped");
     if (value === null) {
+      setRemaining(null); // 古い 0 を残さない(残したままだと、ボタンが押せないまま)
       setNotice({ kind: "error", text: MESSAGES.load_failed });
     } else if (value === "stopped") {
       setNotice({ kind: "error", text: MESSAGES.no_active_election });

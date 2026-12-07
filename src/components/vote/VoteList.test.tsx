@@ -139,6 +139,17 @@ describe("VoteList", () => {
     }
   });
 
+  it("残り0票のあと、再取得に失敗したら、残りは不明に戻って投票できる", async () => {
+    setup(0);
+    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled());
+    await act(async () => {});
+    fetchMock.mockImplementationOnce(() => reply(500, {}));
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
+  });
+
   it("残り0票のときは、全部のボタンが押せない", async () => {
     setup(0);
     await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled());
