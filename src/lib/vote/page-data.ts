@@ -3,11 +3,12 @@ import {
   getJellyfishBySlug,
   getRanking,
   getRelatedJellyfishes,
-  getResultsElection,
+  getStartedElections,
   type Db,
   type RankedJellyfish,
 } from "@/lib/db/queries";
 import type { Election, Jellyfish } from "@/lib/db/schema";
+import { jstToday } from "@/lib/election/period";
 
 export type VotePageData =
   | { status: "open"; election: Election; items: RankedJellyfish[] }
@@ -59,22 +60,47 @@ export async function loadDetailPageData(getDatabase: () => Db, slug: string): P
   }
 }
 
+/** 回の切り替えに出す1件。`latest` は開始済みでいちばん新しい回(`/ranking` で見られる)。 */
+export type RoundLink = { slug: string; title: string; latest: boolean };
+
 export type RankingPageData =
-  | { status: "ready"; election: Election; open: boolean; items: RankedJellyfish[]; total: number }
+  | {
+      status: "ready";
+      election: Election;
+      open: boolean;
+      items: RankedJellyfish[];
+      total: number;
+      /** 開始済みの回すべて(新しい順) */
+      rounds: RoundLink[];
+      /** いま投票を受け付けている回があるか(見ている回とは限らない) */
+      voting: boolean;
+    }
   | { status: "empty" }
+  | { status: "not_found" }
   | { status: "unavailable" };
 
-/** 開票結果ページに出すデータ。開始済みの回がなければ empty、DB に繋がらなければ unavailable。 */
-export async function loadRankingPageData(getDatabase: () => Db): Promise<RankingPageData> {
+/**
+ * 開票結果ページに出すデータ。`slug` を省くと、開始済みでいちばん新しい回。
+ * 開始済みの回がなければ empty、その slug の開始済みの回がなければ not_found、DB に繋がらなければ unavailable。
+ */
+export async function loadRankingPageData(
+  getDatabase: () => Db,
+  slug?: string,
+  nowMs: number = Date.now(),
+): Promise<RankingPageData> {
   try {
     const db = getDatabase();
-    const election = await getResultsElection(db);
-    if (!election) return { status: "empty" };
-    const { open, ...rest } = election;
+    // 回の一覧と受付中かどうかを、同じ日付で判定する(JST 0:00 をまたいでもずれない)
+    const today = jstToday(nowMs);
+    const [started, active] = await Promise.all([getStartedElections(db, today), getActiveElection(db, today)]);
+    const chosen = slug === undefined ? started[0] : started.find((e) => e.slug === slug);
+    if (!chosen) return { status: slug === undefined ? "empty" : "not_found" };
+    const { open, ...election } = chosen;
     // 順位と総票数は、同じ集計結果から出す(別々に数えると、間に入った票でずれる)
     const items = await getRanking(db, election.id);
     const total = items.reduce((sum, i) => sum + i.votes, 0);
-    return { status: "ready", election: rest, open, items, total };
+    const rounds = started.map((e, i) => ({ slug: e.slug, title: e.title, latest: i === 0 }));
+    return { status: "ready", election, open, items, total, rounds, voting: active !== null };
   } catch (error) {
     console.error("開票結果のデータを読めませんでした", error);
     return { status: "unavailable" };

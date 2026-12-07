@@ -9,6 +9,8 @@ export function TopRanking({ data }: { data: RankingPageData }) {
   const top = ready && ready.total > 0 ? ready.items.slice(0, 3) : [];
   // 「センター」は投票が終わって、1位が1件に決まったときだけ
   const center = ready && !ready.open && top.filter((i) => i.rank === 1).length === 1;
+  // ひとつ前の回があれば、その結果へのリンク(例: 第1回の結果はこちら)
+  const previous = ready?.rounds[1];
 
   return (
     <section className="home-section" aria-labelledby="top-ranking">
@@ -42,12 +44,17 @@ export function TopRanking({ data }: { data: RankingPageData }) {
       ) : (
         <p className="home-sub">{emptyMessage(data)}</p>
       )}
+      {previous && (
+        <p className="home-more">
+          <Link href={`/ranking/${previous.slug}`}>{previous.title}の結果はこちら</Link>
+        </p>
+      )}
     </section>
   );
 }
 
 function emptyMessage(data: RankingPageData): string {
   if (data.status === "unavailable") return "いまはランキングを読み込めません。時間をおいて、もう一度見てね。";
-  if (data.status === "empty") return "投票が始まると、ここにランキングが出ます。";
+  if (data.status !== "ready") return "投票が始まると、ここにランキングが出ます。";
   return data.open ? "まだ票が入っていません。最初の1票を入れてみよう。" : "この回は票が入りませんでした。";
 }
