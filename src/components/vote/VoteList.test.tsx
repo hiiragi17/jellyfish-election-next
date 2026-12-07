@@ -1,0 +1,83 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { VoteList, type VoteItem } from "./VoteList";
+
+const ITEMS: VoteItem[] = [
+  { id: 1, name: "ミズクラゲ", summary: "身近なクラゲ", color: "#ff9ecb", imageFile: null, imageAlt: null, votes: 10 },
+  { id: 2, name: "タコクラゲ", summary: "縁の模様", color: "#b9a4ff", imageFile: null, imageAlt: null, votes: 5 },
+];
+
+const reply = (status: number, body: unknown) =>
+  Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
+
+let fetchMock: ReturnType<typeof vi.fn>;
+beforeEach(() => {
+  fetchMock = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
+});
+afterEach(() => vi.unstubAllGlobals());
+
+/** GET(残り票数)に続いて、POST の返事を順に返す。 */
+function setup(remaining: number, ...posts: Array<[number, unknown]>) {
+  fetchMock.mockImplementationOnce(() => reply(200, { remaining }));
+  for (const [status, body] of posts) fetchMock.mockImplementationOnce(() => reply(status, body));
+  render(<VoteList items={ITEMS} />);
+}
+
+describe("VoteList", () => {
+  it("クラゲごとのカードと、票数・短い文言が出る。残り票は読み込み後に出る", async () => {
+    setup(3);
+    expect(screen.getAllByRole("button", { name: /を応援する/ })).toHaveLength(2);
+    expect(screen.getByText("身近なクラゲ")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("3")).toBeInTheDocument());
+    expect(fetchMock).toHaveBeenCalledWith("/api/vote");
+  });
+
+  it("応援すると POST され、票数と残り票が更新される", async () => {
+    setup(3, [201, { remaining: 2 }]);
+    await waitFor(() => screen.getByText("3"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+    });
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(url).toBe("/api/vote");
+    expect(JSON.parse(init.body)).toEqual({ jellyfishId: 1 });
+    expect(init.headers["content-type"]).toBe("application/json");
+    await waitFor(() => expect(screen.getByText("ミズクラゲに1票入れました!")).toBeInTheDocument());
+    expect(screen.getAllByText("11").length).toBeGreaterThan(0);
+    expect(screen.getByText("2")).toBeInTheDocument();
+  });
+
+  it("残り0票のときは、全部のボタンが押せない", async () => {
+    setup(0);
+    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled());
+    expect(screen.getByRole("button", { name: "タコクラゲを応援する" })).toBeDisabled();
+  });
+
+  it("3票使い切り(403)のときは、案内を出して残り0にする。票数は増えない", async () => {
+    setup(1, [403, { error: "daily_limit", remaining: 0 }]);
+    await waitFor(() => screen.getByText("1"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "タコクラゲを応援する" }));
+    });
+    await waitFor(() => expect(screen.getByText(/使い切りました/)).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled();
+    expect(screen.queryByText("6")).toBeNull();
+  });
+
+  it("連打(429)とネットワークエラーは、案内だけ出す", async () => {
+    setup(3, [429, { error: "too_fast", remaining: 3 }]);
+    await waitFor(() => screen.getByText("3"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+    });
+    await waitFor(() => expect(screen.getByText(/速すぎる/)).toBeInTheDocument());
+
+    fetchMock.mockImplementationOnce(() => Promise.reject(new Error("offline")));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+    });
+    await waitFor(() => expect(screen.getByText(/投票できませんでした/)).toBeInTheDocument());
+  });
+});
