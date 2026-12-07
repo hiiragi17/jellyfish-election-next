@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { VoteList, type VoteItem } from "./VoteList";
+import { msUntilNextJstMidnight, VoteList, type VoteItem } from "./VoteList";
 
 const ITEMS: VoteItem[] = [
   { id: 1, name: "ミズクラゲ", summary: "身近なクラゲ", color: "#ff9ecb", imageFile: null, imageAlt: null, votes: 10 },
@@ -65,6 +65,30 @@ describe("VoteList", () => {
     fetchMock.mockImplementationOnce(() => Promise.reject(new Error("offline")));
     render(<VoteList items={ITEMS} />);
     await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
+    expect(screen.getByText(/読み込めませんでした/)).toBeInTheDocument();
+  });
+
+  it("最後の1票を入れたら、使い切りの案内も出る", async () => {
+    setup(1, [201, { remaining: 0 }]);
+    await waitFor(() => screen.getByText("1"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+    });
+    await waitFor(() => expect(screen.getByText(/ミズクラゲに1票入れました!.*使い切りました/)).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "タコクラゲを応援する" })).toBeDisabled();
+  });
+
+  it("開いたままのタブに戻ったとき(日付が変わっていれば)票が戻って、また投票できる", async () => {
+    setup(0);
+    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled());
+    await waitFor(() => expect(screen.getByText(/使い切りました/)).toBeInTheDocument());
+    await act(async () => {}); // 初回の取得が終わって、タブ復帰の監視が始まるのを待つ
+    fetchMock.mockImplementationOnce(() => reply(200, { remaining: 3 }));
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
+    expect(screen.queryByText(/使い切りました/)).toBeNull();
   });
 
   it("残り0票のときは、全部のボタンが押せない", async () => {
@@ -97,5 +121,13 @@ describe("VoteList", () => {
       fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
     });
     await waitFor(() => expect(screen.getByText(/投票できませんでした/)).toBeInTheDocument());
+  });
+});
+
+describe("msUntilNextJstMidnight", () => {
+  it("JST 0:00 までの時間を返す", () => {
+    expect(msUntilNextJstMidnight(Date.parse("2026-12-07T14:59:00Z"))).toBe(60_000); // JST 23:59
+    expect(msUntilNextJstMidnight(Date.parse("2026-12-07T15:00:00Z"))).toBe(24 * 60 * 60 * 1000); // ちょうど0:00
+    expect(msUntilNextJstMidnight(Date.parse("2026-12-07T00:00:00Z"))).toBe(15 * 60 * 60 * 1000); // JST 9:00
   });
 });

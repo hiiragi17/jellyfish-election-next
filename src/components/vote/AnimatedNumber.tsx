@@ -12,17 +12,17 @@ export function AnimatedNumber({ value }: { value: number }) {
   useEffect(() => {
     const from = fromRef.current;
     if (from === value) return;
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    // 動きを減らす設定のときは、待たずに最後の数字へ(次のフレームで切り替わる)
-    const duration = reduce ? 0 : DURATION_MS;
+    const reduceQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     const start = performance.now();
     let frame = 0;
     const tick = (now: number) => {
-      const t = duration === 0 ? 1 : Math.min(1, (now - start) / duration);
+      // 途中で「動きを減らす」設定に変わったら、その場で最後の数字にする
+      const t = reduceQuery?.matches ? 1 : Math.min(1, (now - start) / DURATION_MS);
       const current = Math.round(from + (value - from) * t);
+      // 画面に出ている数字を覚えておく(途中で次の変化が来ても、そこから数え直せる)
+      fromRef.current = current;
       setShown(current);
       if (t < 1) frame = requestAnimationFrame(tick);
-      else fromRef.current = value;
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
