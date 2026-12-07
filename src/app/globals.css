@@ -982,3 +982,7 @@ body {
   margin-top: 32px;
   justify-content: center;
 }
+/* Tailwind の preflight で svg が block になるので、王冠は自分で中央に置く */
+.result-first > svg {
+  margin-inline: auto;
+}
