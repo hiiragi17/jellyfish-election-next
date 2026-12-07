@@ -90,3 +90,17 @@ export async function getRelatedJellyfishes(db: Db, jellyfish: Pick<Jellyfish, "
     .where(and(eq(jellyfishes.color, jellyfish.color), ne(jellyfishes.id, jellyfish.id)))
     .orderBy(asc(jellyfishes.sortOrder), asc(jellyfishes.id));
 }
+
+/**
+ * 開票結果に出す回。開始済みの回のうち、いちばん新しいもの(開催中ならその回、終わっていれば直近の終了した回)。
+ * まだ始まっていない回しかなければ null。`open` は、いま投票を受け付けているか(終了日を過ぎていない)。
+ */
+export async function getResultsElection(db: Db) {
+  const [row] = await db
+    .select({ election: elections, open: sql<boolean>`${elections.endsOn} >= ${jstToday}` })
+    .from(elections)
+    .where(lte(elections.startsOn, jstToday))
+    .orderBy(desc(elections.startsOn), desc(elections.id))
+    .limit(1);
+  return row ? { ...row.election, open: row.open } : null;
+}

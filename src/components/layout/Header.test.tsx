@@ -25,7 +25,7 @@ describe("Header", () => {
   });
 
   it("現在のページに aria-current が付く", () => {
-    pathname.value = "/results";
+    pathname.value = "/ranking";
     render(<Header />);
     expect(screen.getByRole("link", { name: "開票結果" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "投票する" })).not.toHaveAttribute("aria-current");

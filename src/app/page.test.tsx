@@ -7,7 +7,7 @@ describe("トップページ", () => {
     render(<Home />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("クラゲ総選挙");
     expect(screen.getByRole("link", { name: "推しに投票する" })).toHaveAttribute("href", "/vote");
-    expect(screen.getByRole("link", { name: "いまの順位を見る" })).toHaveAttribute("href", "/results");
+    expect(screen.getByRole("link", { name: "いまの順位を見る" })).toHaveAttribute("href", "/ranking");
     for (const name of ["いまの暫定ランキング", "今日のクラゲ", "投票のしかた"]) {
       expect(screen.getByRole("heading", { level: 2, name })).toBeInTheDocument();
     }

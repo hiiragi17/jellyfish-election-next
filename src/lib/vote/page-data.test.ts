@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "@/lib/db/testing";
 import { elections, jellyfishes, votes } from "@/lib/db/schema";
-import { loadDetailPageData, loadVotePageData } from "./page-data";
+import { loadDetailPageData, loadRankingPageData, loadVotePageData } from "./page-data";
 
 let db: Awaited<ReturnType<typeof createTestDb>>;
 beforeEach(async () => {
@@ -82,6 +82,44 @@ describe("loadDetailPageData", () => {
       await loadDetailPageData(() => {
         throw new Error("x");
       }, "a"),
+    ).toEqual({ status: "unavailable" });
+  });
+});
+
+describe("loadRankingPageData", () => {
+  it("開催中の回のランキングと総票数を返す(open=true)", async () => {
+    const [election] = await db.select().from(elections);
+    const [b] = await db.select().from(jellyfishes).where(sql`slug = 'b'`);
+    await db.insert(votes).values({ electionId: election.id, jellyfishId: b.id, voterHash: "v", ipHash: "i", voterSlot: 1, ipSlot: 1 });
+    const data = await loadRankingPageData(() => db);
+    expect(data.status).toBe("ready");
+    if (data.status === "ready") {
+      expect(data.open).toBe(true);
+      expect(data.total).toBe(1);
+      expect(data.items.map((i) => [i.slug, i.votes, i.rank])).toEqual([
+        ["b", 1, 1],
+        ["a", 0, 2],
+      ]);
+    }
+  });
+
+  it("終わった回しかなければ、その回の結果を返す(open=false)。新しい回があればそちらを優先", async () => {
+    await db.execute(sql`update elections set starts_on = '2000-01-01', ends_on = '2000-12-31'`);
+    let data = await loadRankingPageData(() => db);
+    expect(data.status === "ready" && data.open).toBe(false);
+    await db.insert(elections).values({ slug: "newer", title: "新しい回", startsOn: "2001-01-01", endsOn: "2001-12-31" });
+    data = await loadRankingPageData(() => db);
+    expect(data.status === "ready" && data.election.slug).toBe("newer");
+  });
+
+  it("まだ始まっていない回しかなければ empty、DB に繋がらなければ unavailable", async () => {
+    await db.execute(sql`update elections set starts_on = '2999-01-01', ends_on = '2999-12-31'`);
+    expect(await loadRankingPageData(() => db)).toEqual({ status: "empty" });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(
+      await loadRankingPageData(() => {
+        throw new Error("x");
+      }),
     ).toEqual({ status: "unavailable" });
   });
 });

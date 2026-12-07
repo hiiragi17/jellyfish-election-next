@@ -3,6 +3,7 @@ import {
   getJellyfishBySlug,
   getRanking,
   getRelatedJellyfishes,
+  getResultsElection,
   type Db,
   type RankedJellyfish,
 } from "@/lib/db/queries";
@@ -54,6 +55,28 @@ export async function loadDetailPageData(getDatabase: () => Db, slug: string): P
     };
   } catch (error) {
     console.error("クラゲ詳細のデータを読めませんでした", error);
+    return { status: "unavailable" };
+  }
+}
+
+export type RankingPageData =
+  | { status: "ready"; election: Election; open: boolean; items: RankedJellyfish[]; total: number }
+  | { status: "empty" }
+  | { status: "unavailable" };
+
+/** 開票結果ページに出すデータ。開始済みの回がなければ empty、DB に繋がらなければ unavailable。 */
+export async function loadRankingPageData(getDatabase: () => Db): Promise<RankingPageData> {
+  try {
+    const db = getDatabase();
+    const election = await getResultsElection(db);
+    if (!election) return { status: "empty" };
+    const { open, ...rest } = election;
+    // 順位と総票数は、同じ集計結果から出す(別々に数えると、間に入った票でずれる)
+    const items = await getRanking(db, election.id);
+    const total = items.reduce((sum, i) => sum + i.votes, 0);
+    return { status: "ready", election: rest, open, items, total };
+  } catch (error) {
+    console.error("開票結果のデータを読めませんでした", error);
     return { status: "unavailable" };
   }
 }
