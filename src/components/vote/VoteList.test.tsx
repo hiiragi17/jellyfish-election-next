@@ -112,6 +112,33 @@ describe("VoteList", () => {
     expect(screen.queryByText(/使い切りました/)).toBeNull();
   });
 
+  it("開いたままのタブで JST 0:00 を2回続けて越えても、そのたびに票を取り直す", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-07T14:59:00Z")); // JST 23:59
+      fetchMock.mockImplementation(() => reply(200, { remaining: 0 }));
+      render(<VoteList items={ITEMS} />);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      // 1回目の 0:00(+1秒)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(61_000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      // 2回目の 0:00(+1秒)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("残り0票のときは、全部のボタンが押せない", async () => {
     setup(0);
     await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled());

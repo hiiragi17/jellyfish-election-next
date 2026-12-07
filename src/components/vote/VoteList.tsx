@@ -99,14 +99,22 @@ export function VoteList({ items }: { items: VoteItem[] }) {
   // 日付が変わったら(JST 0:00 / 開いたままのタブに戻ったとき)、票が戻っているので取り直す
   useEffect(() => {
     if (!ready) return;
+    let timer: ReturnType<typeof setTimeout>;
     const refresh = () => {
       void fetchRemaining().then(applyRemaining);
+    };
+    // 0:00 を過ぎるたびに取り直し、次の 0:00 のタイマーを張り直す
+    const arm = () => {
+      timer = setTimeout(() => {
+        refresh();
+        arm();
+      }, msUntilNextJstMidnight(Date.now()) + 1000);
     };
     const onVisible = () => {
       if (document.visibilityState === "visible") refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
-    const timer = setTimeout(refresh, msUntilNextJstMidnight(Date.now()) + 1000);
+    arm();
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
       clearTimeout(timer);
