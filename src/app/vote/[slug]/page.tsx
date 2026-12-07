@@ -1,3 +1,4 @@
+import { cache } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,11 +12,14 @@ import { loadDetailPageData } from "@/lib/vote/page-data";
 // 票数は毎回その場で数える(ビルド時に作り置きしない)
 export const dynamic = "force-dynamic";
 
+/** generateMetadata とページ本体が同じ slug で呼ぶので、1リクエスト内では1回だけ取る(リクエストをまたいでは取り直す) */
+const getDetail = cache((slug: string) => loadDetailPageData(getDb, slug));
+
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const data = await loadDetailPageData(getDb, slug);
+  const data = await getDetail(slug);
   return { title: data.status === "found" ? `${data.jellyfish.name} | クラゲ総選挙` : "クラゲ | クラゲ総選挙" };
 }
 
@@ -35,7 +39,7 @@ function taxonomyRows(j: JellyfishRow): [string, string][] {
 
 export default async function JellyfishDetailPage({ params }: Props) {
   const { slug } = await params;
-  const data = await loadDetailPageData(getDb, slug);
+  const data = await getDetail(slug);
   if (data.status === "not_found") notFound();
   if (data.status === "unavailable") {
     return (

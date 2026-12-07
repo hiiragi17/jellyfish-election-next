@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Jellyfish } from "@/components/jellyfish/Jellyfish";
 import { AnimatedNumber } from "./AnimatedNumber";
@@ -54,9 +55,15 @@ type Notice = { kind: "ok" | "error"; text: string } | null;
 
 /** `compact` は詳細ページ用。写真と名前のリンクを出さず、残り票・票数・ボタンだけにする。 */
 export function VoteList({ items, compact = false }: { items: VoteItem[]; compact?: boolean }) {
-  const [counts, setCounts] = useState<Record<number, number>>(() =>
-    Object.fromEntries(items.map((i) => [i.id, i.votes])),
-  );
+  const router = useRouter();
+  const countsOf = (list: VoteItem[]) => Object.fromEntries(list.map((i) => [i.id, i.votes]));
+  const [counts, setCounts] = useState<Record<number, number>>(() => countsOf(items));
+  // サーバーから新しい票数が届いたら(詳細ページの router.refresh() のあと)、それに合わせる
+  const [prevItems, setPrevItems] = useState(items);
+  if (items !== prevItems) {
+    setPrevItems(items);
+    setCounts(countsOf(items));
+  }
   const [remaining, setRemaining] = useState<number | null>(null);
   // 初回の残り票の取得が終わるまで投票させない(終わる前に POST すると、Cookie が2つ発行されて上書きされ、票数を数え間違える)
   const [ready, setReady] = useState(false);
@@ -146,6 +153,8 @@ export function VoteList({ items, compact = false }: { items: VoteItem[]; compac
         setCounts((c) => ({ ...c, [item.id]: (c[item.id] ?? 0) + 1 }));
         if (typeof body.remaining === "number") setRemaining(body.remaining);
         burst(item.id);
+        // 詳細ページの順位はサーバーで数えているので、票が入ったら取り直す
+        if (compact) router.refresh();
         const thanks = `${item.name}に1票入れました!`;
         setNotice({
           kind: "ok",
