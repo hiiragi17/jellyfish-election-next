@@ -42,6 +42,19 @@ describe("開票結果ページ", () => {
     expect(html).toContain('href="/vote/a"');
   });
 
+  it("同票は同順位で、3位が2人いれば2人とも表彰台に載る(一覧に残らない)", async () => {
+    await cast(1, 8);
+    await cast(2, 6);
+    await cast(3, 4);
+    await cast(4, 4);
+    await cast(5, 1);
+    const html = renderToStaticMarkup(await RankingPage());
+    expect(html.match(/第3位/g)).toHaveLength(2);
+    expect(html).toContain("5位");
+    expect(html).not.toContain('<span class="result-row-rank">3位</span>');
+    expect(html).not.toContain('<span class="result-row-rank">4位</span>'); // 4位は空き(1,2,3,3,5)
+  });
+
   it("票がまだないときは、順位は出さずに案内して、候補のクラゲは一覧に残す", async () => {
     const html = renderToStaticMarkup(await RankingPage());
     expect(html).toContain("まだ票が入っていません");

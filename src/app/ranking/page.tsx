@@ -72,8 +72,9 @@ export default async function RankingPage() {
   }
 
   const { election, open, items, total } = data;
-  const top = items.slice(0, 3);
-  const rest = items.slice(3);
+  // 同票は同順位なので、配列の位置ではなく順位で分ける(3位が2人いれば、2人とも表彰台に載せる)
+  const top = items.filter((i) => i.rank <= 3);
+  const rest = items.filter((i) => i.rank > 3);
   const max = Math.max(1, ...items.map((i) => i.votes));
 
   return (
@@ -91,7 +92,7 @@ export default async function RankingPage() {
       </div>
 
       {total === 0 && items.length > 0 && (
-        <ul className="detail-related result-candidates" aria-label="候補のクラゲ">
+        <ul className="detail-related result-candidates" role="list" aria-label="候補のクラゲ">
           {items.map((j) => (
             <li key={j.id}>
               <Link href={`/vote/${j.slug}`} className="card detail-related-link">
@@ -106,7 +107,7 @@ export default async function RankingPage() {
       {total > 0 && top.length > 0 && <Podium first={top[0]} others={top.slice(1)} open={open} />}
 
       {total > 0 && rest.length > 0 && (
-        <ol className="card result-list" start={4}>
+        <ol className="card result-list" role="list">
           {rest.map((j) => (
             <li key={j.id} className="result-row">
               <span className="result-row-rank">{j.rank}位</span>

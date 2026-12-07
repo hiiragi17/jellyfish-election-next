@@ -4,7 +4,6 @@ import {
   getRanking,
   getRelatedJellyfishes,
   getResultsElection,
-  getTotalVotes,
   type Db,
   type RankedJellyfish,
 } from "@/lib/db/queries";
@@ -72,7 +71,9 @@ export async function loadRankingPageData(getDatabase: () => Db): Promise<Rankin
     const election = await getResultsElection(db);
     if (!election) return { status: "empty" };
     const { open, ...rest } = election;
-    const [items, total] = await Promise.all([getRanking(db, election.id), getTotalVotes(db, election.id)]);
+    // 順位と総票数は、同じ集計結果から出す(別々に数えると、間に入った票でずれる)
+    const items = await getRanking(db, election.id);
+    const total = items.reduce((sum, i) => sum + i.votes, 0);
     return { status: "ready", election: rest, open, items, total };
   } catch (error) {
     console.error("開票結果のデータを読めませんでした", error);
