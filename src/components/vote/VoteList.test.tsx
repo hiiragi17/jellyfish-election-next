@@ -1,0 +1,192 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { msUntilNextJstMidnight, VoteList, type VoteItem } from "./VoteList";
+
+const ITEMS: VoteItem[] = [
+  { id: 1, name: "ミズクラゲ", summary: "身近なクラゲ", color: "#ff9ecb", imageFile: null, imageAlt: null, votes: 10 },
+  { id: 2, name: "タコクラゲ", summary: "縁の模様", color: "#b9a4ff", imageFile: null, imageAlt: null, votes: 5 },
+];
+
+const reply = (status: number, body: unknown) =>
+  Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
+
+let fetchMock: ReturnType<typeof vi.fn>;
+beforeEach(() => {
+  fetchMock = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
+});
+afterEach(() => vi.unstubAllGlobals());
+
+/** GET(残り票数)に続いて、POST の返事を順に返す。 */
+function setup(remaining: number, ...posts: Array<[number, unknown]>) {
+  fetchMock.mockImplementationOnce(() => reply(200, { remaining }));
+  for (const [status, body] of posts) fetchMock.mockImplementationOnce(() => reply(status, body));
+  render(<VoteList items={ITEMS} />);
+}
+
+describe("VoteList", () => {
+  it("クラゲごとのカードと、票数・短い文言が出る。残り票は読み込み後に出る", async () => {
+    setup(3);
+    expect(screen.getAllByRole("button", { name: /を応援する/ })).toHaveLength(2);
+    expect(screen.getByText("身近なクラゲ")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("3")).toBeInTheDocument());
+    expect(fetchMock).toHaveBeenCalledWith("/api/vote");
+  });
+
+  it("応援すると POST され、票数と残り票が更新される", async () => {
+    setup(3, [201, { remaining: 2 }]);
+    await waitFor(() => screen.getByText("3"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+    });
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(url).toBe("/api/vote");
+    expect(JSON.parse(init.body)).toEqual({ jellyfishId: 1 });
+    expect(init.headers["content-type"]).toBe("application/json");
+    await waitFor(() => expect(screen.getByText("ミズクラゲに1票入れました!")).toBeInTheDocument());
+    expect(screen.getAllByText("11").length).toBeGreaterThan(0);
+    expect(screen.getByText("2")).toBeInTheDocument();
+  });
+
+  it("残り票の取得が終わるまでは、投票できない(Cookie が二重に発行されるのを防ぐ)", async () => {
+    let resolveGet: (r: Response) => void = () => {};
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (resolveGet = r)));
+    render(<VoteList items={ITEMS} />);
+    expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      resolveGet(new Response(JSON.stringify({ remaining: 3 }), { status: 200 }));
+    });
+    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
+  });
+
+  it("残り票の取得に失敗しても、投票はできる(Cookie は投票時に発行される)", async () => {
+    fetchMock.mockImplementationOnce(() => Promise.reject(new Error("offline")));
+    render(<VoteList items={ITEMS} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
+    expect(screen.getByText(/読み込めませんでした/)).toBeInTheDocument();
+  });
+
+  it("初回の取得が『受付停止(503)』のときは、停止の案内を出して、ボタンも押せない", async () => {
+    fetchMock.mockImplementationOnce(() => reply(503, { error: "no_active_election" }));
+    render(<VoteList items={ITEMS} />);
+    await waitFor(() => expect(screen.getByText(/受け付けていません/)).toBeInTheDocument());
+    expect(screen.queryByText(/投票はできます/)).toBeNull();
+    expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled();
+  });
+
+  it("取得に失敗したあと、タブ復帰で取れたら、失敗の案内を消す", async () => {
+    fetchMock.mockImplementationOnce(() => Promise.reject(new Error("offline")));
+    render(<VoteList items={ITEMS} />);
+    await waitFor(() => expect(screen.getByText(/読み込めませんでした/)).toBeInTheDocument());
+    await act(async () => {}); // タブ復帰の監視が始まるのを待つ
+    fetchMock.mockImplementationOnce(() => reply(200, { remaining: 3 }));
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(screen.queryByText(/読み込めませんでした/)).toBeNull());
+    expect(screen.getByText("3")).toBeInTheDocument();
+  });
+
+  it("最後の1票を入れたら、使い切りの案内も出る", async () => {
+    setup(1, [201, { remaining: 0 }]);
+    await waitFor(() => screen.getByText("1"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+    });
+    await waitFor(() => expect(screen.getByText(/ミズクラゲに1票入れました!.*使い切りました/)).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "タコクラゲを応援する" })).toBeDisabled();
+  });
+
+  it("開いたままのタブに戻ったとき(日付が変わっていれば)票が戻って、また投票できる", async () => {
+    setup(0);
+    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled());
+    await waitFor(() => expect(screen.getByText(/使い切りました/)).toBeInTheDocument());
+    await act(async () => {}); // 初回の取得が終わって、タブ復帰の監視が始まるのを待つ
+    fetchMock.mockImplementationOnce(() => reply(200, { remaining: 3 }));
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
+    expect(screen.queryByText(/使い切りました/)).toBeNull();
+  });
+
+  it("開いたままのタブで JST 0:00 を2回続けて越えても、そのたびに票を取り直す", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-07T14:59:00Z")); // JST 23:59
+      fetchMock.mockImplementation(() => reply(200, { remaining: 0 }));
+      render(<VoteList items={ITEMS} />);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      // 1回目の 0:00(+1秒)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(61_000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      // 2回目の 0:00(+1秒)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("残り0票のあと、再取得に失敗したら、残りは不明に戻って投票できる", async () => {
+    setup(0);
+    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled());
+    await act(async () => {});
+    fetchMock.mockImplementationOnce(() => reply(500, {}));
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
+  });
+
+  it("残り0票のときは、全部のボタンが押せない", async () => {
+    setup(0);
+    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled());
+    expect(screen.getByRole("button", { name: "タコクラゲを応援する" })).toBeDisabled();
+  });
+
+  it("3票使い切り(403)のときは、案内を出して残り0にする。票数は増えない", async () => {
+    setup(1, [403, { error: "daily_limit", remaining: 0 }]);
+    await waitFor(() => screen.getByText("1"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "タコクラゲを応援する" }));
+    });
+    await waitFor(() => expect(screen.getByText(/使い切りました/)).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled();
+    expect(screen.queryByText("6")).toBeNull();
+  });
+
+  it("連打(429)とネットワークエラーは、案内だけ出す", async () => {
+    setup(3, [429, { error: "too_fast", remaining: 3 }]);
+    await waitFor(() => screen.getByText("3"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+    });
+    await waitFor(() => expect(screen.getByText(/速すぎる/)).toBeInTheDocument());
+
+    fetchMock.mockImplementationOnce(() => Promise.reject(new Error("offline")));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+    });
+    await waitFor(() => expect(screen.getByText(/投票できませんでした/)).toBeInTheDocument());
+  });
+});
+
+describe("msUntilNextJstMidnight", () => {
+  it("JST 0:00 までの時間を返す", () => {
+    expect(msUntilNextJstMidnight(Date.parse("2026-12-07T14:59:00Z"))).toBe(60_000); // JST 23:59
+    expect(msUntilNextJstMidnight(Date.parse("2026-12-07T15:00:00Z"))).toBe(24 * 60 * 60 * 1000); // ちょうど0:00
+    expect(msUntilNextJstMidnight(Date.parse("2026-12-07T00:00:00Z"))).toBe(15 * 60 * 60 * 1000); // JST 9:00
+  });
+});

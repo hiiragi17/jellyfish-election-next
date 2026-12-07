@@ -622,3 +622,156 @@ body {
     width: 110px;
   }
 }
+
+/* 投票一覧ページ */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.vote-page {
+  position: relative;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 20px 64px;
+}
+.vote-title {
+  margin: 0;
+  font-size: clamp(2.25rem, 8vw, 3.5rem);
+  font-weight: 900;
+}
+.vote-lead {
+  margin: 10px 0 0;
+  font-size: 1.1875rem;
+  color: var(--muted);
+}
+.vote-remaining {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 24px;
+  padding: 14px 24px;
+}
+.vote-remaining-label {
+  color: var(--muted);
+  font-weight: 700;
+}
+.vote-remaining-num {
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--accent-text);
+}
+.vote-remaining-max {
+  color: var(--muted);
+}
+.vote-notice {
+  min-height: 1.75rem;
+  margin: 12px 0 0;
+  font-weight: 700;
+}
+.vote-notice.is-ok {
+  color: var(--accent-text);
+}
+.vote-notice.is-error {
+  color: var(--text);
+}
+.vote-grid {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 24px;
+}
+.vote-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.vote-photo {
+  position: relative;
+  height: 210px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vote-photo-img {
+  object-fit: cover;
+}
+.vote-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 20px 22px 24px;
+}
+.vote-name {
+  margin: 0;
+  font-size: 1.625rem;
+  font-weight: 900;
+}
+.vote-summary {
+  margin: 6px 0 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.vote-foot {
+  margin-top: auto;
+  padding-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.vote-count {
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+.vote-count-unit {
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+.vote-action {
+  position: relative;
+}
+.vote-action .btn:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+/* 投票したときに、ボタンの上で泡がはじける */
+.vote-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.vote-burst i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: var(--bubble);
+  border: 1px solid var(--accent-text);
+  animation: voteBurst 0.8s ease-out forwards;
+  transform: rotate(calc(var(--n) * 60deg)) translateY(0);
+}
+@keyframes voteBurst {
+  to {
+    opacity: 0;
+    transform: rotate(calc(var(--n) * 60deg)) translateY(-46px) scale(0.4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vote-burst {
+    display: none;
+  }
+}

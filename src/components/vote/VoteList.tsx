@@ -1,0 +1,223 @@
+"use client";
+
+import Image from "next/image";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Jellyfish } from "@/components/jellyfish/Jellyfish";
+import { AnimatedNumber } from "./AnimatedNumber";
+
+export type VoteItem = {
+  id: number;
+  name: string;
+  summary: string;
+  color: string;
+  imageFile: string | null;
+  imageAlt: string | null;
+  votes: number;
+};
+
+const DAILY_VOTES = 3;
+const BURST_MS = 800;
+const BURST_BUBBLES = [0, 1, 2, 3, 4, 5];
+
+const MESSAGES = {
+  daily_limit: "きょうの3票は使い切りました。日本時間の0時になったら、また投票できます。",
+  too_fast: "ちょっと速すぎるみたい。少し待ってから、もう一度押してね。",
+  ip_limit: "この回線からの投票が多すぎるため、いまは受け付けられません。",
+  no_active_election: "いまは投票を受け付けていません。",
+  other: "投票できませんでした。時間をおいて、もう一度試してね。",
+  load_failed: "残りの票数を読み込めませんでした。投票はできます。",
+} as const;
+
+/** 次の JST 0:00 までのミリ秒(JST は UTC+9 で、夏時間はない)。 */
+export function msUntilNextJstMidnight(nowMs: number): number {
+  const DAY = 24 * 60 * 60 * 1000;
+  const JST = 9 * 60 * 60 * 1000;
+  return (Math.floor((nowMs + JST) / DAY) + 1) * DAY - JST - nowMs;
+}
+
+/** 今日の残り票数を取る。投票を受け付けていなければ "stopped"、取れなければ null。 */
+async function fetchRemaining(): Promise<number | "stopped" | null> {
+  try {
+    const res = await fetch("/api/vote");
+    const body = (await res.json().catch(() => null)) as { remaining?: number; error?: string } | null;
+    if (res.status === 503 && body?.error === "no_active_election") return "stopped";
+    if (!res.ok) return null;
+    return typeof body?.remaining === "number" ? body.remaining : null;
+  } catch {
+    return null;
+  }
+}
+
+type Notice = { kind: "ok" | "error"; text: string } | null;
+
+export function VoteList({ items }: { items: VoteItem[] }) {
+  const [counts, setCounts] = useState<Record<number, number>>(() =>
+    Object.fromEntries(items.map((i) => [i.id, i.votes])),
+  );
+  const [remaining, setRemaining] = useState<number | null>(null);
+  // 初回の残り票の取得が終わるまで投票させない(終わる前に POST すると、Cookie が2つ発行されて上書きされ、票数を数え間違える)
+  const [ready, setReady] = useState(false);
+  // 開催中の回がなくなったとき(受付停止)
+  const [stopped, setStopped] = useState(false);
+  const [pendingId, setPendingId] = useState<number | null>(null);
+  const [notice, setNotice] = useState<Notice>(null);
+  const [bursts, setBursts] = useState<Record<number, number>>({});
+  const burstSeq = useRef(0);
+
+  // 取得した残り票数を画面に反映する。前回の取得失敗・受付停止の案内は、取れたら消す
+  const applyRemaining = useCallback((value: number | "stopped" | null) => {
+    setStopped(value === "stopped");
+    if (value === null) {
+      setRemaining(null); // 古い 0 を残さない(残したままだと、ボタンが押せないまま)
+      setNotice({ kind: "error", text: MESSAGES.load_failed });
+    } else if (value === "stopped") {
+      setNotice({ kind: "error", text: MESSAGES.no_active_election });
+    } else {
+      setRemaining(value);
+      setNotice((n) => {
+        if (value === 0) return { kind: "ok", text: MESSAGES.daily_limit };
+        const stale = n && [MESSAGES.load_failed, MESSAGES.no_active_election].some((m) => n.text === m);
+        return stale || n?.text.includes(MESSAGES.daily_limit) ? null : n;
+      });
+    }
+  }, []);
+
+  // 今日の残り票数。Cookie が初めてのときは、ここで発行される
+  useEffect(() => {
+    let cancelled = false;
+    fetchRemaining()
+      .then((value) => {
+        if (!cancelled) applyRemaining(value);
+      })
+      .finally(() => {
+        if (!cancelled) setReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [applyRemaining]);
+
+  // 日付が変わったら(JST 0:00 / 開いたままのタブに戻ったとき)、票が戻っているので取り直す
+  useEffect(() => {
+    if (!ready) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const refresh = () => {
+      void fetchRemaining().then(applyRemaining);
+    };
+    // 0:00 を過ぎるたびに取り直し、次の 0:00 のタイマーを張り直す
+    const arm = () => {
+      timer = setTimeout(() => {
+        refresh();
+        arm();
+      }, msUntilNextJstMidnight(Date.now()) + 1000);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    arm();
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      clearTimeout(timer);
+    };
+  }, [ready, applyRemaining]);
+
+  function burst(id: number) {
+    const key = ++burstSeq.current;
+    setBursts((b) => ({ ...b, [id]: key }));
+    setTimeout(() => setBursts((b) => (b[id] === key ? { ...b, [id]: 0 } : b)), BURST_MS);
+  }
+
+  async function vote(item: VoteItem) {
+    if (!ready || stopped || pendingId !== null) return;
+    setPendingId(item.id);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/vote", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jellyfishId: item.id }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { remaining?: number; error?: string };
+      if (res.status === 201) {
+        setCounts((c) => ({ ...c, [item.id]: (c[item.id] ?? 0) + 1 }));
+        if (typeof body.remaining === "number") setRemaining(body.remaining);
+        burst(item.id);
+        const thanks = `${item.name}に1票入れました!`;
+        setNotice({
+          kind: "ok",
+          text: body.remaining === 0 ? `${thanks} ${MESSAGES.daily_limit}` : thanks,
+        });
+      } else {
+        if (typeof body.remaining === "number") setRemaining(body.remaining);
+        const known = body.error && body.error in MESSAGES ? (body.error as keyof typeof MESSAGES) : "other";
+        setNotice({ kind: "error", text: MESSAGES[known] });
+      }
+    } catch {
+      setNotice({ kind: "error", text: MESSAGES.other });
+    } finally {
+      setPendingId(null);
+    }
+  }
+
+  const usedUp = remaining === 0;
+
+  return (
+    <>
+      <div className="vote-remaining card">
+        <span className="vote-remaining-label">きょうの残り票</span>
+        <span className="vote-remaining-num">{remaining ?? "–"}</span>
+        <span className="vote-remaining-max">/ {DAILY_VOTES}</span>
+      </div>
+      <p className={`vote-notice${notice ? ` is-${notice.kind}` : ""}`} role="status" aria-live="polite">
+        {notice?.text}
+      </p>
+      <ul className="vote-grid">
+        {items.map((item) => (
+          <li key={item.id} className="card vote-card">
+            <div className="vote-photo" style={{ background: `linear-gradient(135deg, ${item.color}, #5a56c9)` }}>
+              {item.imageFile ? (
+                <Image
+                  src={`/jellyfish/${item.imageFile}`}
+                  alt={item.imageAlt ?? item.name}
+                  fill
+                  sizes="(max-width: 640px) 100vw, 380px"
+                  className="vote-photo-img"
+                />
+              ) : (
+                <Jellyfish color={item.color} tentacles={3} width={110} />
+              )}
+            </div>
+            <div className="vote-body">
+              <h2 className="vote-name">{item.name}</h2>
+              <p className="vote-summary">{item.summary}</p>
+              <div className="vote-foot">
+                <span className="vote-count">
+                  <AnimatedNumber value={counts[item.id] ?? 0} /> <span className="vote-count-unit">票</span>
+                </span>
+                <span className="vote-action">
+                  <button
+                    type="button"
+                    className="btn btn-main"
+                    onClick={() => vote(item)}
+                    disabled={!ready || stopped || usedUp || pendingId !== null}
+                    aria-label={`${item.name}を応援する`}
+                  >
+                    応援する
+                  </button>
+                  {bursts[item.id] ? (
+                    <span className="vote-burst" aria-hidden="true" key={bursts[item.id]}>
+                      {BURST_BUBBLES.map((n) => (
+                        <i key={n} style={{ ["--n" as string]: n }} />
+                      ))}
+                    </span>
+                  ) : null}
+                </span>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
