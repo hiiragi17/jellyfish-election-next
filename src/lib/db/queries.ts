@@ -109,6 +109,17 @@ export async function getResultsElection(db: Db, today?: string) {
   return row ? { ...row.election, open: row.open } : null;
 }
 
+/** 開始済みの回すべて(新しい順)。過去の結果ページと回の切り替えに使う。`open` は getResultsElection と同じ。 */
+export async function getStartedElections(db: Db, today?: string) {
+  const day = dayOf(today);
+  const rows = await db
+    .select({ election: elections, open: sql<boolean>`${elections.endsOn} >= ${day}` })
+    .from(elections)
+    .where(lte(elections.startsOn, day))
+    .orderBy(desc(elections.startsOn), desc(elections.id));
+  return rows.map((r) => ({ ...r.election, open: r.open }));
+}
+
 /** まだ始まっていない回のうち、いちばん早く始まるもの。なければ null。 */
 export async function getUpcomingElection(db: Db, today?: string) {
   const [row] = await db

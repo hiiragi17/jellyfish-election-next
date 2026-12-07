@@ -43,12 +43,13 @@ describe("トップページ", () => {
       votes,
       rank,
     });
+    const rounds = [{ slug: "s1", title: "第1回", latest: true }];
     const items = [item(1, 1502, 1), item(2, 1284, 2), item(3, 1107, 3), item(4, 10, 4)];
     const labels = () =>
       screen.getAllByRole("listitem").map((li) => li.querySelector(".rank-label")?.textContent);
 
     it("開催中は暫定。上の3件だけを1→2→3の順に出し、詳細と全体へのリンクを付ける", () => {
-      render(<TopRanking data={{ status: "ready", election, open: true, items, total: 3903 }} />);
+      render(<TopRanking data={{ status: "ready", election, open: true, items, total: 3903, rounds, voting: true }} />);
       expect(screen.getByRole("heading", { level: 2, name: "いまの暫定ランキング" })).toBeInTheDocument();
       expect(labels()).toEqual(["第1位", "第2位", "第3位"]);
       expect(screen.getByText("1,502 票")).toBeInTheDocument();
@@ -57,18 +58,26 @@ describe("トップページ", () => {
       expect(screen.getByRole("link", { name: "ランキングをすべて見る" })).toHaveAttribute("href", "/ranking");
     });
 
+    it("ひとつ前の回があれば、その結果へのリンクを出す", () => {
+      const two = [{ slug: "s2", title: "第2回", latest: true }, ...rounds.map((r) => ({ ...r, latest: false }))];
+      const { rerender } = render(<TopRanking data={{ status: "ready", election, open: true, items, total: 3903, rounds, voting: true }} />);
+      expect(screen.queryByText(/の結果はこちら/)).toBeNull();
+      rerender(<TopRanking data={{ status: "ready", election, open: true, items, total: 3903, rounds: two, voting: true }} />);
+      expect(screen.getByRole("link", { name: "第1回の結果はこちら" })).toHaveAttribute("href", "/ranking/s1");
+    });
+
     it("投票が終わったら、その回の結果。1位が1件ならセンター、同票ならセンターなし", () => {
-      const { rerender } = render(<TopRanking data={{ status: "ready", election, open: false, items, total: 3903 }} />);
+      const { rerender } = render(<TopRanking data={{ status: "ready", election, open: false, items, total: 3903, rounds, voting: false }} />);
       expect(screen.getByRole("heading", { level: 2, name: "第1回の結果" })).toBeInTheDocument();
       expect(labels()[0]).toBe("第1位 センター");
       const tied = [item(1, 5, 1), item(2, 5, 1), item(3, 3, 3)];
-      rerender(<TopRanking data={{ status: "ready", election, open: false, items: tied, total: 13 }} />);
+      rerender(<TopRanking data={{ status: "ready", election, open: false, items: tied, total: 13, rounds, voting: false }} />);
       expect(labels()).toEqual(["第1位", "第1位", "第3位"]);
     });
 
     it("票が0なら一覧を出さず、まだ回がなければその案内", () => {
       const zero = items.map((i) => ({ ...i, votes: 0, rank: 1 }));
-      const { rerender } = render(<TopRanking data={{ status: "ready", election, open: true, items: zero, total: 0 }} />);
+      const { rerender } = render(<TopRanking data={{ status: "ready", election, open: true, items: zero, total: 0, rounds, voting: true }} />);
       expect(screen.queryByRole("list")).toBeNull();
       expect(screen.getByText(/まだ票が入っていません/)).toBeInTheDocument();
       rerender(<TopRanking data={{ status: "empty" }} />);

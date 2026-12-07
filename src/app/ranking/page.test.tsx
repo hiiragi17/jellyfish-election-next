@@ -1,14 +1,24 @@
 // @vitest-environment node
 import { renderToStaticMarkup } from "react-dom/server";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "@/lib/db/testing";
 import { elections, jellyfishes, votes } from "@/lib/db/schema";
 
 let db: Awaited<ReturnType<typeof createTestDb>>;
 vi.mock("@/lib/db", () => ({ getDb: () => db }));
+// 404 は next/navigation の notFound() が投げるので、テストでは目印の例外にする
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NOT_FOUND");
+  },
+}));
 // next/link は、サーバー描画のテストでもそのまま使える
 
 import RankingPage from "./page";
+import RoundRankingPage, { generateMetadata } from "./[slug]/page";
+
+const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
 
 beforeEach(async () => {
   db = await createTestDb();
@@ -70,5 +80,46 @@ describe("開票結果ページ", () => {
     expect(html).toContain("まだ票が入っていません");
     expect(html).not.toContain("第1位");
     for (const s of ["a", "b", "c", "d", "e"]) expect(html).toContain(`href="/vote/${s}"`);
+  });
+});
+
+describe("過去の回の結果", () => {
+  // 1回目(終了) → 2回目(開催中) → 3回目(まだ始まっていない)
+  beforeEach(async () => {
+    await db.update(elections).set({ slug: "r1", title: "第1回", startsOn: "2000-01-01", endsOn: "2000-01-31" });
+    await db.insert(elections).values([
+      { slug: "r2", title: "第2回", startsOn: "2000-02-01", endsOn: "2999-12-31" },
+      { slug: "r3", title: "第3回", startsOn: "2999-01-01", endsOn: "2999-02-01" },
+    ]);
+    await cast(1, 3); // 第1回(electionId 1)の票
+  });
+
+  it("/ranking は新しい回。回の切り替えに、始まった回だけが新しい順に並ぶ", async () => {
+    const html = renderToStaticMarkup(await RankingPage());
+    expect(html).toContain('aria-label="回の切り替え"');
+    expect(html).toContain('<a class="result-round-link" aria-current="page" href="/ranking">第2回</a>');
+    expect(html).toContain('href="/ranking/r1"');
+    expect(html).not.toContain("第3回");
+    expect(html.indexOf(">第2回</a>")).toBeLessThan(html.indexOf(">第1回</a>"));
+    expect(html).toContain("まだ票が入っていません"); // 第1回の票は第2回に数えない
+  });
+
+  it("/ranking/<slug> は、その回の最終結果。受付中の回があれば投票へ誘う", async () => {
+    const html = renderToStaticMarkup(await RoundRankingPage(params("r1")));
+    expect(html).toContain("全3票の最終結果です");
+    expect(html).toContain('aria-current="page" href="/ranking/r1"');
+    expect(html).toContain("推しに投票する");
+    expect(await generateMetadata(params("r1"))).toEqual({ title: "第1回の結果 | クラゲ総選挙" });
+  });
+
+  it("まだ始まっていない回や、ない回は 404", async () => {
+    await expect(RoundRankingPage(params("r3"))).rejects.toThrow("NOT_FOUND");
+    await expect(RoundRankingPage(params("nope"))).rejects.toThrow("NOT_FOUND");
+  });
+
+  it("受付中の回がなければ、次回を待つ案内", async () => {
+    await db.update(elections).set({ endsOn: "2000-02-28" }).where(eq(elections.slug, "r2"));
+    const html = renderToStaticMarkup(await RoundRankingPage(params("r1")));
+    expect(html).toContain("次回の投票を待つ");
   });
 });
