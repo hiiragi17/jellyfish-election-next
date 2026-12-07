@@ -8,13 +8,14 @@
 
 ## テーブル
 - `jellyfishes`: クラゲ。カード用 `summary`、詳細用 `description`、学名・分類(門綱目科属)・生息地、画像ファイル名と alt、色、並び順。
-- `votes`: 1票=1行。`voter_hash`(Cookie と IP のハッシュ。IP は生で持たない)、`voted_on`(JST の日付)。コメントは #11 で別テーブル。
+- `elections`: 総選挙の「回」(第1回、第2回…)。`starts_on` / `ends_on` は JST の日付。票は回ごとに数えるので、終わった回の結果は過去ログとして残せる。2回目を開くときは、この表に行を足す。
+- `votes`: 1票=1行。`election_id` でどの回の票かを持つ(票が残る回は消せない)。`voter_hash`(Cookie と IP のハッシュ。IP は生で持たない)、`voted_on`(JST の日付)。コメントは #11 で別テーブル。
 - 票数は `votes` を数えて出す(カウンタ列は持たない)。数え間違い・二重加算が起きない作りにしてある。
 
 ## 無料枠(1GB / 月100 CU時間)の見積もり
 - `votes` の1行は 50〜60 バイト程度。インデックス2本を足しても 1 票 ≒ 150 バイトとして、**100万票で約150MB**。1GB には 600万票以上入る。
 - 集計は `jellyfishes`(約48行)と `votes` の結合。`votes_jellyfish_id_idx` で数えるので、100万票でも軽い。
-- 1日3票の判定は `votes_voter_day_idx`(`voter_hash`, `voted_on`)で引く。
+- 1日3票の判定は `votes_voter_day_idx`(`election_id`, `voter_hash`, `voted_on`)で引く。
 - CU時間は、アクセスがない間は Neon が止まる(スケールゼロ)ので、小規模ならまず収まる。**実測は Neon に繋いでから確認する**(まだ未確認)。
 - ランキングを何度も数え直す負荷が気になったら、`unstable_cache` / `revalidate` で数十秒キャッシュする。
 

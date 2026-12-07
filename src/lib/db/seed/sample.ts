@@ -1,4 +1,4 @@
-import type { NewJellyfish } from "../schema";
+import type { NewElection, NewJellyfish } from "../schema";
 
 /**
  * 開発用のサンプルのクラゲ(モック `design/mock/Vote.dc.html` の6種)。
@@ -12,3 +12,11 @@ export const SAMPLE_JELLYFISHES: NewJellyfish[] = [
   { slug: "sakasakurage", name: "サカサクラゲ", summary: "さかさまで暮らす、ちょっと変わり者。", color: "#8fd0ff", sortOrder: 5 },
   { slug: "yuureikurage", name: "ユウレイクラゲ", summary: "ひらひらのレースみたいな腕が優雅。", color: "#ffe38f", sortOrder: 6 },
 ];
+
+/** 開発用のサンプルの回。本番の第1回の期間は #25 で決める。 */
+export const SAMPLE_ELECTION: NewElection = {
+  slug: "sample",
+  title: "サンプル総選挙",
+  startsOn: "2026-01-01",
+  endsOn: "2026-12-31",
+};
