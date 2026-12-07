@@ -55,6 +55,16 @@ describe("開票結果ページ", () => {
     expect(html).not.toContain('<span class="result-row-rank">4位</span>'); // 4位は空き(1,2,3,3,5)
   });
 
+  it("1位が同票なら、2人とも1位のカードになる(2位以下の枠に入らない)", async () => {
+    await cast(1, 5);
+    await cast(2, 5);
+    await cast(3, 2);
+    const html = renderToStaticMarkup(await RankingPage());
+    expect(html.match(/第1位/g)).toHaveLength(4); // aria-label とラベルで、2人分
+    expect(html).toContain("第3位"); // 1,1,3 なので、3位が1人
+    expect(html).not.toContain("第2位");
+  });
+
   it("票がまだないときは、順位は出さずに案内して、候補のクラゲは一覧に残す", async () => {
     const html = renderToStaticMarkup(await RankingPage());
     expect(html).toContain("まだ票が入っていません");

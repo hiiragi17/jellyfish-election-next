@@ -876,8 +876,15 @@ body {
 .result-head .vote-title {
   margin-top: 18px;
 }
-.result-first {
+.result-firsts {
   margin-top: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+}
+.result-first {
+  flex: 1 1 320px;
   padding: 40px 24px;
   text-align: center;
   border-color: var(--accent);

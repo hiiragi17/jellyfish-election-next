@@ -20,22 +20,28 @@ function Crown() {
   );
 }
 
-function Podium({ first, others, open }: { first: RankedJellyfish; others: RankedJellyfish[]; open: boolean }) {
+function Podium({ firsts, others, open }: { firsts: RankedJellyfish[]; others: RankedJellyfish[]; open: boolean }) {
+  // 1位が同票なら、全員を1位のカードにする(センターと呼ぶのは1人のときだけ)
+  const center = !open && firsts.length === 1;
   return (
     <>
-      <section className="card result-first" aria-label={`第${first.rank}位`}>
-        <Crown />
-        <div className="result-first-label">{open ? `第${first.rank}位` : `第${first.rank}位 センター`}</div>
-        <div className="bob result-first-art" aria-hidden="true">
-          <Jellyfish color={first.color} tentacles={5} blush />
-        </div>
-        <h2 className="result-first-name">
-          <Link href={`/vote/${first.slug}`} className="vote-name-link">
-            {first.name}
-          </Link>
-        </h2>
-        <div className="result-first-votes">{votesText(first.votes)}</div>
-      </section>
+      <div className="result-firsts">
+        {firsts.map((first) => (
+          <section key={first.id} className="card result-first" aria-label="第1位">
+            <Crown />
+            <div className="result-first-label">{center ? "第1位 センター" : "第1位"}</div>
+            <div className="bob result-first-art" aria-hidden="true">
+              <Jellyfish color={first.color} tentacles={5} blush />
+            </div>
+            <h2 className="result-first-name">
+              <Link href={`/vote/${first.slug}`} className="vote-name-link">
+                {first.name}
+              </Link>
+            </h2>
+            <div className="result-first-votes">{votesText(first.votes)}</div>
+          </section>
+        ))}
+      </div>
       {others.length > 0 && (
         <div className="result-pair">
           {others.map((j) => (
@@ -73,7 +79,8 @@ export default async function RankingPage() {
 
   const { election, open, items, total } = data;
   // 同票は同順位なので、配列の位置ではなく順位で分ける(3位が2人いれば、2人とも表彰台に載せる)
-  const top = items.filter((i) => i.rank <= 3);
+  const firsts = items.filter((i) => i.rank === 1);
+  const seconds = items.filter((i) => i.rank >= 2 && i.rank <= 3);
   const rest = items.filter((i) => i.rank > 3);
   const max = Math.max(1, ...items.map((i) => i.votes));
 
@@ -104,7 +111,7 @@ export default async function RankingPage() {
         </ul>
       )}
 
-      {total > 0 && top.length > 0 && <Podium first={top[0]} others={top.slice(1)} open={open} />}
+      {total > 0 && firsts.length > 0 && <Podium firsts={firsts} others={seconds} open={open} />}
 
       {total > 0 && rest.length > 0 && (
         <ol className="card result-list" role="list">
