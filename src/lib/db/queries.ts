@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, lte, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, lte, ne, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "./schema";
 import { elections, jellyfishes, votes, type Jellyfish } from "./schema";
@@ -103,4 +103,15 @@ export async function getResultsElection(db: Db) {
     .orderBy(desc(elections.startsOn), desc(elections.id))
     .limit(1);
   return row ? { ...row.election, open: row.open } : null;
+}
+
+/** まだ始まっていない回のうち、いちばん早く始まるもの。なければ null。 */
+export async function getUpcomingElection(db: Db) {
+  const [row] = await db
+    .select()
+    .from(elections)
+    .where(gt(elections.startsOn, jstToday))
+    .orderBy(asc(elections.startsOn), asc(elections.id))
+    .limit(1);
+  return row ?? null;
 }
