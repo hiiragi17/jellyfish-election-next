@@ -1,4 +1,4 @@
-import { getResultsElection, getUpcomingElection, type Db } from "@/lib/db/queries";
+import { getActiveElection, getResultsElection, getUpcomingElection, type Db } from "@/lib/db/queries";
 
 const DAY = 24 * 60 * 60 * 1000;
 const JST = 9 * 60 * 60 * 1000;
@@ -31,13 +31,13 @@ export async function loadElectionStatus(getDatabase: () => Db, nowMs: number = 
   try {
     const db = getDatabase();
     const today = jstToday(nowMs);
-    const current = await getResultsElection(db);
-    if (current?.open) {
-      return { kind: "open", title: current.title, daysToResult: daysBetween(today, current.endsOn) + 1 };
-    }
+    // 開催中かどうかは、投票の受付(getActiveElection)と同じ条件で決める
+    const active = await getActiveElection(db);
+    if (active) return { kind: "open", title: active.title, daysToResult: daysBetween(today, active.endsOn) + 1 };
     const upcoming = await getUpcomingElection(db);
     if (upcoming) return { kind: "upcoming", title: upcoming.title, daysToStart: daysBetween(today, upcoming.startsOn) };
-    if (current) return { kind: "ended", title: current.title };
+    const last = await getResultsElection(db);
+    if (last) return { kind: "ended", title: last.title };
     return { kind: "none" };
   } catch (error) {
     console.error("回の状態を読めませんでした", error);

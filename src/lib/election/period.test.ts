@@ -35,6 +35,15 @@ describe("loadElectionStatus", () => {
     expect(await loadElectionStatus(() => db, now)).toEqual({ kind: "open", title: "第1回", daysToResult: 1 });
   });
 
+  it("期間が重なり、新しい回だけ先に終わっても、まだ受付中の古い回を開催中とする", async () => {
+    await db.insert(elections).values([
+      { slug: "long", title: "第1回", startsOn: shift(-10), endsOn: shift(4) },
+      { slug: "short", title: "第2回", startsOn: shift(-5), endsOn: shift(-1) },
+      { slug: "next", title: "第3回", startsOn: shift(7), endsOn: shift(20) },
+    ]);
+    expect(await loadElectionStatus(() => db, now)).toEqual({ kind: "open", title: "第1回", daysToResult: 5 });
+  });
+
   it("開催中の回がなく、次の回が先にあれば、開始までの日数(終わった回より優先)", async () => {
     await db.insert(elections).values([
       { slug: "old", title: "第1回", startsOn: shift(-30), endsOn: shift(-10) },
