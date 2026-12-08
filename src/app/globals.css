@@ -410,6 +410,15 @@ body {
 .site-footer p {
   margin: 0 0 8px;
 }
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .footer-link {
   color: inherit;
   text-decoration: underline;
@@ -1095,4 +1104,48 @@ body {
 .references-note {
   margin: 4px 0 0;
   color: var(--muted);
+}
+
+/* 利用規約・プライバシー */
+.legal-page {
+  max-width: 760px;
+}
+.legal-page .vote-title {
+  word-break: keep-all; /* 「プライバシー / ポリシー」の <wbr> でだけ折り返す */
+}
+.legal-section {
+  margin-top: 32px;
+}
+.legal-section h2 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.legal-section p,
+.legal-section ul {
+  margin: 0;
+  line-height: 1.8;
+}
+.legal-section ul {
+  padding-left: 1.4em;
+  list-style: disc;
+}
+.legal-section li + li {
+  margin-top: 4px;
+}
+.legal-section a {
+  color: var(--accent-text);
+  text-underline-offset: 3px;
+}
+.legal-section code {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+.legal-date {
+  margin: 40px 0 0;
+  color: var(--muted);
+  text-align: right;
 }

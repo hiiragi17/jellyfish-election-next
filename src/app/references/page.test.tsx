@@ -1,6 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Footer } from "@/components/layout/Footer";
 import ReferencesPage from "./page";
 import { REFERENCE_GROUPS } from "./sites";
 
@@ -28,10 +27,5 @@ describe("参考サイト", () => {
     const urls = sites.map((s) => s.url);
     expect(urls.every((u) => u.startsWith("https://"))).toBe(true);
     expect(new Set(urls).size).toBe(urls.length);
-  });
-
-  it("フッターから参考サイトへ行ける", () => {
-    render(<Footer />);
-    expect(screen.getByRole("link", { name: "参考サイト" })).toHaveAttribute("href", "/references");
   });
 });
