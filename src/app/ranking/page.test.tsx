@@ -109,7 +109,7 @@ describe("過去の回の結果", () => {
     expect(html).toContain("全3票の最終結果です");
     expect(html).toContain('aria-current="page" href="/ranking/r1"');
     expect(html).toContain("推しに投票する");
-    expect(await generateMetadata(params("r1"))).toEqual({ title: "第1回の結果 | クラゲ総選挙" });
+    expect(await generateMetadata(params("r1"))).toEqual({ title: "第1回の結果" });
   });
 
   it("まだ始まっていない回や、ない回は 404", async () => {

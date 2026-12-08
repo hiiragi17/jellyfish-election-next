@@ -79,6 +79,15 @@ export async function getActiveElection(db: Db, today?: string) {
   return row ?? null;
 }
 
+/** クラゲ全件の slug(サイトマップ用。並び順)。 */
+export async function getJellyfishSlugs(db: Db): Promise<string[]> {
+  const rows = await db
+    .select({ slug: jellyfishes.slug })
+    .from(jellyfishes)
+    .orderBy(asc(jellyfishes.sortOrder), asc(jellyfishes.id));
+  return rows.map((r) => r.slug);
+}
+
 /** slug からクラゲを1件。なければ null。 */
 export async function getJellyfishBySlug(db: Db, slug: string): Promise<Jellyfish | null> {
   const [row] = await db.select().from(jellyfishes).where(eq(jellyfishes.slug, slug)).limit(1);

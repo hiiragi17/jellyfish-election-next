@@ -20,7 +20,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const data = await getDetail(slug);
-  return { title: data.status === "found" ? `${data.jellyfish.name} | クラゲ総選挙` : "クラゲ | クラゲ総選挙" };
+  return { title: data.status === "found" ? data.jellyfish.name : "クラゲ" };
 }
 
 /** 分類(分かっている項目だけ出す) */

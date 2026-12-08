@@ -7,6 +7,7 @@ import { Header } from "@/components/layout/Header";
 import { ThemeBackdrop } from "@/components/theme/ThemeBackdrop";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 import { THEME_INIT_SCRIPT } from "@/lib/theme/init-script";
 
 const zenMaruGothic = Zen_Maru_Gothic({
@@ -17,8 +18,12 @@ const zenMaruGothic = Zen_Maru_Gothic({
 });
 
 export const metadata: Metadata = {
-  title: "クラゲ総選挙",
-  description: "クラゲの選抜メンバー上位を、ファンの皆様の投票によって決定します！",
+  metadataBase: new URL(siteUrl()),
+  // 各ページは「開票結果」のように名前だけ付け、ここで「| クラゲ総選挙」を足す
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  openGraph: { type: "website", siteName: SITE_NAME, locale: "ja_JP", title: SITE_NAME, description: SITE_DESCRIPTION },
+  twitter: { card: "summary_large_image", title: SITE_NAME, description: SITE_DESCRIPTION },
 };
 
 export default function RootLayout({

@@ -3,7 +3,7 @@ import { RankingView } from "@/components/ranking/RankingView";
 import { getDb } from "@/lib/db";
 import { loadRankingPageData } from "@/lib/vote/page-data";
 
-export const metadata: Metadata = { title: "開票結果 | クラゲ総選挙" };
+export const metadata: Metadata = { title: "開票結果" };
 
 // 票数は毎回その場で数える(ビルド時に作り置きしない)
 export const dynamic = "force-dynamic";
