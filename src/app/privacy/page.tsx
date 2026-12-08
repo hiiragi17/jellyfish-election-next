@@ -1,0 +1,96 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { IP_BURST_CAP, IP_DAILY_CAP } from "@/lib/vote/cast";
+import { VOTER_COOKIE } from "@/lib/vote/handler";
+import { THEME_STORAGE_KEY } from "@/lib/theme/resolve";
+
+export const metadata: Metadata = {
+  title: "プライバシーポリシー",
+  description: "クラゲ総選挙が投票のときに扱う情報(Cookie・IP アドレスのハッシュ)の説明です。",
+};
+
+const CREDITS_URL = "https://github.com/hiiragi17/jellyfish-election-next/blob/main/docs/credits.md";
+
+/** プライバシーポリシー(静的)。説明は実装(`src/lib/vote/`)に合わせる。 */
+export default function PrivacyPage() {
+  return (
+    <main className="vote-page legal-page">
+      <h1 className="vote-title">
+        プライバシー<wbr />
+        ポリシー
+      </h1>
+      <p className="vote-lead">
+        クラゲ総選挙は、名前やメールアドレスを集めません。投票の重複を防ぐために、次の情報だけを扱います。
+      </p>
+
+      <section className="legal-section">
+        <h2>Cookie</h2>
+        <p>
+          投票の受付中に投票ページ(一覧・各クラゲのページ)を開くと、ランダムな ID を入れた Cookie(<code>{VOTER_COOKIE}</code>)を保存します。
+          1日の票数を数えるためのもので、有効期限は1年です。広告やアクセス解析の Cookie は使っていません。
+        </p>
+      </section>
+
+      <section className="legal-section">
+        <h2>IP アドレス</h2>
+        <p>
+          同じ回線からの大量の投票を止めるために、投票のときの IP アドレスを使います(1分に{IP_BURST_CAP}票、1日に
+          {IP_DAILY_CAP}票まで)。学校などで1つの回線を大勢で使う場合を考えて、上限は1人分より多くしています。
+        </p>
+      </section>
+
+      <section className="legal-section">
+        <h2>保存のしかた</h2>
+        <ul>
+          <li>
+            Cookie の ID も IP アドレスも、そのままでは保存しません。秘密の鍵を使ったハッシュ(元に戻せない文字列)に変えてから保存します。
+          </li>
+          <li>保存するのは、そのハッシュと、どのクラゲに・どの日に投票したかだけです。</li>
+          <li>投票の記録は、過去の回の結果を残すために、サイトを続けているあいだ保存します。</li>
+          <li>法律で求められた場合をのぞき、第三者には渡しません。</li>
+        </ul>
+      </section>
+
+      <section className="legal-section">
+        <h2>ブラウザに保存するもの</h2>
+        <p>
+          昼・夕方・夜のテーマを選んだときは、その選択をブラウザ(<code>localStorage</code> の <code>{THEME_STORAGE_KEY}</code>
+          )に保存します。サーバーには送りません。
+        </p>
+      </section>
+
+      <section className="legal-section">
+        <h2>サイトを動かしているサービス</h2>
+        <p>
+          サイトは Vercel、データベースは Neon で動かしています。これらのサービスが、運営のためにアクセスの記録をとることがあります。
+        </p>
+      </section>
+
+      <section className="legal-section">
+        <h2>Cookie を消したいとき</h2>
+        <p>
+          ブラウザの設定から、いつでも消せます。消しても、保存ずみの投票の記録(ハッシュ)は結果の集計に残ります。
+        </p>
+      </section>
+
+      <section className="legal-section">
+        <h2>写真・素材の出典</h2>
+        <p>
+          写真や素材の出典・作者・ライセンスは、
+          <a href={CREDITS_URL} target="_blank" rel="noopener noreferrer">
+            クレジット一覧(GitHub)
+            <span className="sr-only">(新しいタブで開きます)</span>
+          </a>
+          にまとめています。クラゲの説明で参考にしたサイトは<Link href="/references">参考サイト</Link>にあります。
+        </p>
+      </section>
+
+      <section className="legal-section">
+        <h2>このポリシーの変更</h2>
+        <p>扱う情報が変わったときは、このページを書き直して知らせます。</p>
+      </section>
+
+      <p className="legal-date">2026年12月8日 制定</p>
+    </main>
+  );
+}
