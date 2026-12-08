@@ -18,7 +18,8 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
       <p className="status-code">500</p>
       <h1 className="vote-title">
         うまく<wbr />
-        表示できませんでした
+        表示<wbr />
+        できませんでした
       </h1>
       <p className="vote-lead">波が高くて、クラゲがたどり着けなかったみたい。少し待ってから、もう一度試してね。</p>
       <div className="status-actions">

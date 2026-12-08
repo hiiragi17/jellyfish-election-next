@@ -1033,7 +1033,8 @@ body {
 .status-page {
   text-align: center;
 }
-/* <wbr> の位置だけで折り返す(「ま / せん」のように切れないように) */
+/* <wbr> の位置だけで折り返す(「ま / せん」のように切れないように)。
+   36px の見出しが 360px 幅(本文 320px)に収まるよう、区切りは8文字以内にする */
 .status-page .vote-title {
   word-break: keep-all;
 }
