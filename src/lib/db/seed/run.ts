@@ -1,9 +1,10 @@
 /**
- * サンプルのクラゲを入れる。`pnpm db:seed`(`.env.local` の DATABASE_URL を使う)。
- * 同じ slug はスキップするので、何度実行してもよい。
+ * クラゲ(#27 の本データ)とサンプルの回を入れる。`pnpm db:seed`(`.env.local` の DATABASE_URL を使う)。
+ * クラゲは slug で突き合わせて上書きするので、説明文を直したあとに何度実行してもよい(票は消えない)。
  */
-import { elections, getDb, jellyfishes } from "../index";
-import { SAMPLE_ELECTION, SAMPLE_JELLYFISHES } from "./sample";
+import { elections, getDb } from "../index";
+import { SAMPLE_ELECTION } from "./sample";
+import { upsertJellyfishes } from "./upsert";
 
 async function main() {
   const db = getDb();
@@ -13,12 +14,8 @@ async function main() {
     .onConflictDoNothing({ target: elections.slug })
     .returning({ slug: elections.slug });
   console.log(`回を追加: ${insertedElections.length} 件`);
-  const inserted = await db
-    .insert(jellyfishes)
-    .values(SAMPLE_JELLYFISHES)
-    .onConflictDoNothing({ target: jellyfishes.slug })
-    .returning({ slug: jellyfishes.slug });
-  console.log(`追加: ${inserted.length} 件 / サンプル: ${SAMPLE_JELLYFISHES.length} 件`);
+  const upserted = await upsertJellyfishes(db);
+  console.log(`クラゲを追加・更新: ${upserted.length} 件`);
 }
 
 main().catch((e) => {
