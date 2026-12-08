@@ -11,12 +11,12 @@ describe("404 / 500", () => {
     expect(screen.getByRole("link", { name: "投票する" })).toHaveAttribute("href", "/vote");
   });
 
-  it("500 は「もう一度試す」で reset を呼ぶ", () => {
+  it("500 は「もう一度試す」で retry(取り直し)を呼ぶ", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const reset = vi.fn();
-    render(<ErrorPage error={new Error("x")} reset={reset} />);
+    const retry = vi.fn();
+    render(<ErrorPage error={new Error("x")} retry={retry} />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("うまく表示できませんでした");
     fireEvent.click(screen.getByRole("button", { name: "もう一度試す" }));
-    expect(reset).toHaveBeenCalledOnce();
+    expect(retry).toHaveBeenCalledOnce();
   });
 });
