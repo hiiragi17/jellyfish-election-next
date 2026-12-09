@@ -14,6 +14,9 @@ const zenMaruGothic = Zen_Maru_Gothic({
   weight: ["500", "700", "900"],
   subsets: ["latin"],
   display: "swap",
+  // 日本語フォントは細かく分割されたファイルが数百あり、先読みすると最初の表示で 4MB 以上を取りに行ってしまう。
+  // 先読みはせず、ページで使う文字を含むファイルだけをブラウザに取らせる(表示は代わりのフォントで先に出る)
+  preload: false,
   variable: "--font-zen-maru-gothic",
 });
 

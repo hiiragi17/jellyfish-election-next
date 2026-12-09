@@ -750,6 +750,10 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  /* 画面の外のカード(48枚)は描かない。クラゲのアニメーションとぼかしの負荷を、見えている数枚ぶんに抑える。
+     高さは一度描いたら覚える(auto)ので、スクロールしてもがたつかない */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
 }
 .vote-photo {
   position: relative;
