@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import ReferencesPage from "./page";
+import { JELLYFISHES } from "@/lib/db/seed/jellyfishes";
 import { REFERENCE_GROUPS } from "./sites";
 
 const sites = REFERENCE_GROUPS.flatMap((g) => g.sites);
@@ -27,5 +28,11 @@ describe("参考サイト", () => {
     const urls = sites.map((s) => s.url);
     expect(urls.every((u) => u.startsWith("https://"))).toBe(true);
     expect(new Set(urls).size).toBe(urls.length);
+  });
+
+  it("クラゲのデータで出典にしたサイトは、すべて載っている", () => {
+    const listed = new Set(sites.map((s) => new URL(s.url).hostname));
+    const used = new Set(JELLYFISHES.flatMap((j) => j.sources.map((u) => new URL(u).hostname)));
+    expect([...used].filter((host) => !listed.has(host))).toEqual([]);
   });
 });
