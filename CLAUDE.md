@@ -38,7 +38,7 @@ pnpm build          # 本番ビルド(PR前に必ず通す)
 pnpm lint           # ESLint
 pnpm exec tsc --noEmit  # 型チェック
 pnpm test           # Vitest
-pnpm test:e2e       # Playwright(導入後)
+pnpm test:e2e       # Playwright(テスト用の Postgres が要る。docs/e2e.md)
 ```
 
 ## ディレクトリ構成(計画)
