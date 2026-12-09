@@ -9,6 +9,10 @@ import { upsertJellyfishes } from "./upsert";
 const ja = new Intl.Collator("ja");
 
 describe("クラゲの本データ", () => {
+  it("48種そろっている", () => {
+    expect(JELLYFISHES).toHaveLength(48);
+  });
+
   it("slug と名前が重ならず、slug は URL に使える形", () => {
     const slugs = JELLYFISHES.map((j) => j.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
