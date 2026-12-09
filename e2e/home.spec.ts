@@ -28,3 +28,14 @@ test("昼・夕方・夜を切り替えられて、開き直しても残る", as
   await expect(html).toHaveAttribute("data-theme", "night");
   await expect(toggle).toHaveAccessibleName(/^表示の時間帯: 夜。/);
 });
+
+test("ナビの「クラゲ図鑑」から図鑑を開き、詳細ページへ進める", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("navigation").getByRole("link", { name: "クラゲ図鑑" }).first().click();
+  await expect(page).toHaveURL(/\/jellyfish$/);
+  await expect(page.getByRole("heading", { level: 1, name: "クラゲ図鑑" })).toBeVisible();
+  // 48種すべてが、どこかの綱の下に載っている
+  await expect(page.locator(".zukan-link")).toHaveCount(48);
+  await page.locator(".zukan-link").first().click();
+  await expect(page).toHaveURL(/\/vote\/[a-z]+$/);
+});

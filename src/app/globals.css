@@ -1115,6 +1115,103 @@ body {
   color: var(--muted);
 }
 
+/* クラゲ図鑑 */
+.zukan-toc ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.zukan-toc a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.zukan-toc a:hover {
+  border-color: var(--accent-text);
+}
+.zukan-toc-count {
+  color: var(--muted);
+  font-size: 0.85em;
+  font-weight: 500;
+}
+.zukan-group {
+  margin-top: 40px;
+  scroll-margin-top: 96px;
+}
+.zukan-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0 0 14px;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+.zukan-phylum {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.zukan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.zukan-card {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px 18px;
+  border-radius: 22px;
+}
+.zukan-icon {
+  flex: none;
+  filter: var(--jf-filter);
+}
+.zukan-body {
+  min-width: 0;
+}
+.zukan-name {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.zukan-link {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+}
+.zukan-link:hover {
+  text-decoration-color: currentColor;
+}
+.zukan-sci {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+.zukan-summary {
+  margin: 8px 0 0;
+  font-size: 0.92rem;
+  line-height: 1.7;
+}
+
 /* 利用規約・プライバシー */
 .legal-page {
   max-width: 760px;

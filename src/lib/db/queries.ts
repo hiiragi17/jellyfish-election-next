@@ -88,6 +88,11 @@ export async function getJellyfishSlugs(db: Db): Promise<string[]> {
   return rows.map((r) => r.slug);
 }
 
+/** クラゲ全件(図鑑用。並び順)。 */
+export async function getAllJellyfishes(db: Db): Promise<Jellyfish[]> {
+  return db.select().from(jellyfishes).orderBy(asc(jellyfishes.sortOrder), asc(jellyfishes.id));
+}
+
 /** slug からクラゲを1件。なければ null。 */
 export async function getJellyfishBySlug(db: Db, slug: string): Promise<Jellyfish | null> {
   const [row] = await db.select().from(jellyfishes).where(eq(jellyfishes.slug, slug)).limit(1);

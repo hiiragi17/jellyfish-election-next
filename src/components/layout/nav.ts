@@ -1,6 +1,6 @@
 export type NavItem = { href: string; label: string };
 
-/** 上部ナビ。投票=/vote(#6)、開票結果=/ranking(#8)、図鑑=/jellyfish(#7)。 */
+/** 上部ナビ。投票=/vote(#6)、開票結果=/ranking(#8)、図鑑=/jellyfish(#56)。 */
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/vote", label: "投票する" },
   { href: "/ranking", label: "開票結果" },
