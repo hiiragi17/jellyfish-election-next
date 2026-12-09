@@ -1,7 +1,7 @@
 import type { NewJellyfish } from "../schema";
 
 /**
- * 本番に入れるクラゲ(#27)。全48種を、12種ずつ足していく。
+ * 本番に入れるクラゲ(#27)。全48種を、12種ずつ足していく(いまは2回目までの24種)。
  *
  * - 説明文(`summary` / `description`)は、出典の文章を写さず自分の言葉で書く(CLAUDE.md「著作権・素材」)。
  * - 学名は WoRMS で「accepted」になっている名前にそろえる。和名の分類(門〜属)は加茂水族館の図鑑に合わせ、
@@ -19,6 +19,7 @@ const KAMO = "https://kamo-kurage.jp/shonaikurage";
 const worms = (id: number) => `https://www.marinespecies.org/aphia.php?p=taxdetails&id=${id}`;
 
 const CNIDARIA = "刺胞動物門";
+const CTENOPHORA = "有櫛動物門";
 
 const LIST: SeedJellyfish[] = [
   {
@@ -70,13 +71,109 @@ const LIST: SeedJellyfish[] = [
     sources: [`${KAMO}/andonkurage/`, worms(527654)],
   },
   {
+    slug: "urikurage",
+    name: "ウリクラゲ",
+    summary: "瓜のような形をした、触手をもたないクシクラゲの仲間。",
+    description:
+      "野菜の瓜に似た形から名前がついた、クシクラゲの仲間です。クラゲと呼ばれますが刺胞動物ではなく、毒もありません。触手をもたず、大きな口でほかのクシクラゲを丸のみにします。とくにカブトクラゲが好物で、水族館ではエサにするためにカブトクラゲをたくさん育てているところもあります。",
+    scientificName: "Beroe cucumis",
+    phylum: CTENOPHORA,
+    taxClass: "無触手綱",
+    taxOrder: "ウリクラゲ目",
+    family: "ウリクラゲ科",
+    genus: "ウリクラゲ属",
+    habitat: "日本各地",
+    color: "#c9f2ff",
+    sources: [`${KAMO}/urikurage/`, worms(106358)],
+  },
+  {
+    slug: "echizenkurage",
+    name: "エチゼンクラゲ",
+    summary: "傘の直径が1mをこえることもある、とても大きなクラゲ。",
+    description:
+      "日本のまわりで見られるクラゲの中でも、とびきり大きくなる種類で、傘の直径は1mをこえることもあります。何年かおきに大量に現れて漁の網をいっぱいにしてしまうため、漁師さんを困らせてきました。大量に現れる理由は、まだよくわかっていません。これほど大きくなるのに、寿命は1年に満たないと考えられています。",
+    scientificName: "Nemopilema nomurai",
+    phylum: CNIDARIA,
+    taxClass: "鉢虫綱",
+    taxOrder: "根口クラゲ目",
+    family: "ビゼンクラゲ科",
+    genus: "エチゼンクラゲ属",
+    habitat: null,
+    color: "#f0c58a",
+    sources: [`${KAMO}/echizenkurage/`, worms(290453)],
+  },
+  {
+    slug: "okikurage",
+    name: "オキクラゲ",
+    summary: "刺激を受けると光る、ポリプの時期をもたないクラゲ。",
+    description:
+      "世界中の暖かい海をただよっているクラゲです。多くの鉢クラゲは、海底にくっついたポリプという時期を経てクラゲになりますが、オキクラゲにはその時期がありません。卵からかえった幼生(プラヌラ)が、そのまま小さなクラゲに育ちます。刺激を受けると体が光ることでも知られています。",
+    scientificName: "Pelagia noctiluca",
+    phylum: CNIDARIA,
+    taxClass: "鉢虫綱",
+    taxOrder: "旗口クラゲ目",
+    family: "オキクラゲ科",
+    genus: "オキクラゲ属",
+    habitat: "世界の暖かい海",
+    color: "#d6a6ff",
+    sources: [`${KAMO}/okikurage/`, worms(135305)],
+  },
+  {
+    slug: "owankurage",
+    name: "オワンクラゲ",
+    summary: "刺激や紫外線で、傘のふちが緑色に光るお椀形のクラゲ。",
+    description:
+      "お椀をふせたような形の傘をもつクラゲで、傘の直径は20cmほどになります。刺激を与えたり紫外線を当てたりすると、傘のふちが緑色に光ります。下村脩博士がノーベル化学賞につながる光る物質(GFP など)を見つけたのは、アメリカの太平洋岸にすむ近い仲間の別種で、その物質は今では生命科学の研究に欠かせない道具になっています。",
+    scientificName: "Aequorea coerulescens",
+    phylum: CNIDARIA,
+    taxClass: "ヒドロ虫綱",
+    taxOrder: "軟クラゲ目",
+    family: "オワンクラゲ科",
+    genus: "オワンクラゲ属",
+    habitat: null,
+    color: "#a8f0c8",
+    sources: [`${KAMO}/owankurage/`, worms(221109)],
+  },
+  {
+    slug: "kaginotekurage",
+    name: "カギノテクラゲ",
+    summary: "触手の先がかぎ形に曲がった、小さいけれど毒の強いクラゲ。",
+    description:
+      "傘の直径2cmほどの小さなクラゲですが、毒はとても強く、刺されて高い熱が出て入院した例もあります。触手の先がかぎのように曲がっていることが名前の由来です。あまり泳ぎ回らず、ホンダワラなどの海藻にくっついて暮らしています。山形県の庄内地方では、ちゃぶ台に似た姿から「バンデムシ」と呼ばれ、こわがられています。",
+    scientificName: "Gonionemus vertens",
+    phylum: CNIDARIA,
+    taxClass: "ヒドロ虫綱",
+    taxOrder: "淡水クラゲ目",
+    family: "ハナガサクラゲ科",
+    genus: "カギノテクラゲ属",
+    habitat: null,
+    color: "#ffd38a",
+    sources: [`${KAMO}/kaginotekurage/`, worms(117768)],
+  },
+  {
+    slug: "katsuonoeboshi",
+    name: "カツオノエボシ",
+    summary: "浮き袋で海面に浮かぶ群体。毒が強く「電気クラゲ」とも。",
+    description:
+      "ひとつのクラゲに見えますが、じつは役割の違う個体がたくさん集まった「群体」です。大きな浮き袋で海面に浮かび、その下に、えさをとる部分や子どもをつくる部分がぶら下がっています。刺胞の毒がとても強く、「電気クラゲ」と呼ばれることもあるので、見かけてもさわらないようにしましょう。長く飼うのがむずかしく、水族館でも展示に苦労しています。",
+    scientificName: "Physalia utriculus",
+    phylum: CNIDARIA,
+    taxClass: "ヒドロ虫綱",
+    taxOrder: "管クラゲ目",
+    family: "カツオノエボシ科",
+    genus: "カツオノエボシ属",
+    habitat: null,
+    color: "#8fb8ff",
+    sources: [`${KAMO}/katsuonoeboshi/`, worms(387269)],
+  },
+  {
     slug: "kabutokurage",
     name: "カブトクラゲ",
     summary: "虹色に光る8本の列でゆらゆら泳ぐ、兜のかたちのクシクラゲ。",
     description:
       "刺胞動物ではなく、有櫛動物(クシクラゲ)のなかまです。体の横に8本並ぶ「櫛板(くしいた)」の列が、波打つように順番に動いて進み、光が当たると虹色にきらめきます。広げた体が兜(かぶと)のように見えるのが名前の由来です。夏から秋にかけて、ときにはたくさん集まって現れます。",
     scientificName: "Bolinopsis mikado",
-    phylum: "有櫛動物門",
+    phylum: CTENOPHORA,
     taxClass: "有触手綱",
     taxOrder: "カブトクラゲ目",
     family: "カブトクラゲ科",
@@ -134,6 +231,22 @@ const LIST: SeedJellyfish[] = [
     sources: [`${KAMO}/giyamankurage/`, worms(1516512), "https://www.enosui.com/diaryentry.php?eid=05710"],
   },
   {
+    slug: "ginkakurage",
+    name: "ギンカクラゲ",
+    summary: "銀貨のような円盤で海面に浮かぶ、ポリプの群体。",
+    description:
+      "クラゲのように見えますが、じつはたくさんのポリプが集まった群体です。まん中に銀白色の円盤のような浮きがあり、これが銀貨に見えることから名前がつきました。浮きのまわりには、青や白の枝のようなポリプがたくさん広がっていて、そのまま海面をただよいます。飼うのがとてもむずかしく、水族館で見られるのは数週間ほどです。",
+    scientificName: "Porpita porpita",
+    phylum: CNIDARIA,
+    taxClass: "ヒドロ虫綱",
+    taxOrder: "花クラゲ目",
+    family: "ギンカクラゲ科",
+    genus: "ギンカクラゲ属",
+    habitat: null,
+    color: "#9fd8ff",
+    sources: [`${KAMO}/ginkakurage/`, worms(117831)],
+  },
+  {
     slug: "sakasakurage",
     name: "サカサクラゲ",
     summary: "さかさまで暮らす、ちょっと変わり者。",
@@ -182,6 +295,70 @@ const LIST: SeedJellyfish[] = [
     sources: [`${KAMO}/hanagasakurage/`, worms(285107), "https://ja.wikipedia.org/wiki/ハナガサクラゲ"],
   },
   {
+    slug: "habukurage",
+    name: "ハブクラゲ",
+    summary: "沖縄の海にすむ、とても強い毒をもつ箱形のクラゲ。",
+    description:
+      "沖縄の海で見られる、箱のような形の傘をもつクラゲです。毒がとても強く、沖縄県では毎年のように刺される被害が出ています。重いときには息が苦しくなったり、心臓が止まったりすることもある、とても危険なクラゲです。沖縄の海で泳ぐときは、クラゲへの注意の呼びかけを確かめるようにしましょう。",
+    scientificName: "Chironex yamaguchii",
+    phylum: CNIDARIA,
+    taxClass: "箱虫綱",
+    taxOrder: "ハブクラゲ目",
+    family: "ハブクラゲ科",
+    genus: "ハブクラゲ属",
+    habitat: "沖縄本島から石垣島",
+    color: "#d9e6f2",
+    sources: [`${KAMO}/habukurage/`, worms(395227)],
+  },
+  {
+    slug: "hikurage",
+    name: "ヒクラゲ",
+    summary: "刺されると火傷のように痛む、毒の強い箱形のクラゲ。",
+    description:
+      "箱のような形の傘をもつクラゲで、大きくなると傘の直径が20cmをこえます。毒がとても強く、刺されると火傷をしたような痛みがあることから、「火水母(ひくらげ)」と名づけられたといわれます。瀬戸内海にとくに多く、11月から12月ごろに見られます。育てるのがむずかしいクラゲです。",
+    scientificName: "Morbakka virulenta",
+    phylum: CNIDARIA,
+    taxClass: "箱虫綱",
+    taxOrder: "アンドンクラゲ目",
+    family: "イルカンジクラゲ科",
+    genus: "ヒクラゲ属",
+    habitat: "瀬戸内海に多い",
+    color: "#ff9f8a",
+    sources: [`${KAMO}/hikurage/`, worms(484726)],
+  },
+  {
+    slug: "bizenkurage",
+    name: "ビゼンクラゲ",
+    summary: "青みがかった大きな傘。夕方に群れで現れることもある。",
+    description:
+      "傘の直径が50cmほどになる大型のクラゲです。海にいるものは青みがかった色をしていて、山形県の庄内地方では「あおだんご」とも呼ばれます。ただし水槽で飼っていると、だんだん色がうすくなっていきます。夏から秋の終わりにかけて現れ、夕方になると急にたくさん泳いでいるのが見られることもあります。以前はスナイロクラゲと呼ばれていました。",
+    scientificName: "Rhopilema asamushi",
+    phylum: CNIDARIA,
+    taxClass: "鉢虫綱",
+    taxOrder: "根口クラゲ目",
+    family: "ビゼンクラゲ科",
+    genus: "ビゼンクラゲ属",
+    habitat: null,
+    color: "#8ec5e8",
+    sources: [`${KAMO}/bizenkurage/`, worms(292502)],
+  },
+  {
+    slug: "benikurage",
+    name: "ベニクラゲ",
+    summary: "年をとるとポリプにもどることがある、ふしぎなクラゲ。",
+    description:
+      "傘の高さ2cmほどの小さなクラゲです。ふつうのクラゲは寿命が来ると溶けてなくなりますが、ベニクラゲは、体が丸い肉のかたまりになったあと、そこからポリプにもどることがあります。生き方を逆もどりできるので「不老不死のクラゲ」と呼ばれることもありますが、実際には年もとるし、死ぬこともあります。",
+    scientificName: "Turritopsis pacifica",
+    phylum: CNIDARIA,
+    taxClass: "ヒドロ虫綱",
+    taxOrder: "花クラゲ目",
+    family: "ベニクラゲモドキ科",
+    genus: "ベニクラゲ属",
+    habitat: "東北から北海道",
+    color: "#ff7f9e",
+    sources: [`${KAMO}/benikurage/`, worms(284466)],
+  },
+  {
     slug: "mizukurage",
     name: "ミズクラゲ",
     summary: "いちばん身近なクラゲ。四つ葉のクローバー模様がチャームポイント。",
@@ -196,6 +373,22 @@ const LIST: SeedJellyfish[] = [
     habitat: "日本をふくむ太平洋の沿岸に広く分布",
     color: "#ff9ecb",
     sources: [`${KAMO}/mizukurage/`, worms(292506), "https://ja.wikipedia.org/wiki/ミズクラゲ"],
+  },
+  {
+    slug: "yanagikurage",
+    name: "ヤナギクラゲ",
+    summary: "黄色い傘と赤茶色の触手をもつ、大型のクラゲ。",
+    description:
+      "傘は黄色く、触手は赤茶色をした大型のクラゲで、傘の直径は60cmほどにもなります。北海道や東北の太平洋側の海に、夏になると現れます。ほかのクラゲを食べるクラゲで、水族館ではミズクラゲをエサにして育てているところもあります。",
+    scientificName: "Chrysaora fuscescens",
+    phylum: CNIDARIA,
+    taxClass: "鉢虫綱",
+    taxOrder: "旗口クラゲ目",
+    family: "オキクラゲ科",
+    genus: "ヤナギクラゲ属",
+    habitat: "北海道と東北の太平洋沿岸(夏)",
+    color: "#ffe08a",
+    sources: [`${KAMO}/yanagikurage/`, worms(287206), worms(287207)],
   },
   {
     slug: "yuureikurage",
