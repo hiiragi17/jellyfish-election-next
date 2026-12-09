@@ -54,7 +54,7 @@
   --card: rgba(255, 255, 255, 0.55);
   --border: rgba(58, 28, 79, 0.16);
   --accent: #ff6f91;
-  --accent-text: #8f1848;
+  --accent-text: #841444; /* 夕焼けのいちばん濃いところ(#f5a397)でも 4.5:1 以上 */
   --accent2: #ffb347;
   --on-accent: #3a0f2a;
   --glow: rgba(255, 120, 150, 0.42);
@@ -198,6 +198,11 @@ body {
     background-color var(--fade) ease,
     border-color var(--fade) ease,
     color var(--fade) ease;
+}
+/* キーボードで選んだ場所が、どのテーマでも見えるようにする(個別の指定があればそちらが勝つ) */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 2px;
 }
 .theme-toggle:focus-visible {
   outline: 3px solid var(--accent-text);
@@ -1135,6 +1140,8 @@ body {
 }
 .legal-section a {
   color: var(--accent-text);
+  /* 文中のリンクは、色だけでなく下線でも本文と見分けられるようにする */
+  text-decoration: underline;
   text-underline-offset: 3px;
 }
 .legal-section code {
