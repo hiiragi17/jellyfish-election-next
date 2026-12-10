@@ -17,6 +17,7 @@
   --on-accent: #03211f;
   --glow: rgba(95, 243, 230, 0.5);
   --bubble: rgba(160, 200, 255, 0.12);
+  --dialog-bg: #0b1f45;
   --jf-filter: drop-shadow(0 0 20px rgba(95, 243, 230, 0.55))
     drop-shadow(0 0 60px rgba(255, 122, 200, 0.3));
   --day-o: 0;
@@ -40,6 +41,7 @@
   --on-accent: #032b28;
   --glow: rgba(255, 111, 174, 0.32);
   --bubble: rgba(255, 255, 255, 0.85);
+  --dialog-bg: #eaf7ff;
   --jf-filter: drop-shadow(0 8px 14px rgba(255, 111, 174, 0.35))
     drop-shadow(0 0 0 transparent);
   --day-o: 1;
@@ -59,6 +61,7 @@
   --on-accent: #3a0f2a;
   --glow: rgba(255, 120, 150, 0.42);
   --bubble: rgba(255, 255, 255, 0.6);
+  --dialog-bg: #ffe6df;
   --jf-filter: drop-shadow(0 6px 14px rgba(160, 60, 140, 0.35))
     drop-shadow(0 0 24px rgba(255, 170, 120, 0.45));
   --day-o: 0;
@@ -1469,6 +1472,175 @@ button.btn {
 }
 .result-share .share-buttons {
   justify-content: center;
+}
+
+/* 結果発表(#17): 第10位から順にめくる */
+.reveal-start {
+  margin-top: 20px;
+}
+.reveal-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto; /* preflight の margin: 0 を戻して中央に置く */
+  padding: 24px 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  background: var(--dialog-bg);
+  color: var(--text);
+  overflow: hidden auto;
+}
+.reveal-dialog::backdrop {
+  background: rgba(3, 12, 30, 0.72);
+}
+.reveal-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 900;
+  text-align: center;
+  word-break: keep-all; /* 空白でだけ折り返す */
+}
+.reveal-list {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.reveal-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+.reveal-row.is-new {
+  animation: revealFlip 0.6s ease-out;
+  transform-origin: 50% 0;
+}
+.reveal-row.is-first {
+  flex-direction: column;
+  padding: 16px 12px;
+  border: 2px solid var(--accent-text);
+  box-shadow: 0 0 28px var(--glow);
+  text-align: center;
+}
+.is-first .reveal-names {
+  width: 100%;
+}
+.is-first .reveal-item {
+  flex-direction: column;
+  gap: 4px;
+}
+.reveal-rank {
+  flex: none;
+  min-width: 3.6em;
+  font-weight: 900;
+  color: var(--accent-text);
+}
+.reveal-names {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+}
+.reveal-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.reveal-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  text-align: left;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.is-first .reveal-name {
+  text-align: center;
+  font-size: 1.375rem;
+  font-weight: 900;
+}
+.reveal-votes {
+  flex: none;
+  color: var(--muted);
+  font-weight: 700;
+}
+.reveal-item .detail-related-dot {
+  flex: none;
+}
+.reveal-art {
+  flex: none;
+  width: 72px;
+}
+.reveal-wait {
+  margin: 18px 0 0;
+  text-align: center;
+  font-weight: 900;
+  color: var(--accent-text);
+  animation: revealPulse 0.9s ease-in-out infinite alternate;
+}
+.reveal-actions {
+  margin-top: 22px;
+  text-align: center;
+}
+/* 第1位で、泡が下からあふれる */
+.reveal-bubbles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.reveal-bubbles i {
+  position: absolute;
+  bottom: -40px;
+  left: calc(var(--n) * 4.2%);
+  width: calc(10px + (var(--n) * 7 % 5) * 6px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--accent-text);
+  background: var(--bubble);
+  opacity: 0;
+  animation: revealBubble 2.6s ease-out calc((var(--n) * 7 % 12) * 0.08s) forwards;
+}
+@keyframes revealFlip {
+  from {
+    opacity: 0;
+    transform: perspective(600px) rotateX(-80deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes revealBubble {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-110vh);
+  }
+}
+@keyframes revealPulse {
+  to {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal-row.is-new,
+  .reveal-wait {
+    animation: none;
+  }
+  .reveal-bubbles {
+    display: none;
+  }
 }
 
 /* 利用規約・プライバシー */
