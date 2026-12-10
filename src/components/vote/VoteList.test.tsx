@@ -26,7 +26,7 @@ afterEach(() => vi.unstubAllGlobals());
 function setup(remaining: number, ...posts: Array<[number, unknown]>) {
   fetchMock.mockImplementationOnce(() => reply(200, { remaining }));
   for (const [status, body] of posts) fetchMock.mockImplementationOnce(() => reply(status, body));
-  render(<VoteList items={ITEMS} />);
+  render(<VoteList siteUrl="https://example.com" items={ITEMS} />);
 }
 
 describe("VoteList", () => {
@@ -56,7 +56,7 @@ describe("VoteList", () => {
   it("残り票の取得が終わるまでは、投票できない(Cookie が二重に発行されるのを防ぐ)", async () => {
     let resolveGet: (r: Response) => void = () => {};
     fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (resolveGet = r)));
-    render(<VoteList items={ITEMS} />);
+    render(<VoteList siteUrl="https://example.com" items={ITEMS} />);
     expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await act(async () => {
@@ -67,14 +67,14 @@ describe("VoteList", () => {
 
   it("残り票の取得に失敗しても、投票はできる(Cookie は投票時に発行される)", async () => {
     fetchMock.mockImplementationOnce(() => Promise.reject(new Error("offline")));
-    render(<VoteList items={ITEMS} />);
+    render(<VoteList siteUrl="https://example.com" items={ITEMS} />);
     await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
     expect(screen.getByText(/読み込めませんでした/)).toBeInTheDocument();
   });
 
   it("初回の取得が『受付停止(503)』のときは、停止の案内を出して、ボタンも押せない", async () => {
     fetchMock.mockImplementationOnce(() => reply(503, { error: "no_active_election" }));
-    render(<VoteList items={ITEMS} />);
+    render(<VoteList siteUrl="https://example.com" items={ITEMS} />);
     await waitFor(() => expect(screen.getByText(/受け付けていません/)).toBeInTheDocument());
     expect(screen.queryByText(/投票はできます/)).toBeNull();
     expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled();
@@ -82,7 +82,7 @@ describe("VoteList", () => {
 
   it("取得に失敗したあと、タブ復帰で取れたら、失敗の案内を消す", async () => {
     fetchMock.mockImplementationOnce(() => Promise.reject(new Error("offline")));
-    render(<VoteList items={ITEMS} />);
+    render(<VoteList siteUrl="https://example.com" items={ITEMS} />);
     await waitFor(() => expect(screen.getByText(/読み込めませんでした/)).toBeInTheDocument());
     await act(async () => {}); // タブ復帰の監視が始まるのを待つ
     fetchMock.mockImplementationOnce(() => reply(200, { remaining: 3 }));
@@ -121,7 +121,7 @@ describe("VoteList", () => {
     try {
       vi.setSystemTime(new Date("2026-12-07T14:59:00Z")); // JST 23:59
       fetchMock.mockImplementation(() => reply(200, { remaining: 0 }));
-      render(<VoteList items={ITEMS} />);
+      render(<VoteList siteUrl="https://example.com" items={ITEMS} />);
       await act(async () => {
         await vi.advanceTimersByTimeAsync(0);
       });
@@ -155,10 +155,10 @@ describe("VoteList", () => {
   });
 
   it("名前は詳細ページへのリンクになる。compact では写真・名前を出さず、ボタンだけ残る", async () => {
-    const { unmount } = render(<VoteList items={ITEMS} />);
+    const { unmount } = render(<VoteList siteUrl="https://example.com" items={ITEMS} />);
     expect(screen.getByRole("link", { name: "ミズクラゲ" })).toHaveAttribute("href", "/vote/mizukurage");
     unmount();
-    render(<VoteList items={[ITEMS[0]]} compact />);
+    render(<VoteList siteUrl="https://example.com" items={[ITEMS[0]]} compact />);
     expect(screen.queryByRole("link", { name: "ミズクラゲ" })).toBeNull();
     expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeInTheDocument();
   });
@@ -166,10 +166,35 @@ describe("VoteList", () => {
   it("compact(詳細ページ)で投票したら、順位を取り直すために refresh する。一覧では refresh しない", async () => {
     fetchMock.mockImplementationOnce(() => reply(200, { remaining: 3 }));
     fetchMock.mockImplementationOnce(() => reply(201, { remaining: 2 }));
-    render(<VoteList items={[ITEMS[0]]} compact />);
+    render(<VoteList siteUrl="https://example.com" items={[ITEMS[0]]} compact />);
     await waitFor(() => expect(screen.getByText("3")).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
     await waitFor(() => expect(refreshMock).toHaveBeenCalledTimes(1));
+  });
+
+  it("投票できたカードにだけ、X に共有するリンクが出る(文面はハッシュタグ付き、URL は詳細ページ)", async () => {
+    setup(3, [201, { remaining: 2 }]);
+    await waitFor(() => expect(screen.getByText("3")).toBeInTheDocument());
+    expect(screen.queryByRole("link", { name: /Xで共有/ })).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "タコクラゲを応援する" }));
+    });
+    const links = await screen.findAllByRole("link", { name: /Xで共有/ });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAccessibleName(/タコクラゲ/);
+    const href = new URL(links[0].getAttribute("href") ?? "");
+    expect(href.searchParams.get("text")).toBe("クラゲ総選挙でタコクラゲに投票しました! #クラゲ総選挙");
+    expect(href.searchParams.get("url")).toBe("https://example.com/vote/takokurage");
+  });
+
+  it("投票できなかったときは、共有リンクを出さない", async () => {
+    setup(3, [429, { error: "too_fast", remaining: 3 }]);
+    await waitFor(() => expect(screen.getByText("3")).toBeInTheDocument());
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+    });
+    await waitFor(() => expect(screen.getByText(/速すぎる/)).toBeInTheDocument());
+    expect(screen.queryByRole("link", { name: /Xで共有/ })).toBeNull();
   });
 
   it("一覧では投票しても refresh しない", async () => {
@@ -181,9 +206,9 @@ describe("VoteList", () => {
   });
 
   it("サーバーから新しい票数(items)が届いたら、表示の票数もそれに合わせる", async () => {
-    const { rerender } = render(<VoteList items={[ITEMS[0]]} compact />);
+    const { rerender } = render(<VoteList siteUrl="https://example.com" items={[ITEMS[0]]} compact />);
     expect(screen.getAllByText("10").length).toBeGreaterThan(0);
-    rerender(<VoteList items={[{ ...ITEMS[0], votes: 13 }]} compact />);
+    rerender(<VoteList siteUrl="https://example.com" items={[{ ...ITEMS[0], votes: 13 }]} compact />);
     await waitFor(() => expect(screen.getAllByText("13").length).toBeGreaterThan(0));
   });
 

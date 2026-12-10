@@ -1,0 +1,65 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { xIntentUrl } from "@/lib/share/share";
+
+const noopSubscribe = () => () => {};
+/** OS の共有メニュー(Web Share API)が使えるか。サーバーと最初の描画では false(表示を揃える) */
+function useCanShare(): boolean {
+  return useSyncExternalStore(
+    noopSubscribe,
+    () => typeof navigator !== "undefined" && typeof navigator.share === "function",
+    () => false,
+  );
+}
+
+/** X のロゴ(飾り。用途はボタンの文字で伝える) */
+function XLogo() {
+  return (
+    <svg className="share-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+        fill="currentColor"
+        d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
+      />
+    </svg>
+  );
+}
+
+export type ShareButtonsProps = {
+  /** 共有の文面(URL は含めない) */
+  text: string;
+  /** 共有するページの絶対 URL */
+  url: string;
+  /** 読み上げで、何を共有するか分かるように足す名前(例: クラゲの名前) */
+  subject: string;
+  className?: string;
+};
+
+/** X に共有するリンクと、対応している端末では OS の共有メニューを開くボタン。 */
+export function ShareButtons({ text, url, subject, className }: ShareButtonsProps) {
+  const canShare = useCanShare();
+
+  async function shareWithOs() {
+    try {
+      await navigator.share({ text, url });
+    } catch {
+      // 閉じた(AbortError)・使えなかったときは何もしない。X のリンクは残っている
+    }
+  }
+
+  return (
+    <div className={["share-buttons", className].filter(Boolean).join(" ")}>
+      <a className="btn btn-sub share-btn" href={xIntentUrl(text, url)} target="_blank" rel="noopener noreferrer">
+        <XLogo />
+        <span>
+          Xで共有<span className="sr-only">する({subject}・新しいタブで開きます)</span>
+        </span>
+      </a>
+      {canShare ? (
+        <button type="button" className="btn btn-sub share-btn" onClick={shareWithOs}>
+          ほかのアプリで共有<span className="sr-only">する({subject})</span>
+        </button>
+      ) : null}
+    </div>
+  );
+}

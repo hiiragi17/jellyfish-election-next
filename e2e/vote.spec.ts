@@ -66,3 +66,52 @@ test("1日3票を使い切ると、それ以上は入らない", async ({ page }
   await expect(votesOf(page, second.name)).toHaveText("3");
   await expect(page.locator(".vote-remaining-num")).toHaveText("0");
 });
+
+test("投票できたカードに X の共有リンクが出る(文面はハッシュタグ付き、URL は詳細ページ)", async ({ page }) => {
+  await openVotePage(page);
+  const shareOf = (name: string) => card(page, name).getByRole("link", { name: /Xで共有/ });
+  await expect(shareOf(first.name)).toHaveCount(0);
+
+  await page.getByRole("button", { name: `${first.name}を応援する` }).click();
+
+  const link = shareOf(first.name);
+  await expect(link).toBeVisible();
+  // ほかのカードには出ない
+  await expect(page.getByRole("link", { name: /Xで共有/ })).toHaveCount(1);
+  await expect(link).toHaveAttribute("target", "_blank");
+  const href = new URL((await link.getAttribute("href")) ?? "");
+  expect(href.origin + href.pathname).toBe("https://x.com/intent/post");
+  expect(href.searchParams.get("text")).toBe(`クラゲ総選挙で${first.name}に投票しました! #クラゲ総選挙`);
+  expect(new URL(href.searchParams.get("url") ?? "").pathname).toBe(`/vote/${first.slug}`);
+  // キーボードで押せる
+  await link.focus();
+  await expect(link).toBeFocused();
+});
+
+test("クラゲ詳細には、投票しなくても『このクラゲを共有』がある", async ({ page }) => {
+  await page.goto(`/vote/${second.slug}`);
+  const section = page.getByRole("region", { name: "このクラゲを共有" });
+  const link = section.getByRole("link", { name: /Xで共有/ });
+  await expect(link).toBeVisible();
+  const href = new URL((await link.getAttribute("href")) ?? "");
+  expect(href.searchParams.get("text")).toBe(`クラゲ総選挙で${second.name}を応援しよう! #クラゲ総選挙`);
+  expect(new URL(href.searchParams.get("url") ?? "").pathname).toBe(`/vote/${second.slug}`);
+});
+
+test("クラゲ詳細の OGP は、クラゲごとの説明文と画像になる", async ({ page, request }) => {
+  await page.goto(`/vote/${second.slug}`);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", second.summary);
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", `${second.name} | クラゲ総選挙`);
+  for (const [selector, kind] of [
+    ['meta[property="og:image"]', "opengraph-image"],
+    ['meta[name="twitter:image"]', "twitter-image"],
+  ] as const) {
+    const content = (await page.locator(selector).getAttribute("content")) ?? "";
+    const path = new URL(content).pathname;
+    expect(path).toBe(`/vote/${second.slug}/${kind}`);
+    // 画像の URL はサイトの URL(本番の値)で書かれるので、パスだけテスト用サーバーに投げる
+    const res = await request.get(path);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toBe("image/png");
+  }
+});

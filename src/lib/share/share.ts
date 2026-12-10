@@ -1,0 +1,24 @@
+import { SITE_NAME } from "@/lib/site";
+
+const HASHTAG = `#${SITE_NAME}`;
+
+/** 投票したあとの共有の文面。 */
+export function votedShareText(name: string): string {
+  return `${SITE_NAME}で${name}に投票しました! ${HASHTAG}`;
+}
+
+/** 投票していなくても出す「このクラゲを共有」の文面(投票したとは書かない)。 */
+export function cheerShareText(name: string): string {
+  return `${SITE_NAME}で${name}を応援しよう! ${HASHTAG}`;
+}
+
+/** クラゲ詳細ページの絶対 URL。`base` は `siteUrl()` の値(末尾の / なし)。 */
+export function jellyfishPageUrl(base: string, slug: string): string {
+  return `${base}/vote/${encodeURIComponent(slug)}`;
+}
+
+/** X の投稿画面の URL(SDK は使わず、新しいタブで開くだけ)。 */
+export function xIntentUrl(text: string, url: string): string {
+  const params = new URLSearchParams({ text, url });
+  return `https://x.com/intent/post?${params.toString()}`;
+}

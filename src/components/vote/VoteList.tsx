@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Jellyfish } from "@/components/jellyfish/Jellyfish";
+import { ShareButtons } from "@/components/share/ShareButtons";
+import { jellyfishPageUrl, votedShareText } from "@/lib/share/share";
 import { AnimatedNumber } from "./AnimatedNumber";
 
 export type VoteItem = {
@@ -53,8 +55,11 @@ async function fetchRemaining(): Promise<number | "stopped" | null> {
 
 type Notice = { kind: "ok" | "error"; text: string } | null;
 
-/** `compact` は詳細ページ用。写真と名前のリンクを出さず、残り票・票数・ボタンだけにする。 */
-export function VoteList({ items, compact = false }: { items: VoteItem[]; compact?: boolean }) {
+/**
+ * `compact` は詳細ページ用。写真と名前のリンクを出さず、残り票・票数・ボタンだけにする。
+ * `siteUrl` は共有する詳細ページの絶対 URL を作るのに使う(サーバーで `siteUrl()` を渡す)。
+ */
+export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[]; siteUrl: string; compact?: boolean }) {
   const router = useRouter();
   const countsOf = (list: VoteItem[]) => Object.fromEntries(list.map((i) => [i.id, i.votes]));
   const [counts, setCounts] = useState<Record<number, number>>(() => countsOf(items));
@@ -72,6 +77,8 @@ export function VoteList({ items, compact = false }: { items: VoteItem[]; compac
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [bursts, setBursts] = useState<Record<number, number>>({});
+  // このページで投票できたクラゲ(共有ボタンを出す)
+  const [voted, setVoted] = useState<Record<number, true>>({});
   const burstSeq = useRef(0);
 
   // 取得した残り票数を画面に反映する。前回の取得失敗・受付停止の案内は、取れたら消す
@@ -153,6 +160,7 @@ export function VoteList({ items, compact = false }: { items: VoteItem[]; compac
         setCounts((c) => ({ ...c, [item.id]: (c[item.id] ?? 0) + 1 }));
         if (typeof body.remaining === "number") setRemaining(body.remaining);
         burst(item.id);
+        setVoted((v) => ({ ...v, [item.id]: true }));
         // 詳細ページの順位はサーバーで数えているので、票が入ったら取り直す
         if (compact) router.refresh();
         const thanks = `${item.name}に1票入れました!`;
@@ -237,6 +245,14 @@ export function VoteList({ items, compact = false }: { items: VoteItem[]; compac
                   ) : null}
                 </span>
               </div>
+              {voted[item.id] ? (
+                <ShareButtons
+                  className="vote-share"
+                  text={votedShareText(item.name)}
+                  url={jellyfishPageUrl(siteUrl, item.slug)}
+                  subject={item.name}
+                />
+              ) : null}
             </div>
           </li>
         ))}

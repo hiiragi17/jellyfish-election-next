@@ -1438,6 +1438,29 @@ button.btn {
   cursor: pointer;
 }
 
+/* 共有ボタン(#59) */
+.share-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.share-btn {
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 0.9375rem;
+  background: transparent;
+  cursor: pointer;
+}
+.share-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.vote-share {
+  margin-top: 14px;
+}
+
 /* 利用規約・プライバシー */
 .legal-page {
   max-width: 760px;
