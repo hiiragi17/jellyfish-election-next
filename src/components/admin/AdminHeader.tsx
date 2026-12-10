@@ -32,7 +32,8 @@ const DONE_MESSAGES: Record<string, string> = {
 
 /** 保存のあとに一覧の上に出すお知らせ(`?done=`)。 */
 export function DoneNotice({ done }: { done?: string | string[] }) {
-  const message = typeof done === "string" ? DONE_MESSAGES[done] : undefined;
+  // `?done=__proto__` などで Object.prototype のものを拾わないよう、自分のキーだけを見る
+  const message = typeof done === "string" && Object.hasOwn(DONE_MESSAGES, done) ? DONE_MESSAGES[done] : undefined;
   if (!message) return null;
   return (
     <p role="status" className="admin-done">
