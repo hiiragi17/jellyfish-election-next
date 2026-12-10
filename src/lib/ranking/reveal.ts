@@ -31,6 +31,7 @@ export function revealGroups(items: (RevealItem & { rank: number })[]): RevealGr
 
 /** 次の組を出すまでの時間。`shown` は出し終えた組の数 */
 export function delayBefore(groups: RevealGroup[], shown: number): number {
-  if (shown === 0) return START_MS;
-  return groups[shown]?.rank === 1 ? FIRST_PLACE_MS : STEP_MS;
+  // 第1位は、最初の組(票が入ったのが1位だけの回)でも長めに待つ
+  if (groups[shown]?.rank === 1) return FIRST_PLACE_MS;
+  return shown === 0 ? START_MS : STEP_MS;
 }

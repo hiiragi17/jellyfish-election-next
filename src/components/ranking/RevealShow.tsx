@@ -15,12 +15,19 @@ const BUBBLES = Array.from({ length: 24 }, (_, n) => ({
 const votesText = (n: number) => `${n.toLocaleString("ja-JP")} 票`;
 const announce = (g: RevealGroup) => `第${g.rank}位、${g.items.map((i) => `${i.name}、${votesText(i.votes)}`).join("。")}`;
 
-const noopSubscribe = () => () => {};
+const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
+/** 設定が途中で変わったら、ボタンの出し入れもそれに合わせる */
+function subscribeMotion(onChange: () => void) {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const mq = window.matchMedia(REDUCE_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
 /** 動きを減らす設定なら演出を出さない。サーバーと最初の描画では出さない(JS がなくても結果はそのまま見える) */
 function useCanReveal(): boolean {
   return useSyncExternalStore(
-    noopSubscribe,
-    () => typeof window.matchMedia === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    subscribeMotion,
+    () => typeof window.matchMedia === "function" && !window.matchMedia(REDUCE_QUERY).matches,
     () => false,
   );
 }

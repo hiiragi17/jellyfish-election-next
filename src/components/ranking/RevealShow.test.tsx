@@ -46,6 +46,10 @@ describe("revealGroups", () => {
     expect(delayBefore(groups, 1)).toBe(STEP_MS);
     expect(delayBefore(groups, 2)).toBe(FIRST_PLACE_MS);
   });
+
+  it("票が入ったのが第1位だけでも、第1位の前は長めに待つ", () => {
+    expect(delayBefore(revealGroups([item(1, 1)]), 0)).toBe(FIRST_PLACE_MS);
+  });
 });
 
 describe("RevealShow", () => {
@@ -95,5 +99,34 @@ describe("RevealShow", () => {
     stubMotion(true);
     render(<RevealShow title="第1回" groups={groups} />);
     expect(screen.queryByRole("button", { name: /結果発表を見る/ })).toBeNull();
+  });
+
+  it("動きを減らす設定を途中で切り替えると、ボタンの出し入れも変わる", () => {
+    let reduce = true;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal("matchMedia", () => ({
+      get matches() {
+        return reduce;
+      },
+      addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+      removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+    }));
+    const { unmount } = render(<RevealShow title="第1回" groups={groups} />);
+    expect(screen.queryByRole("button", { name: /結果発表を見る/ })).toBeNull();
+
+    act(() => {
+      reduce = false;
+      listeners.forEach((fn) => fn());
+    });
+    expect(screen.getByRole("button", { name: /結果発表を見る/ })).toBeInTheDocument();
+
+    act(() => {
+      reduce = true;
+      listeners.forEach((fn) => fn());
+    });
+    expect(screen.queryByRole("button", { name: /結果発表を見る/ })).toBeNull();
+
+    unmount();
+    expect(listeners.size).toBe(0);
   });
 });
