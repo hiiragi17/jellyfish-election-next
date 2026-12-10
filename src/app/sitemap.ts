@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 /** サイトマップの中身。DB に繋がらなければ、固定のページだけ返す。 */
 export async function buildSitemap(getDatabase: () => Db, base = siteUrl()): Promise<MetadataRoute.Sitemap> {
-  const fixed: MetadataRoute.Sitemap = ["/", "/vote", "/ranking", "/references", "/terms", "/privacy"].map((path) => ({ url: `${base}${path === "/" ? "" : path}` }));
+  const fixed: MetadataRoute.Sitemap = ["/", "/vote", "/ranking", "/jellyfish", "/references", "/terms", "/privacy"].map((path) => ({ url: `${base}${path === "/" ? "" : path}` }));
   try {
     const db = getDatabase();
     const [slugs, rounds] = await Promise.all([getJellyfishSlugs(db), getStartedElections(db)]);

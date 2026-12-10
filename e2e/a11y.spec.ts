@@ -14,6 +14,7 @@ const PAGES = [
   { name: "投票一覧", path: "/vote" },
   { name: "クラゲ詳細", path: `/vote/${JELLYFISHES[0].slug}` },
   { name: "開票結果", path: "/ranking" },
+  { name: "クラゲ図鑑", path: "/jellyfish" },
   { name: "参考サイト", path: "/references" },
   { name: "利用規約", path: "/terms" },
   { name: "プライバシー", path: "/privacy" },
