@@ -1,7 +1,7 @@
 # データベース(Neon / Drizzle)
 
 ## 使い方
-1. Neon でプロジェクトを作り、Connection string(pooled)を `.env.local` の `DATABASE_URL` に書く(`.env.example` 参照。値はコミットしない)。
+1. Neon でプロジェクトを作り、Connection string(pooled)を `.env.local` の `DATABASE_URL` に書く(`.env.example` 参照。値はコミットしない)。本番・プレビューの作り方は docs/deploy.md。
 2. `pnpm db:migrate` でテーブルを作る。
 3. `pnpm db:seed` で、総選挙の回(サンプル)とクラゲの本データ(`src/lib/db/seed/jellyfishes.ts`。#27 で 48 種まで順に追加中)を入れる。
    - クラゲは slug で突き合わせて、名前・説明・分類・生息地・色・並び順を上書きする。何度流してもよい。
@@ -18,7 +18,7 @@
 - `votes` の1行は 50〜60 バイト程度。インデックス2本を足しても 1 票 ≒ 150 バイトとして、**100万票で約150MB**。1GB には 600万票以上入る。
 - 集計は `jellyfishes`(約48行)と `votes` の結合。`votes_jellyfish_id_idx` で数えるので、100万票でも軽い。
 - 1日3票は、`votes_voter_slot_uq`(`election_id`, `voter_hash`, `voted_on`, `voter_slot`)のユニーク制約で守る。同時に届いても超えない(詳しくは vote-api.md)。
-- CU時間は、アクセスがない間は Neon が止まる(スケールゼロ)ので、小規模ならまず収まる。**実測は Neon に繋いでから確認する**(まだ未確認)。
+- CU時間は、アクセスがない間は Neon が止まる(スケールゼロ)ので、小規模ならまず収まる。**実測は Neon に繋いでから確認する**(まだ未確認。手順は docs/deploy.md)。
 - ランキングを何度も数え直す負荷が気になったら、`unstable_cache` / `revalidate` で数十秒キャッシュする。
 
 ## テスト
