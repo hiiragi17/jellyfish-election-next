@@ -35,7 +35,7 @@ export function ElectionForm({
         <TextField name="startsOn" label="開始日" type="date" required defaultValue={v.startsOn} error={e.startsOn} />
         <TextField name="endsOn" label="終了日" type="date" required defaultValue={v.endsOn} error={e.endsOn} />
       </div>
-      <p className="admin-hint">日付は日本時間です。開始日の 0:00 から終了日の 23:59 まで投票でき、終了日の翌日に開票します。ほかの回と期間が重なる回は保存できません(一覧に「開催中」が2つ出たときは、どちらかの期間を直してください)。</p>
+      <p className="admin-hint">日付は日本時間です。開始日の 0:00 から終了日の 23:59 まで投票でき、終了日の翌日に開票します。ふつうは、ほかの回と期間が重なる回は保存できません。ただし同時に保存したときなどは重なることがあるので、一覧に「開催中」が2つ出たら、どちらかの期間を直してください。</p>
       <div className="admin-actions">
         <button type="submit" className="btn btn-main" disabled={pending}>
           {pending ? "保存しています…" : submitLabel}
