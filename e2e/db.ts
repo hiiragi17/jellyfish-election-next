@@ -24,3 +24,41 @@ export async function deleteJellyfishBySlug(slug: string): Promise<void> {
     await client.end();
   }
 }
+
+/**
+ * 終わった回を、票つきで作る(開票演出 #17 のテスト用)。期間は過去なので、受付中の回には影響しない。
+ * `votes` は [クラゲの slug, 票数] の並び。後で removeRound で消すこと。
+ */
+export async function createFinishedRound(slug: string, title: string, votes: [string, number][]): Promise<void> {
+  const client = new Client({ connectionString: E2E_DATABASE_URL });
+  await client.connect();
+  try {
+    const { rows } = await client.query<{ id: number }>(
+      "insert into elections (slug, title, starts_on, ends_on) values ($1, $2, '2000-01-01', '2000-01-31') returning id",
+      [slug, title],
+    );
+    const electionId = rows[0].id;
+    for (const [jellyfishSlug, count] of votes) {
+      await client.query(
+        `insert into votes (election_id, jellyfish_id, voter_hash, ip_hash, voter_slot, ip_slot)
+         select $1, j.id, $2 || '-v-' || n, $2 || '-i-' || n, 1, 1
+         from jellyfishes j, generate_series(1, $3::int) n where j.slug = $2`,
+        [electionId, jellyfishSlug, count],
+      );
+    }
+  } finally {
+    await client.end();
+  }
+}
+
+/** createFinishedRound で作った回を、票ごと消す。無ければ何もしない。 */
+export async function removeRound(slug: string): Promise<void> {
+  const client = new Client({ connectionString: E2E_DATABASE_URL });
+  await client.connect();
+  try {
+    await client.query("delete from votes where election_id in (select id from elections where slug = $1)", [slug]);
+    await client.query("delete from elections where slug = $1", [slug]);
+  } finally {
+    await client.end();
+  }
+}

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Jellyfish } from "@/components/jellyfish/Jellyfish";
 import { ShareButtons } from "@/components/share/ShareButtons";
+import { revealGroups } from "@/lib/ranking/reveal";
+import { RevealShow } from "./RevealShow";
 import type { RankedJellyfish } from "@/lib/db/queries";
 import { rankingPageUrl, resultShareText } from "@/lib/share/share";
 import { siteUrl } from "@/lib/site";
@@ -113,6 +115,7 @@ export function RankingView({ data }: { data: Exclude<RankingPageData, { status:
               ? `いまの暫定順位です(全${total.toLocaleString("ja-JP")}票)。投票は受付中!`
               : `全${total.toLocaleString("ja-JP")}票の最終結果です。`}
         </p>
+        {!open && total > 0 && <RevealShow title={election.title} groups={revealGroups(items)} />}
       </div>
 
       <RoundNav rounds={rounds} current={election.slug} />
