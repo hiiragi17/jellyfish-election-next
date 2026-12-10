@@ -1,0 +1,66 @@
+// @vitest-environment node
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createTestDb } from "@/lib/db/testing";
+import { jellyfishes } from "@/lib/db/schema";
+import * as ogImage from "@/app/vote/[slug]/opengraph-image";
+import * as twitterImage from "@/app/vote/[slug]/twitter-image";
+import { JellyfishCard, nameSize, OG_ALT, OG_CONTENT_TYPE, OG_SIZE, renderJellyfishCard } from "./jellyfish-card";
+
+let db: Awaited<ReturnType<typeof createTestDb>>;
+beforeEach(async () => {
+  db = await createTestDb();
+  await db.insert(jellyfishes).values({ slug: "mizu", name: "ミズクラゲ", summary: "身近なクラゲ", color: "#b9a4ff", sortOrder: 1 });
+});
+
+describe("クラゲの OGP 画像", () => {
+  it("フォントが取れたら、名前・ひとこと・サイト名を描く。色はクラゲの色", () => {
+    const html = renderToStaticMarkup(<JellyfishCard name="ミズクラゲ" summary="身近なクラゲ" color="#b9a4ff" withText />);
+    expect(html).toContain("ミズクラゲ");
+    expect(html).toContain("身近なクラゲ");
+    expect(html).toContain("クラゲ総選挙");
+    expect(html).toContain("#b9a4ff");
+  });
+
+  it("名前は長いほど小さくして、1行(約 600px)に収める。短い名前は大きすぎない", () => {
+    expect(nameSize("ミズクラゲ")).toBe(92);
+    expect(nameSize("カラージェリーフィッシュ")).toBe(50);
+    expect(nameSize("カラージェリーフィッシュ") * 12).toBeLessThanOrEqual(600);
+    expect(nameSize("ア".repeat(30))).toBe(40);
+  });
+
+  it("フォントが取れなければ、文字を描かない(日本語が豆腐になるため)", () => {
+    const html = renderToStaticMarkup(<JellyfishCard name="ミズクラゲ" summary="身近なクラゲ" color="#b9a4ff" withText={false} />);
+    expect(html).not.toContain("ミズクラゲ");
+    expect(html).toContain("<svg");
+  });
+
+  it("画像のフォントは、名前・ひとことを含む文字だけ頼む。PNG を返す", async () => {
+    const loadFont = vi.fn().mockResolvedValue(null);
+    const res = await renderJellyfishCard(() => db, "mizu", loadFont);
+    expect(loadFont.mock.calls[0][0]).toContain("ミズクラゲ");
+    expect(loadFont.mock.calls[0][0]).toContain("身近なクラゲ");
+    expect(res.headers.get("content-type")).toBe("image/png");
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    expect([...bytes.slice(1, 4)].map((b) => String.fromCharCode(b)).join("")).toBe("PNG");
+  });
+
+  it("見つからない slug・DB に繋がらないときも、サイト共通の中身で画像を返す", async () => {
+    const loadFont = vi.fn().mockResolvedValue(null);
+    expect((await renderJellyfishCard(() => db, "nai", loadFont)).status).toBe(200);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const broken = () => {
+      throw new Error("no db");
+    };
+    expect((await renderJellyfishCard(broken, "mizu", loadFont)).status).toBe(200);
+    expect(loadFont.mock.calls[1][0]).toContain("クラゲ総選挙");
+  });
+
+  it("opengraph-image・twitter-image の設定は、共通の値と同じ", () => {
+    for (const mod of [ogImage, twitterImage]) {
+      expect(mod.alt).toBe(OG_ALT);
+      expect(mod.size).toEqual(OG_SIZE);
+      expect(mod.contentType).toBe(OG_CONTENT_TYPE);
+    }
+  });
+});

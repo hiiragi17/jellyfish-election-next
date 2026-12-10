@@ -4,9 +4,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Jellyfish } from "@/components/jellyfish/Jellyfish";
+import { ShareButtons } from "@/components/share/ShareButtons";
 import { VoteList } from "@/components/vote/VoteList";
 import { getDb } from "@/lib/db";
 import type { Jellyfish as JellyfishRow } from "@/lib/db/schema";
+import { cheerShareText, jellyfishPageUrl } from "@/lib/share/share";
+import { SITE_NAME, siteUrl } from "@/lib/site";
 import { loadDetailPageData } from "@/lib/vote/page-data";
 
 // 票数は毎回その場で数える(ビルド時に作り置きしない)
@@ -20,7 +23,18 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const data = await getDetail(slug);
-  return { title: data.status === "found" ? data.jellyfish.name : "クラゲ" };
+  if (data.status !== "found") return { title: "クラゲ" };
+  const { name, summary } = data.jellyfish;
+  const title = `${name} | ${SITE_NAME}`;
+  const url = `/vote/${encodeURIComponent(data.jellyfish.slug)}`;
+  // openGraph・twitter はレイアウトの値と浅くマージされる(丸ごと置き換わる)ので、残したい項目も書く。
+  // 画像は書かない(書くと、このフォルダの opengraph-image / twitter-image より優先されてしまう)
+  return {
+    title: name,
+    description: summary,
+    openGraph: { type: "website", siteName: SITE_NAME, locale: "ja_JP", title, description: summary, url },
+    twitter: { card: "summary_large_image", title, description: summary },
+  };
 }
 
 /** 分類(分かっている項目だけ出す) */
@@ -84,6 +98,7 @@ export default async function JellyfishDetailPage({ params }: Props) {
           </h2>
           <VoteList
             compact
+            siteUrl={siteUrl()}
             items={[
               {
                 id: j.id,
@@ -103,6 +118,13 @@ export default async function JellyfishDetailPage({ params }: Props) {
           いまは投票を受け付けていません。
         </p>
       )}
+
+      <section className="detail-share" aria-labelledby="detail-share-title">
+        <h2 id="detail-share-title" className="detail-h2">
+          このクラゲを共有
+        </h2>
+        <ShareButtons text={cheerShareText(j.name)} url={jellyfishPageUrl(siteUrl(), j.slug)} subject={j.name} />
+      </section>
 
       {j.description && (
         <section aria-labelledby="detail-about">
