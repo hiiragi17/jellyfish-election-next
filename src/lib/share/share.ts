@@ -22,3 +22,16 @@ export function xIntentUrl(text: string, url: string): string {
   const params = new URLSearchParams({ text, url });
   return `https://x.com/intent/post?${params.toString()}`;
 }
+
+/** 開票結果を共有するときの文面。受付中は「途中経過」、終わった回は「結果」。1位が同票なら全員の名前を並べる。 */
+export function resultShareText({ title, open, firstNames }: { title: string; open: boolean; firstNames: string[] }): string {
+  const firsts = firstNames.join("・");
+  return open
+    ? `${SITE_NAME}「${title}」の途中経過、いまの1位は${firsts}! ${HASHTAG}`
+    : `${SITE_NAME}「${title}」の結果、1位は${firsts}! ${HASHTAG}`;
+}
+
+/** 回ごとの開票結果ページの絶対 URL(新しい回が始まっても、共有した回の結果を指したままにする)。 */
+export function rankingPageUrl(base: string, slug: string): string {
+  return `${base}/ranking/${encodeURIComponent(slug)}`;
+}

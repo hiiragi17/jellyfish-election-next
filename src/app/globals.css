@@ -1460,6 +1460,16 @@ button.btn {
 .vote-share {
   margin-top: 14px;
 }
+.detail-share .share-buttons {
+  margin-top: 14px;
+}
+/* 開票結果(#19)は、ページの中央に揃える */
+.result-share {
+  text-align: center;
+}
+.result-share .share-buttons {
+  justify-content: center;
+}
 
 /* 利用規約・プライバシー */
 .legal-page {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectAxeClean, expectNoOverflow, openWithTheme, THEMES } from "./a11y-helpers";
 import { JELLYFISHES } from "../src/lib/db/seed/jellyfishes";
 import { jellyfishIdOf } from "./db";
 
@@ -114,4 +115,39 @@ test("クラゲ詳細の OGP は、クラゲごとの説明文と画像になる
     expect(res.status()).toBe(200);
     expect(res.headers()["content-type"]).toBe("image/png");
   }
+});
+
+test("票が入った開票結果には『途中経過を共有』があり、OGP 画像は上位の結果になる", async ({ page, request }) => {
+  await openVotePage(page);
+  await page.getByRole("button", { name: `${first.name}を応援する` }).click();
+  await expect(page.locator(".vote-remaining-num")).toHaveText("2");
+
+  await page.goto("/ranking");
+  const section = page.getByRole("region", { name: "途中経過を共有" });
+  const link = section.getByRole("link", { name: /Xで共有/ });
+  await expect(link).toBeVisible();
+  const href = new URL((await link.getAttribute("href")) ?? "");
+  expect(href.searchParams.get("text")).toMatch(/^クラゲ総選挙「E2E総選挙」の途中経過、いまの1位は.+! #クラゲ総選挙$/);
+  expect(new URL(href.searchParams.get("url") ?? "").pathname).toBe("/ranking/e2e");
+
+  // 共有ボタンは票が入ってから出るので、a11y.spec.ts(票がない状態)とは別に、3テーマ・スマホ幅で点検する
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const theme of THEMES) {
+    await openWithTheme(page, "/ranking", theme);
+    await expectNoOverflow(page);
+    await expectAxeClean(page, theme);
+  }
+
+  for (const [selector, kind] of [
+    ['meta[property="og:image"]', "opengraph-image"],
+    ['meta[name="twitter:image"]', "twitter-image"],
+  ] as const) {
+    const path = new URL((await page.locator(selector).getAttribute("content")) ?? "").pathname;
+    expect(path).toBe(`/ranking/${kind}`);
+    const res = await request.get(path);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toBe("image/png");
+  }
+  const round = await request.get("/ranking/e2e/opengraph-image");
+  expect(round.headers()["content-type"]).toBe("image/png");
 });

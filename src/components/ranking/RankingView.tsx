@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Jellyfish } from "@/components/jellyfish/Jellyfish";
+import { ShareButtons } from "@/components/share/ShareButtons";
 import type { RankedJellyfish } from "@/lib/db/queries";
+import { rankingPageUrl, resultShareText } from "@/lib/share/share";
+import { siteUrl } from "@/lib/site";
 import type { RankingPageData, RoundLink } from "@/lib/vote/page-data";
 
 const votesText = (n: number) => `${n.toLocaleString("ja-JP")} 票`;
@@ -144,6 +147,19 @@ export function RankingView({ data }: { data: Exclude<RankingPageData, { status:
             </li>
           ))}
         </ol>
+      )}
+
+      {total > 0 && firsts.length > 0 && (
+        <section className="detail-share result-share" aria-labelledby="result-share-title">
+          <h2 id="result-share-title" className="detail-h2">
+            {open ? "途中経過を共有" : "結果を共有"}
+          </h2>
+          <ShareButtons
+            text={resultShareText({ title: election.title, open, firstNames: firsts.map((f) => f.name) })}
+            url={rankingPageUrl(siteUrl(), election.slug)}
+            subject={`${election.title}の${open ? "途中経過" : "結果"}`}
+          />
+        </section>
       )}
 
       <div className="result-cta">

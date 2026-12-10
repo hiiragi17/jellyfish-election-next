@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
 }));
 // next/link は、サーバー描画のテストでもそのまま使える
 
-import RankingPage from "./page";
+import RankingPage, { generateMetadata as latestMetadata } from "./page";
 import RoundRankingPage, { generateMetadata } from "./[slug]/page";
 
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
@@ -75,6 +75,18 @@ describe("開票結果ページ", () => {
     expect(html).not.toContain("第2位");
   });
 
+  it("受付中は『途中経過を共有』。1位が同票なら全員の名前を並べ、説明文も途中経過にする", async () => {
+    await cast(1, 5);
+    await cast(2, 5);
+    const html = renderToStaticMarkup(await RankingPage());
+    expect(html).toContain("途中経過を共有");
+    const href = /href="(https:\/\/x\.com\/intent\/post\?[^"]+)"/.exec(html)?.[1].replaceAll("&amp;", "&");
+    const url = new URL(href ?? "");
+    expect(url.searchParams.get("text")).toBe("クラゲ総選挙「第1回」の途中経過、いまの1位は名a・名b! #クラゲ総選挙");
+    expect(new URL(url.searchParams.get("url") ?? "").pathname).toBe("/ranking/now");
+    expect((await latestMetadata()).description).toBe("クラゲ総選挙「第1回」の途中経過。いまの1位は名a・名b(全10票)。");
+  });
+
   it("票がまだないときは、順位は出さずに案内して、候補のクラゲは一覧に残す", async () => {
     const html = renderToStaticMarkup(await RankingPage());
     expect(html).toContain("まだ票が入っていません");
@@ -109,7 +121,28 @@ describe("過去の回の結果", () => {
     expect(html).toContain("全3票の最終結果です");
     expect(html).toContain('aria-current="page" href="/ranking/r1"');
     expect(html).toContain("推しに投票する");
-    expect(await generateMetadata(params("r1"))).toEqual({ title: "第1回の結果" });
+    const meta = await generateMetadata(params("r1"));
+    expect(meta.title).toBe("第1回の結果");
+    expect(meta.description).toBe("クラゲ総選挙「第1回」の最終結果。1位は名a(全3票)。");
+    expect(meta.openGraph).toMatchObject({ title: "第1回の結果 | クラゲ総選挙", url: "/ranking/r1" });
+    // 画像は書かない(opengraph-image・twitter-image を使う)
+    expect(meta.openGraph).not.toHaveProperty("images");
+    expect(meta.twitter).not.toHaveProperty("images");
+  });
+
+  it("終わった回は『結果を共有』。文面は1位の名前つきで、URL はその回のページ", async () => {
+    const html = renderToStaticMarkup(await RoundRankingPage(params("r1")));
+    expect(html).toContain("結果を共有");
+    const href = /href="(https:\/\/x\.com\/intent\/post\?[^"]+)"/.exec(html)?.[1].replaceAll("&amp;", "&");
+    const url = new URL(href ?? "");
+    expect(url.searchParams.get("text")).toBe("クラゲ総選挙「第1回」の結果、1位は名a! #クラゲ総選挙");
+    expect(new URL(url.searchParams.get("url") ?? "").pathname).toBe("/ranking/r1");
+  });
+
+  it("票が入っていない回は、共有を出さない。/ranking の説明文もそう書く", async () => {
+    const html = renderToStaticMarkup(await RankingPage());
+    expect(html).not.toContain("を共有");
+    expect((await latestMetadata()).description).toBe("クラゲ総選挙「第2回」の開票結果。まだ票が入っていません。");
   });
 
   it("まだ始まっていない回や、ない回は 404", async () => {
