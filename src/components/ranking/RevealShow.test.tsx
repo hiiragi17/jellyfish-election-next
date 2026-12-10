@@ -71,6 +71,10 @@ describe("RevealShow", () => {
     await act(async () => vi.advanceTimersByTime(FIRST_PLACE_MS));
     expect(screen.getByText("名1")).toBeInTheDocument();
     expect(container.querySelector(".reveal-bubbles")).not.toBeNull();
+    // 泡の大きさ・遅れは計算済みの値で渡す(CSS の calc() は剰余を使えない)
+    const bubble = container.querySelector<HTMLElement>(".reveal-bubbles i:last-child")!;
+    expect(bubble.style.getPropertyValue("--size")).toBe("16px");
+    expect(bubble.style.getPropertyValue("--delay")).toBe("0.4s");
     // 新しく出た順位を上に積む
     const ranks = [...container.querySelectorAll(".reveal-rank")].map((e) => e.textContent);
     expect(ranks).toEqual(["第1位", "第2位", "第3位"]);

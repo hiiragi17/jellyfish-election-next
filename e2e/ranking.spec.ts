@@ -34,6 +34,10 @@ test("終わった回は『結果発表を見る』で、第10位から順にめ
   // 第1位まで自動でめくる
   await expect(dialog.getByText(nameOf(0), { exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(dialog.locator(".reveal-bubbles")).toBeAttached();
+  // 泡のアニメーションが本当に効いている(CSS が無効だと泡は見えないまま)
+  const bubble = dialog.locator(".reveal-bubbles i").last();
+  await expect(bubble).toHaveCSS("animation-name", "revealBubble");
+  expect(await bubble.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(0);
   await expect(dialog.locator(".reveal-rank").first()).toHaveText("第1位");
   await expect(dialog.locator(".reveal-row")).toHaveCount(10);
 

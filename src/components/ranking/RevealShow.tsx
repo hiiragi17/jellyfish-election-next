@@ -4,7 +4,13 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Jellyfish } from "@/components/jellyfish/Jellyfish";
 import { delayBefore, type RevealGroup } from "@/lib/ranking/reveal";
 
-const BUBBLES = Array.from({ length: 24 }, (_, i) => i);
+/** 泡の位置・大きさ・出だしの遅れ。CSS の calc() は剰余(%)を使えないので、ここで計算して渡す */
+const BUBBLES = Array.from({ length: 24 }, (_, n) => ({
+  n,
+  x: `${n * 4.2}%`,
+  size: `${10 + ((n * 7) % 5) * 6}px`,
+  delay: `${((n * 7) % 12) * 0.08}s`,
+}));
 
 const votesText = (n: number) => `${n.toLocaleString("ja-JP")} 票`;
 const announce = (g: RevealGroup) => `第${g.rank}位、${g.items.map((i) => `${i.name}、${votesText(i.votes)}`).join("。")}`;
@@ -64,8 +70,11 @@ export function RevealShow({ title, groups }: { title: string; groups: RevealGro
         </p>
         {firstShown ? (
           <div className="reveal-bubbles" aria-hidden="true">
-            {BUBBLES.map((n) => (
-              <i key={n} style={{ ["--n" as string]: n }} />
+            {BUBBLES.map((b) => (
+              <i
+                key={b.n}
+                style={{ ["--x" as string]: b.x, ["--size" as string]: b.size, ["--delay" as string]: b.delay }}
+              />
             ))}
           </div>
         ) : null}
