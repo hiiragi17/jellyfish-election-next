@@ -45,7 +45,7 @@ export const jellyfishes = pgTable("jellyfishes", {
 
 /**
  * 総選挙の「回」。第1回、第2回…と複数開ける。票は回ごとに数え、終わった回は過去の結果として残す。
- * 期間は JST の日付(開始日・終了日を含む)。期間の判定と管理画面からの編集は #25。
+ * 期間は JST の日付(開始日・終了日を含む)。期間の判定は #25、管理画面からの追加・編集は #13。
  */
 export const elections = pgTable("elections", {
   id: serial("id").primaryKey(),

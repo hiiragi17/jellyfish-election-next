@@ -21,7 +21,7 @@
 | フォント | `next/font` で Zen Maru Gothic |
 | DB | Neon (Postgres) 無料枠。`@neondatabase/serverless` + Drizzle ORM(`drizzle-kit` でマイグレーション) |
 | 画像 | `public/jellyfish/` に置き、DB にはファイル名と `alt` を保存。管理画面アップロードが必要になったら Vercel Blob |
-| 管理画面の認証 | 環境変数のパスワード + 署名付き Cookie。サインアップは作らない。`/admin/*` は `middleware.ts` で認証ガード。公開 UI にログインへのリンクは出さない |
+| 管理画面の認証 | 環境変数のパスワード + 署名付き Cookie。サインアップは作らない。`/admin/*` は `src/proxy.ts`(Next.js 16 で middleware から改名)で認証ガードし、各ページと Server Actions でも確かめる。公開 UI にログインへのリンクは出さない。詳細は `docs/admin.md` |
 | テスト | Vitest(ロジック) + Playwright(E2E スモーク: トップ表示・投票) |
 | Lint | ESLint 9(flat config)+ `tsc --noEmit` |
 | パッケージ管理 | **pnpm**(`packageManager` で版固定、`pnpm-lock.yaml` をコミット)。Node 24 |
@@ -64,7 +64,7 @@ src/
     actions/             # Server Actions(投票・管理画面の INSERT/UPDATE/DELETE)
     theme/               # 時刻判定(theme.js の移植)
     utils/
-  middleware.ts          # /admin/* 認証ガード
+  proxy.ts               # /admin/* 認証ガード(旧 middleware.ts)
 design/mock/             # デザインモック(見た目の正。ビルド対象外)
 docs/                    # 詳細ドキュメント、credits.md
 public/jellyfish/        # クラゲ写真
