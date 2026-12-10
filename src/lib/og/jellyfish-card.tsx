@@ -26,7 +26,8 @@ export function nameSize(name: string): number {
   const len = Math.max(1, [...name].length);
   const oneLine = Math.floor(NAME_WIDTH / len);
   if (oneLine >= MIN_ONE_LINE_SIZE) return Math.min(92, oneLine);
-  return Math.min(MIN_ONE_LINE_SIZE, Math.floor((NAME_WIDTH * 2) / len));
+  // 折り返しは文字単位なので、1行目に入る文字数(半分を切り上げ)で大きさを決める(奇数文字でも3行にならない)
+  return Math.min(MIN_ONE_LINE_SIZE, Math.floor(NAME_WIDTH / Math.ceil(len / 2)));
 }
 
 /** 傘と触手(src/components/jellyfish/Jellyfish.tsx と同じ形。next/og は CSS 変数・アニメーションを使えないので色を直接書く) */

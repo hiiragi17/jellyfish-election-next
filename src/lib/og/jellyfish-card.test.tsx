@@ -31,10 +31,12 @@ describe("クラゲの OGP 画像", () => {
   it("管理画面で登録できる長さ(40文字)まで、2行以内に収まり、小さくなりすぎない", () => {
     for (let len = 1; len <= 40; len++) {
       const size = nameSize("ア".repeat(len));
-      const lines = size * len <= 600 ? 1 : 2;
-      expect(size * len, `${len}文字`).toBeLessThanOrEqual(600 * lines);
+      // 折り返しは文字単位なので、1行に入る文字数 × 2行 で全部入るかを見る
+      const perLine = Math.floor(600 / size);
+      expect(perLine * 2, `${len}文字`).toBeGreaterThanOrEqual(len);
       expect(size, `${len}文字`).toBeGreaterThanOrEqual(30);
     }
+    expect(nameSize("ア".repeat(29))).toBe(40);
     expect(nameSize("ア".repeat(40))).toBe(30);
   });
 
