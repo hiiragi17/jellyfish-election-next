@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { JELLYFISHES } from "../src/lib/db/seed/jellyfishes";
+import { THEMES, VIEWPORTS, expectAxeClean, expectNoOverflow, openWithTheme as open } from "./a11y-helpers";
 
 /**
  * アクセシビリティとスマホ幅の点検(#14)。全ページ × 昼・夕方・夜 × スマホ・PC。
@@ -19,32 +19,8 @@ const PAGES = [
   { name: "利用規約", path: "/terms" },
   { name: "プライバシー", path: "/privacy" },
   { name: "404", path: "/no-such-page" },
+  { name: "管理画面のログイン", path: "/admin/login" },
 ];
-const THEMES = ["day", "dusk", "night"] as const;
-type Theme = (typeof THEMES)[number];
-const VIEWPORTS = [
-  { name: "スマホ", width: 360, height: 740 },
-  { name: "PC", width: 1280, height: 800 },
-];
-
-/**
- * 背景(海・空)はグラデーションで、axe は色を正しく拾えない(夜の地の色で計算してしまう)。
- * そこで背景を消し、各テーマで文字にいちばん厳しい色(実際の背景の画素から測った値)を敷いて調べる。
- * 昼・夕方は文字が濃いので背景のいちばん暗い所、夜は文字が淡いので背景のいちばん明るい所。
- */
-const WORST_BG: Record<Theme, string> = { day: "#8fd8fe", dusk: "#f5a397", night: "#123971" };
-
-async function open(page: Page, path: string, theme: Theme) {
-  await page.addInitScript((mode) => {
-    try {
-      localStorage.setItem("jf-theme-mode", mode);
-    } catch {
-      // 保存できない環境では自動のまま
-    }
-  }, theme);
-  await page.goto(path);
-  await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-}
 
 for (const theme of THEMES) {
   for (const vp of VIEWPORTS) {
@@ -55,21 +31,8 @@ for (const theme of THEMES) {
         test(`${p.name}: axe の違反がなく、横にはみ出さない`, async ({ page }) => {
           await open(page, p.path, theme);
 
-          const overflow = await page.evaluate(
-            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          );
-          expect(overflow, "横スクロールが出ている").toBe(0);
-
-          await page.addStyleTag({
-            content: `.backdrop{display:none!important} html{background:${WORST_BG[theme]}!important}`,
-          });
-          const { violations } = await new AxeBuilder({ page })
-            .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-            .analyze();
-          const report = violations.flatMap((v) =>
-            v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}\n  ${n.failureSummary?.replace(/\n/g, "\n  ")}`),
-          );
-          expect(report, report.join("\n")).toEqual([]);
+          await expectNoOverflow(page);
+          await expectAxeClean(page, theme);
         });
       }
     });

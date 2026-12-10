@@ -13,3 +13,14 @@ export async function jellyfishIdOf(slug: string): Promise<number> {
     await client.end();
   }
 }
+
+/** テストで足したクラゲを消す(途中で失敗しても、後のテストの「48種」の前提を崩さないため)。無ければ何もしない。 */
+export async function deleteJellyfishBySlug(slug: string): Promise<void> {
+  const client = new Client({ connectionString: E2E_DATABASE_URL });
+  await client.connect();
+  try {
+    await client.query("delete from jellyfishes where slug = $1", [slug]);
+  } finally {
+    await client.end();
+  }
+}

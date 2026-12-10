@@ -1,0 +1,43 @@
+import Link from "next/link";
+import { logout } from "@/lib/actions/admin";
+
+/** 管理画面の見出しとメニュー(クラゲ・回・ログアウト)。 */
+export function AdminHeader({ title, current }: { title: string; current: "jellyfish" | "elections" }) {
+  return (
+    <header className="admin-header">
+      <p className="admin-kicker">管理画面</p>
+      <h1 className="vote-title admin-title">{title}</h1>
+      <nav aria-label="管理メニュー" className="admin-menu">
+        <Link href="/admin" aria-current={current === "jellyfish" ? "page" : undefined} className="admin-menu-link">
+          クラゲ
+        </Link>
+        <Link href="/admin/elections" aria-current={current === "elections" ? "page" : undefined} className="admin-menu-link">
+          回(期間)
+        </Link>
+        <form action={logout} className="admin-logout">
+          <button type="submit" className="admin-menu-link">
+            ログアウト
+          </button>
+        </form>
+      </nav>
+    </header>
+  );
+}
+
+const DONE_MESSAGES: Record<string, string> = {
+  created: "追加しました。",
+  updated: "保存しました。",
+  deleted: "削除しました。",
+};
+
+/** 保存のあとに一覧の上に出すお知らせ(`?done=`)。 */
+export function DoneNotice({ done }: { done?: string | string[] }) {
+  // `?done=__proto__` などで Object.prototype のものを拾わないよう、自分のキーだけを見る
+  const message = typeof done === "string" && Object.hasOwn(DONE_MESSAGES, done) ? DONE_MESSAGES[done] : undefined;
+  if (!message) return null;
+  return (
+    <p role="status" className="admin-done">
+      {message}
+    </p>
+  );
+}
