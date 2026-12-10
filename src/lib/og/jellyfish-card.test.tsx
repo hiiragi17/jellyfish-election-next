@@ -22,11 +22,20 @@ describe("クラゲの OGP 画像", () => {
     expect(html).toContain("#b9a4ff");
   });
 
-  it("名前は長いほど小さくして、1行(約 600px)に収める。短い名前は大きすぎない", () => {
+  it("名前は長いほど小さくして1行(約 600px)に収める。短い名前は大きすぎない", () => {
     expect(nameSize("ミズクラゲ")).toBe(92);
     expect(nameSize("カラージェリーフィッシュ")).toBe(50);
     expect(nameSize("カラージェリーフィッシュ") * 12).toBeLessThanOrEqual(600);
-    expect(nameSize("ア".repeat(30))).toBe(40);
+  });
+
+  it("管理画面で登録できる長さ(40文字)まで、2行以内に収まり、小さくなりすぎない", () => {
+    for (let len = 1; len <= 40; len++) {
+      const size = nameSize("ア".repeat(len));
+      const lines = size * len <= 600 ? 1 : 2;
+      expect(size * len, `${len}文字`).toBeLessThanOrEqual(600 * lines);
+      expect(size, `${len}文字`).toBeGreaterThanOrEqual(30);
+    }
+    expect(nameSize("ア".repeat(40))).toBe(30);
   });
 
   it("フォントが取れなければ、文字を描かない(日本語が豆腐になるため)", () => {

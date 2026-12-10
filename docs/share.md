@@ -11,6 +11,7 @@
 ## クラゲごとの OGP
 - `/vote/[slug]` の `description`・`og:description` はクラゲのひとこと(`summary`)
 - 画像は `src/app/vote/[slug]/opengraph-image.tsx` と `twitter-image.tsx`。中身は `src/lib/og/jellyfish-card.tsx`(`next/og` で、名前・ひとこと・イラストとクラゲの色から作る)
+- 名前は1行に収まるよう文字を小さくする。管理画面で登録できる40文字までの長い名前は、2行に折り返して収める(`nameSize`)
 - 日本語フォント(Zen Maru Gothic)は、画像を作るときにサーバーから Google Fonts へ「使う文字だけ」取りに行く(`src/lib/og/font.ts`)。利用者の情報は送らない
 - フォントが取れないときは、文字なし(イラストと色だけ)の画像にする。クラゲが見つからない・DB に繋がらないときは、サイト共通の中身にする
 - 写真(#12)はまだ使っていない。写真が入ったら、OGP にも使うか検討する

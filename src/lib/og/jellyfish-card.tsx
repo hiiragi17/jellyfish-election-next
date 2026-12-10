@@ -13,10 +13,20 @@ const NAVY = "#12305a";
 const FONT_NAME = "Zen Maru Gothic";
 const CTA = "推しのクラゲに投票しよう";
 
-/** 名前を1行に収める大きさ(文字の枠の幅は約 600px。全角1文字 ≒ 文字の大きさ1つ分) */
+/** 名前の枠の幅(px)。全角1文字 ≒ 文字の大きさ1つ分として数える(半角はこれより狭いので、はみ出さない) */
+const NAME_WIDTH = 600;
+/** 1行に収めると、これより小さくなる名前は2行にする(小さすぎると読めない) */
+const MIN_ONE_LINE_SIZE = 44;
+
+/**
+ * 名前の文字の大きさ。ふつうは1行に収める。管理画面では40文字まで登録できるので、
+ * 長い名前は2行に折り返して、2行に収まる大きさにする(40文字で 30px)。
+ */
 export function nameSize(name: string): number {
   const len = Math.max(1, [...name].length);
-  return Math.max(40, Math.min(92, Math.floor(600 / len)));
+  const oneLine = Math.floor(NAME_WIDTH / len);
+  if (oneLine >= MIN_ONE_LINE_SIZE) return Math.min(92, oneLine);
+  return Math.min(MIN_ONE_LINE_SIZE, Math.floor((NAME_WIDTH * 2) / len));
 }
 
 /** 傘と触手(src/components/jellyfish/Jellyfish.tsx と同じ形。next/og は CSS 変数・アニメーションを使えないので色を直接書く) */
