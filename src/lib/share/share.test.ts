@@ -25,3 +25,16 @@ describe("共有の文面と URL", () => {
     expect(href).not.toContain("#");
   });
 });
+
+describe("開票結果の共有", () => {
+  it("受付中は途中経過、終わった回は結果。1位が同票なら全員を並べる", async () => {
+    const { resultShareText, rankingPageUrl } = await import("./share");
+    expect(resultShareText({ title: "第1回", open: true, firstNames: ["ミズクラゲ"] })).toBe(
+      "クラゲ総選挙「第1回」の途中経過、いまの1位はミズクラゲ! #クラゲ総選挙",
+    );
+    expect(resultShareText({ title: "第1回", open: false, firstNames: ["ミズクラゲ", "タコクラゲ"] })).toBe(
+      "クラゲ総選挙「第1回」の結果、1位はミズクラゲ・タコクラゲ! #クラゲ総選挙",
+    );
+    expect(rankingPageUrl("https://example.com", "dai1kai")).toBe("https://example.com/ranking/dai1kai");
+  });
+});

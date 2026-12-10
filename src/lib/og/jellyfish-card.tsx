@@ -2,15 +2,11 @@ import { ImageResponse } from "next/og";
 import { getJellyfishBySlug, type Db } from "@/lib/db/queries";
 import { SITE_NAME } from "@/lib/site";
 import { loadSubsetFont } from "./font";
+import { DEFAULT_COLOR, FONT_NAME, JellyfishArt, OG_SIZE } from "./parts";
 
-/** OGP 画像の大きさ(X・Facebook とも 1.91:1 の大きい画像で出る) */
-export const OG_SIZE = { width: 1200, height: 630 };
-export const OG_CONTENT_TYPE = "image/png";
+export { OG_CONTENT_TYPE, OG_SIZE } from "./parts";
 export const OG_ALT = `${SITE_NAME}のクラゲ紹介カード(クラゲの名前・ひとこと・イラスト)`;
 
-const DEFAULT_COLOR = "#ff9ecb";
-const NAVY = "#12305a";
-const FONT_NAME = "Zen Maru Gothic";
 const CTA = "推しのクラゲに投票しよう";
 
 /** 名前の枠の幅(px)。全角1文字 ≒ 文字の大きさ1つ分として数える(半角はこれより狭いので、はみ出さない) */
@@ -28,27 +24,6 @@ export function nameSize(name: string): number {
   if (oneLine >= MIN_ONE_LINE_SIZE) return Math.min(92, oneLine);
   // 折り返しは文字単位なので、1行目に入る文字数(半分を切り上げ)で大きさを決める(奇数文字でも3行にならない)
   return Math.min(MIN_ONE_LINE_SIZE, Math.floor(NAME_WIDTH / Math.ceil(len / 2)));
-}
-
-/** 傘と触手(src/components/jellyfish/Jellyfish.tsx と同じ形。next/og は CSS 変数・アニメーションを使えないので色を直接書く) */
-function JellyfishArt({ color }: { color: string }) {
-  return (
-    <svg width="300" height="420" viewBox="0 0 200 280">
-      {["M62 128 C52 165 76 190 60 240", "M100 134 C108 175 90 205 102 265", "M140 128 C150 165 126 190 142 238"].map((d) => (
-        <path key={d} d={d} fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" opacity="0.9" />
-      ))}
-      <path
-        d="M28 120 C28 56 66 20 100 20 C134 20 172 56 172 120 C160 128 152 122 142 130 C130 138 118 128 100 134 C82 128 70 138 58 130 C48 122 40 128 28 120 Z"
-        fill={color}
-        stroke="rgba(255,255,255,0.85)"
-        strokeWidth="2"
-      />
-      <ellipse cx="70" cy="52" rx="18" ry="9" transform="rotate(-25 70 52)" fill="#fff" opacity="0.6" />
-      <circle cx="78" cy="88" r="5.5" fill={NAVY} />
-      <circle cx="122" cy="88" r="5.5" fill={NAVY} />
-      <path d="M92 98 Q100 108 108 98" fill="none" stroke={NAVY} strokeWidth="3" strokeLinecap="round" />
-    </svg>
-  );
 }
 
 export type CardContent = { name: string | null; summary: string | null; color: string };
