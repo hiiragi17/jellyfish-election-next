@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Jellyfish } from "@/components/jellyfish/Jellyfish";
+import { PhotoCredit } from "@/components/photos/PhotoCredit";
 import { ShareButtons } from "@/components/share/ShareButtons";
 import { VoteList } from "@/components/vote/VoteList";
 import { getDb } from "@/lib/db";
@@ -79,7 +80,7 @@ export default async function JellyfishDetailPage({ params }: Props) {
             src={`/jellyfish/${j.imageFile}`}
             alt={j.imageAlt ?? j.name}
             fill
-            priority
+            preload
             sizes="(max-width: 900px) 100vw, 900px"
             className="vote-photo-img"
           />
@@ -87,6 +88,7 @@ export default async function JellyfishDetailPage({ params }: Props) {
           <Jellyfish color={j.color} tentacles={3} width={180} />
         )}
       </div>
+      <PhotoCredit file={j.imageFile} />
       <h1 className="vote-title detail-name">{j.name}</h1>
       <p className="vote-lead">{j.summary}</p>
 
