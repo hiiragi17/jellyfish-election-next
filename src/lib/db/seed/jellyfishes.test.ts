@@ -95,6 +95,6 @@ describe("upsertJellyfishes", () => {
     const bySlug = async (slug: string) => (await db.select().from(jellyfishes).where(eq(jellyfishes.slug, slug)))[0];
     expect(await bySlug("mizukurage")).toMatchObject({ imageFile: "mizukurage.webp", imageAlt: "ミズクラゲの写真" });
     expect(await bySlug("akakurage")).toMatchObject({ imageFile: "admin.webp", imageAlt: "管理画面で入れた写真" });
-    expect(await bySlug("takokurage")).toMatchObject({ imageFile: null, imageAlt: null });
+    expect(await bySlug("andonkurage")).toMatchObject({ imageFile: null, imageAlt: null });
   });
 });
