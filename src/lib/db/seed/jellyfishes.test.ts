@@ -77,4 +77,24 @@ describe("upsertJellyfishes", () => {
     expect(after.summary).toBe("書き直した文言");
     expect(await db.select().from(votes)).toHaveLength(1);
   });
+
+  it("写真は、まだ写真のないクラゲにだけ入れ、管理画面で入れた写真は上書きしない", async () => {
+    const db = await createTestDb();
+    const credit = { author: "A", license: "CC0", licenseUrl: null, sourceUrl: "https://commons.wikimedia.org/wiki/File:x.jpg" };
+    const photos = [
+      { slug: "mizukurage", file: "mizukurage.webp", alt: "ミズクラゲの写真", credit },
+      { slug: "akakurage", file: "akakurage.webp", alt: "アカクラゲの写真", credit },
+    ];
+    await upsertJellyfishes(db, JELLYFISHES, []);
+    await db
+      .update(jellyfishes)
+      .set({ imageFile: "admin.webp", imageAlt: "管理画面で入れた写真" })
+      .where(eq(jellyfishes.slug, "akakurage"));
+
+    await upsertJellyfishes(db, JELLYFISHES, photos);
+    const bySlug = async (slug: string) => (await db.select().from(jellyfishes).where(eq(jellyfishes.slug, slug)))[0];
+    expect(await bySlug("mizukurage")).toMatchObject({ imageFile: "mizukurage.webp", imageAlt: "ミズクラゲの写真" });
+    expect(await bySlug("akakurage")).toMatchObject({ imageFile: "admin.webp", imageAlt: "管理画面で入れた写真" });
+    expect(await bySlug("andonkurage")).toMatchObject({ imageFile: null, imageAlt: null });
+  });
 });

@@ -70,7 +70,7 @@ const OPTIONAL_LIMITS = {
 } as const satisfies Partial<Record<JellyfishField, number>>;
 
 /** `public/jellyfish/` に置いた写真のファイル名。フォルダの指定(/ や ..)は受け付けない */
-const IMAGE_FILE_RE = /^[A-Za-z0-9][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)*\.(?:jpe?g|png|webp|avif)$/;
+export const IMAGE_FILE_RE = /^[A-Za-z0-9][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)*\.(?:jpe?g|png|webp|avif)$/;
 
 export function parseJellyfishForm(formData: FormData): FormResult<JellyfishField, NewJellyfish> {
   const v = read(formData, JELLYFISH_FIELDS);
