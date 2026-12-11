@@ -416,7 +416,7 @@ export const PHOTOS: readonly JellyfishPhoto[] = [
     file: "punctata.webp",
     alt: "ナンヨウタコクラゲ(Phyllorhiza punctata)の写真",
     credit: {
-      author: "Lviatour",
+      author: "Luc Viatour",
       license: "CC BY-SA 3.0",
       licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
       sourceUrl: "https://commons.wikimedia.org/wiki/File:Meduses-Phyllorhiza_punctata-Nausicaa-07-2024-Luc-Viatour.jpg",
@@ -548,7 +548,7 @@ export const PHOTOS: readonly JellyfishPhoto[] = [
     file: "yanagikurage.webp",
     alt: "ヤナギクラゲ(Chrysaora fuscescens)の写真",
     credit: {
-      author: "Lviatour",
+      author: "Luc Viatour",
       license: "CC BY-SA 3.0",
       licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
       sourceUrl: "https://commons.wikimedia.org/wiki/File:02-Meduses-Chrysaora_fuscescens-Nausicaa-07-2024-Luc-Viatour.jpg",
