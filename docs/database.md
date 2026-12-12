@@ -11,7 +11,8 @@
 ## テーブル
 - `jellyfishes`: クラゲ。カード用 `summary`、詳細用 `description`、学名・分類(門綱目科属)・生息地、画像ファイル名と alt、色、並び順。
 - `elections`: 総選挙の「回」(第1回、第2回…)。`starts_on` / `ends_on` は JST の日付。票は回ごとに数えるので、終わった回の結果は過去ログとして残せる。2回目を開くときは、この表に行を足す。
-- `votes`: 1票=1行。`election_id` でどの回の票かを持つ(票が残る回は消せない)。`voter_hash`(投票者 Cookie のハッシュ)、`ip_hash`(IP のハッシュ。どちらも生では持たない。詳しくは vote-api.md)、`voted_on`(JST の日付)。コメントは #11 で別テーブル。
+- `votes`: 1票=1行。`election_id` でどの回の票かを持つ(票が残る回は消せない)。`voter_hash`(投票者 Cookie のハッシュ)、`ip_hash`(IP のハッシュ。どちらも生では持たない。詳しくは vote-api.md)、`voted_on`(JST の日付)。コメントは `comments` に分けて持つ。
+- `comments`: コメント(#11)。1件=1行。`jellyfish_id`(クラゲを消すとコメントも消える)、`nickname`(任意。空なら null)、`body`(200文字まで)、連投を数えるための `voter_hash` / `ip_hash`(作り方は票と同じ。公開しない)、`created_at`。仕組みは comments.md。
 - 票数は `votes` を数えて出す(カウンタ列は持たない)。数え間違い・二重加算が起きない作りにしてある。
 
 ## 無料枠(1GB / 月100 CU時間)の見積もり

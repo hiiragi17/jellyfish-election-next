@@ -19,7 +19,7 @@ async function signIn(page: Page) {
 }
 
 test("ログインしていなければ、ログイン画面へ送られる。パスワードを間違えると入れない", async ({ page }) => {
-  for (const path of ["/admin", "/admin/jellyfish/new", "/admin/elections"]) {
+  for (const path of ["/admin", "/admin/jellyfish/new", "/admin/elections", "/admin/comments"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/admin\/login$/);
   }
@@ -125,6 +125,7 @@ test.describe("管理画面のアクセシビリティ", () => {
     { name: "クラゲの削除の確認", path: "/admin/jellyfish/1/delete" },
     { name: "回の一覧", path: "/admin/elections" },
     { name: "回の追加", path: "/admin/elections/new" },
+    { name: "コメントの一覧", path: "/admin/comments" },
   ];
   for (const theme of THEMES) {
     for (const vp of VIEWPORTS) {

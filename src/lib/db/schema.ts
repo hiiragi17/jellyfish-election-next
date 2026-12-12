@@ -100,9 +100,39 @@ export const votes = pgTable(
   ],
 );
 
+/**
+ * コメント(#11)。クラゲの詳細ページに出す。ログインはなく、ニックネームは任意(空なら null)。
+ * 投票と同じく、投稿者 Cookie と IP はハッシュにして持つ(連投の制限に使う。生では保存しない)。
+ * クラゲを消すとコメントも消える。不適切なものは管理画面から消す。
+ */
+export const comments = pgTable(
+  "comments",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    jellyfishId: integer("jellyfish_id")
+      .notNull()
+      .references(() => jellyfishes.id, { onDelete: "cascade" }),
+    nickname: text("nickname"),
+    body: text("body").notNull(),
+    voterHash: text("voter_hash").notNull(),
+    ipHash: text("ip_hash").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    // クラゲごとの新しい順の一覧
+    index("comments_jellyfish_time_idx").on(t.jellyfishId, t.createdAt),
+    // 連投の制限(同じ投稿者・同じ IP の直近の件数)
+    index("comments_voter_time_idx").on(t.voterHash, t.createdAt),
+    index("comments_ip_time_idx").on(t.ipHash, t.createdAt),
+    // 管理画面の新しい順の一覧
+    index("comments_time_idx").on(t.createdAt),
+  ],
+);
+
 export type Jellyfish = typeof jellyfishes.$inferSelect;
 export type NewJellyfish = typeof jellyfishes.$inferInsert;
 export type Election = typeof elections.$inferSelect;
 export type NewElection = typeof elections.$inferInsert;
 export type Vote = typeof votes.$inferSelect;
 export type NewVote = typeof votes.$inferInsert;
+export type Comment = typeof comments.$inferSelect;
