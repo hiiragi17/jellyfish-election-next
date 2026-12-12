@@ -50,8 +50,13 @@ async function countOne(db: Db, query: ReturnType<typeof sql>): Promise<number> 
   return Number(row?.n ?? 0);
 }
 
-/** 競合で枠を取り合って負けたときの再試行の上限(負けた側は、勝った側の行で30秒の制限に当たるので、数回で決着する)。 */
-const MAX_ATTEMPTS = 5;
+/**
+ * 枠を取り合って負けたときの再試行の上限。
+ * 負けるのは、別のリクエストが同じ日の自分の枠か同じ1時間の IP の枠を1つ埋めたとき。
+ * なので負けは最大で「1日の枠数 + 1時間の枠数」回で、その前に上限に当たって理由が決まる。
+ * 空き枠があるのに、負けが続いたせいで断ることはない。
+ */
+const MAX_ATTEMPTS = VOTER_DAILY_CAP + IP_HOURLY_CAP + 1;
 
 /**
  * コメントを1件保存する。
@@ -102,6 +107,7 @@ export async function postComment(
     if (hourly >= IP_HOURLY_CAP) return { ok: false, reason: "ip_limit" };
     // どの上限にも当たっていない = 同時に届いた別のリクエストと枠を取り合って負けた。もう一度試す
   }
+  // ここに来るのは、取り合いの途中で日付や時刻の区切りをまたいだときくらい。少し待てば書ける
   return { ok: false, reason: "too_fast" };
 }
 

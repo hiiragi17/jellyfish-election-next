@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, type SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createTestDb } from "@/lib/db/testing";
 import { comments, jellyfishes } from "@/lib/db/schema";
@@ -112,6 +113,44 @@ describe("postComment", () => {
     expect((await postComment(db, { ...input(), ...by("v-new", "ip2") })).ok).toBe(true);
     await moveToPreviousPeriod();
     expect((await postComment(db, { ...input(), ...by("v-next") })).ok).toBe(true);
+  });
+
+  /**
+   * 取り合いに負けた状況を作る。最初の `losses` 回の INSERT は実行せず、代わりに別の人が同じ IP の空き枠を
+   * 1つ埋めたことにして、何も入らなかった結果を返す(同時に届いて、相手が先にコミットした場合と同じ)。
+   */
+  function losingDb(losses: number) {
+    const dialect = new PgDialect();
+    let lost = 0;
+    let rival = 0;
+    return new Proxy(db, {
+      get(target, prop, receiver) {
+        if (prop !== "execute") return Reflect.get(target, prop, receiver);
+        return async (query: SQL) => {
+          if (lost < losses && dialect.sqlToQuery(query).sql.includes("insert into comments")) {
+            lost++;
+            const [{ n }] = await target.select({ n: sql<number>`count(*)::int` }).from(comments);
+            await target.insert(comments).values({ ...input(), ...by(`rival${rival++}`), voterSlot: 1, ipSlot: n + 1 });
+            return { rows: [] };
+          }
+          return target.execute(query);
+        };
+      },
+    });
+  }
+
+  it("取り合いに何度負けても、空き枠があれば書ける", async () => {
+    const losses = IP_HOURLY_CAP - 1;
+    expect(await postComment(losingDb(losses), { ...input(), ...by("me") })).toMatchObject({ ok: true });
+    expect(await db.$count(comments)).toBe(IP_HOURLY_CAP);
+  });
+
+  it("負けているあいだに枠が埋まったら、その理由で断る", async () => {
+    expect(await postComment(losingDb(IP_HOURLY_CAP), { ...input(), ...by("me") })).toEqual({
+      ok: false,
+      reason: "ip_limit",
+    });
+    expect(await db.$count(comments)).toBe(IP_HOURLY_CAP);
   });
 
   it("同時にたくさん届いても、上限を超えては入らない(枠を使う)", async () => {
