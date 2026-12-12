@@ -10,9 +10,9 @@ export const ANONYMOUS_NAME = "名無しのクラゲ好き";
 export const LIST_LIMIT = 50;
 /** 同じ人(Cookie)が続けて書けるまでの間隔(秒) */
 export const VOTER_INTERVAL_SEC = 30;
-/** 同じ人(Cookie)が1日(直近24時間)に書ける件数 */
+/** 同じ人(Cookie)が1日(日本時間の0時区切り)に書ける件数 */
 export const VOTER_DAILY_CAP = 10;
-/** 同じ IP から1時間に書ける件数(学校など、1つの回線を大勢で使う場合を考えてゆるめ) */
+/** 同じ IP から1時間(毎時0分区切り)に書ける件数(学校など、1つの回線を大勢で使う場合を考えてゆるめ) */
 export const IP_HOURLY_CAP = 20;
 
 /** 文字数(コードポイント単位。絵文字などのサロゲートペアを2文字に数えない) */

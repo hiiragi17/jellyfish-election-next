@@ -1,6 +1,7 @@
-import { and, count, desc, eq, gt, sql } from "drizzle-orm";
+import { count, desc, eq, sql } from "drizzle-orm";
 import { MAX_SERIAL_ID } from "@/lib/db/ids";
 import type { Db } from "@/lib/db/queries";
+import { rowsOf } from "@/lib/db/rows";
 import { comments, jellyfishes } from "@/lib/db/schema";
 import { BODY_MAX, IP_HOURLY_CAP, LIST_LIMIT, NICKNAME_MAX, VOTER_DAILY_CAP, VOTER_INTERVAL_SEC, charCount } from "./limits";
 
@@ -41,42 +42,67 @@ export function parseCommentInput(input: unknown): ParseResult {
 
 export type PostResult = { ok: true; id: number } | { ok: false; reason: "too_fast" | "daily_limit" | "ip_limit" };
 
-async function countSince(db: Db, column: typeof comments.voterHash | typeof comments.ipHash, value: string, seconds: number) {
-  const [row] = await db
-    .select({ n: count() })
-    .from(comments)
-    .where(and(eq(column, value), gt(comments.createdAt, sql`now() - ${seconds} * interval '1 second'`)));
-  return row?.n ?? 0;
+const today = sql`(now() AT TIME ZONE 'Asia/Tokyo')::date`;
+const thisHour = sql`date_trunc('hour', now())`;
+
+async function countOne(db: Db, query: ReturnType<typeof sql>): Promise<number> {
+  const [row] = rowsOf<{ n: number }>(await db.execute(query));
+  return Number(row?.n ?? 0);
 }
 
+/** 競合で枠を取り合って負けたときの再試行の上限(負けた側は、勝った側の行で30秒の制限に当たるので、数回で決着する)。 */
+const MAX_ATTEMPTS = 5;
+
 /**
- * コメントを1件保存する。連投の制限(同じ人は30秒に1件・1日10件、同じ IP は1時間に20件)を確かめてから入れる。
- * 制限は目安(同時に届くと1〜2件超えることがある)。荒らしは管理画面から消す。
+ * コメントを1件保存する。
+ *
+ * 上限は投票と同じ「枠」で守る: 同じ人はその日(JST)の 1〜10 番、同じ IP はその1時間(毎時0分区切り)の
+ * 1〜20 番の枠のどれかを使い、同じ枠は二度使えない(`comments_voter_slot_uq` / `comments_ip_slot_uq`)。
+ * 同時に届いて同じ空き枠を選んでも、先にコミットしたほうだけが入り、もう一方は弾かれて再試行する。
+ * なので、どれだけ並行に届いても1日10件・1時間20件は超えない。
+ * 30秒に1件の制限だけは目安(同時に届くと数件入ることがある。その分も1日の枠は使う)。
  */
 export async function postComment(
   db: Db,
   input: CommentInput & { voterHash: string; ipHash: string },
 ): Promise<PostResult> {
-  if ((await countSince(db, comments.voterHash, input.voterHash, VOTER_INTERVAL_SEC)) > 0) {
-    return { ok: false, reason: "too_fast" };
+  const { jellyfishId, nickname, body, voterHash, ipHash } = input;
+  const recent = sql`select 1 from comments where voter_hash = ${voterHash} and created_at > now() - ${VOTER_INTERVAL_SEC} * interval '1 second'`;
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const inserted = await db.execute(sql`
+      insert into comments (jellyfish_id, nickname, body, voter_hash, ip_hash, voter_slot, ip_slot, posted_on, posted_hour)
+      select ${jellyfishId}, ${nickname}, ${body}, ${voterHash}, ${ipHash}, slots.voter_slot, slots.ip_slot, ${today}, ${thisHour}
+      from (
+        select
+          (select min(s) from generate_series(1, ${VOTER_DAILY_CAP}) s
+            where not exists (select 1 from comments where voter_hash = ${voterHash} and posted_on = ${today} and voter_slot = s)) as voter_slot,
+          (select min(s) from generate_series(1, ${IP_HOURLY_CAP}) s
+            where not exists (select 1 from comments where ip_hash = ${ipHash} and posted_hour = ${thisHour} and ip_slot = s)) as ip_slot
+      ) slots
+      where slots.voter_slot is not null
+        and slots.ip_slot is not null
+        and not exists (${recent})
+      on conflict do nothing
+      returning id
+    `);
+    const [row] = rowsOf<{ id: number | string }>(inserted);
+    if (row) return { ok: true, id: Number(row.id) };
+
+    // 入らなかった理由を、優先度の高い順に調べる
+    if ((await countOne(db, sql`select count(*)::int as n from (${recent}) r`)) > 0) return { ok: false, reason: "too_fast" };
+    const daily = await countOne(
+      db,
+      sql`select count(*)::int as n from comments where voter_hash = ${voterHash} and posted_on = ${today}`,
+    );
+    if (daily >= VOTER_DAILY_CAP) return { ok: false, reason: "daily_limit" };
+    const hourly = await countOne(
+      db,
+      sql`select count(*)::int as n from comments where ip_hash = ${ipHash} and posted_hour = ${thisHour}`,
+    );
+    if (hourly >= IP_HOURLY_CAP) return { ok: false, reason: "ip_limit" };
+    // どの上限にも当たっていない = 同時に届いた別のリクエストと枠を取り合って負けた。もう一度試す
   }
-  if ((await countSince(db, comments.voterHash, input.voterHash, 24 * 60 * 60)) >= VOTER_DAILY_CAP) {
-    return { ok: false, reason: "daily_limit" };
-  }
-  if ((await countSince(db, comments.ipHash, input.ipHash, 60 * 60)) >= IP_HOURLY_CAP) {
-    return { ok: false, reason: "ip_limit" };
-  }
-  const [row] = await db
-    .insert(comments)
-    .values({
-      jellyfishId: input.jellyfishId,
-      nickname: input.nickname,
-      body: input.body,
-      voterHash: input.voterHash,
-      ipHash: input.ipHash,
-    })
-    .returning({ id: comments.id });
-  return { ok: true, id: row.id };
+  return { ok: false, reason: "too_fast" };
 }
 
 export type PublicComment = { id: number; nickname: string | null; body: string; createdAt: Date };

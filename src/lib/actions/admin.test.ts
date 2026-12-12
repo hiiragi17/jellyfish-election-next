@@ -146,7 +146,7 @@ describe("回の保存", () => {
 });
 
 describe("コメントの削除(#11)", () => {
-  const comment = { jellyfishId: 1, body: "荒らし", voterHash: "v", ipHash: "i" };
+  const comment = { jellyfishId: 1, body: "荒らし", voterHash: "v", ipHash: "i", voterSlot: 1, ipSlot: 1 };
 
   it("ログインしていなければ消さずにログイン画面へ送る", async () => {
     const [row] = await db.insert(comments).values(comment).returning();
@@ -156,7 +156,7 @@ describe("コメントの削除(#11)", () => {
 
   it("ログインしていれば消して一覧へ戻る。もう消えていても一覧へ戻るだけ", async () => {
     signIn();
-    const [row, other] = await db.insert(comments).values([comment, { ...comment, body: "ふつう" }]).returning();
+    const [row, other] = await db.insert(comments).values([comment, { ...comment, body: "ふつう", voterSlot: 2, ipSlot: 2 }]).returning();
     await expect(removeComment(row.id)).rejects.toThrow("REDIRECT:/admin/comments?done=deleted");
     await expect(removeComment(row.id)).rejects.toThrow("REDIRECT:/admin/comments?done=deleted");
     expect((await db.select().from(comments)).map((c) => c.id)).toEqual([other.id]);

@@ -33,9 +33,16 @@ beforeEach(async () => {
 const by = (voterHash: string, ipHash = "ip1") => ({ voterHash, ipHash });
 const input = (body = "かわいい", jellyfishId = 1, nickname: string | null = null) => ({ jellyfishId, nickname, body });
 
-/** 直近の制限に引っかからないように、書いた日時を過去にずらす */
+/** 30秒の制限に引っかからないように、書いた日時を過去にずらす(1日・1時間の枠の区切りは動かさない) */
 async function age(seconds: number) {
   await db.execute(sql`update comments set created_at = created_at - ${seconds} * interval '1 second'`);
+}
+
+/** これまでのコメントを、前の日・前の1時間の枠に書いたことにする */
+async function moveToPreviousPeriod() {
+  await db.execute(
+    sql`update comments set posted_on = posted_on - 1, posted_hour = posted_hour - interval '1 hour', created_at = created_at - interval '1 day'`,
+  );
 }
 
 describe("parseCommentInput", () => {
@@ -93,7 +100,7 @@ describe("postComment", () => {
       await age(31);
     }
     expect(await postComment(db, { ...input(), ...by("v1", "ip-new") })).toEqual({ ok: false, reason: "daily_limit" });
-    await age(24 * 60 * 60);
+    await moveToPreviousPeriod();
     expect((await postComment(db, { ...input(), ...by("v1", "ip-new") })).ok).toBe(true);
   });
 
@@ -103,6 +110,18 @@ describe("postComment", () => {
     }
     expect(await postComment(db, { ...input(), ...by("v-new") })).toEqual({ ok: false, reason: "ip_limit" });
     expect((await postComment(db, { ...input(), ...by("v-new", "ip2") })).ok).toBe(true);
+    await moveToPreviousPeriod();
+    expect((await postComment(db, { ...input(), ...by("v-next") })).ok).toBe(true);
+  });
+
+  it("同時にたくさん届いても、上限を超えては入らない(枠を使う)", async () => {
+    const results = await Promise.all(
+      Array.from({ length: IP_HOURLY_CAP + 5 }, (_, i) => postComment(db, { ...input(), ...by(`v${i}`) })),
+    );
+    expect(results.filter((r) => r.ok)).toHaveLength(IP_HOURLY_CAP);
+    expect(results.filter((r) => !r.ok)).toEqual(Array(5).fill({ ok: false, reason: "ip_limit" }));
+    const slots = await db.select({ ipSlot: comments.ipSlot }).from(comments);
+    expect(new Set(slots.map((s) => s.ipSlot)).size).toBe(IP_HOURLY_CAP);
   });
 });
 
@@ -182,6 +201,10 @@ describe("handleCommentPost", () => {
     // パラメータ付き・大文字でも本物の JSON は 415 にならない(本文が空なので 400 で止まり、保存はされない)
     const withCharset = post({ jellyfishId: 1, body: "" }, { "content-type": "Application/JSON; charset=utf-8" });
     expect((await handleCommentPost(withCharset, deps())).status).toBe(400);
+    // serial の範囲を超える id は、DB に聞く前に 400
+    const huge = await handleCommentPost(post({ jellyfishId: 2147483648, body: "x" }), deps());
+    expect(huge.status).toBe(400);
+    expect(await huge.json()).toEqual({ error: "invalid_jellyfish" });
     const bad = await handleCommentPost(post({ jellyfishId: 1, body: "" }), deps());
     expect(bad.status).toBe(400);
     expect(await bad.json()).toEqual({ error: "empty_body" });

@@ -1,5 +1,5 @@
 {
-  "id": "7597af86-9c48-4cf9-a898-a65c685bb886",
+  "id": "d83649dd-2cf7-4634-8ad9-1aeb48cdc4a6",
   "prevId": "b42de8f2-8997-49c7-8bcc-9dbf5df25cce",
   "version": "7",
   "dialect": "postgresql",
@@ -44,6 +44,32 @@
           "primaryKey": false,
           "notNull": true
         },
+        "voter_slot": {
+          "name": "voter_slot",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ip_slot": {
+          "name": "ip_slot",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "posted_on": {
+          "name": "posted_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "(now() AT TIME ZONE 'Asia/Tokyo')::date"
+        },
+        "posted_hour": {
+          "name": "posted_hour",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "date_trunc('hour', now())"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -74,8 +100,8 @@
           "method": "btree",
           "with": {}
         },
-        "comments_voter_time_idx": {
-          "name": "comments_voter_time_idx",
+        "comments_voter_slot_uq": {
+          "name": "comments_voter_slot_uq",
           "columns": [
             {
               "expression": "voter_hash",
@@ -84,22 +110,55 @@
               "nulls": "last"
             },
             {
-              "expression": "created_at",
+              "expression": "posted_on",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "voter_slot",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": false,
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
         },
-        "comments_ip_time_idx": {
-          "name": "comments_ip_time_idx",
+        "comments_ip_slot_uq": {
+          "name": "comments_ip_slot_uq",
           "columns": [
             {
               "expression": "ip_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "posted_hour",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ip_slot",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "comments_voter_time_idx": {
+          "name": "comments_voter_time_idx",
+          "columns": [
+            {
+              "expression": "voter_hash",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
