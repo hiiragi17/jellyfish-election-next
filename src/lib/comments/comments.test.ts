@@ -119,7 +119,7 @@ describe("postComment", () => {
    * 取り合いに負けた状況を作る。最初の `losses` 回の INSERT は実行せず、代わりに別の人が同じ IP の空き枠を
    * 1つ埋めたことにして、何も入らなかった結果を返す(同時に届いて、相手が先にコミットした場合と同じ)。
    */
-  function losingDb(losses: number) {
+  function losingDb(losses: number, onLoss?: (lost: number) => Promise<void>) {
     const dialect = new PgDialect();
     let lost = 0;
     let rival = 0;
@@ -129,8 +129,12 @@ describe("postComment", () => {
         return async (query: SQL) => {
           if (lost < losses && dialect.sqlToQuery(query).sql.includes("insert into comments")) {
             lost++;
-            const [{ n }] = await target.select({ n: sql<number>`count(*)::int` }).from(comments);
+            const [{ n }] = await target
+              .select({ n: sql<number>`count(*)::int` })
+              .from(comments)
+              .where(sql`posted_hour = date_trunc('hour', now())`);
             await target.insert(comments).values({ ...input(), ...by(`rival${rival++}`), voterSlot: 1, ipSlot: n + 1 });
+            await onLoss?.(lost);
             return { rows: [] };
           }
           return target.execute(query);
@@ -143,6 +147,15 @@ describe("postComment", () => {
     const losses = IP_HOURLY_CAP - 1;
     expect(await postComment(losingDb(losses), { ...input(), ...by("me") })).toMatchObject({ ok: true });
     expect(await db.$count(comments)).toBe(IP_HOURLY_CAP);
+  });
+
+  it("負けているあいだに毎時0分をまたいでも、新しい1時間に空き枠があれば書ける", async () => {
+    const before = IP_HOURLY_CAP - 1;
+    // 19回負けたところで時刻が変わり(それまでの行を前の1時間に移す)、新しい1時間でもさらに19回負ける
+    const lossy = losingDb(before * 2, async (lost) => {
+      if (lost === before) await moveToPreviousPeriod();
+    });
+    expect(await postComment(lossy, { ...input(), ...by("me") })).toMatchObject({ ok: true });
   });
 
   it("負けているあいだに枠が埋まったら、その理由で断る", async () => {
