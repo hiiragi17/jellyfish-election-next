@@ -1,4 +1,5 @@
 import { and, count, desc, eq, gt, sql } from "drizzle-orm";
+import { MAX_SERIAL_ID } from "@/lib/db/ids";
 import type { Db } from "@/lib/db/queries";
 import { comments, jellyfishes } from "@/lib/db/schema";
 import { BODY_MAX, IP_HOURLY_CAP, LIST_LIMIT, NICKNAME_MAX, VOTER_DAILY_CAP, VOTER_INTERVAL_SEC, charCount } from "./limits";
@@ -25,7 +26,8 @@ const LINK_RE = /(https?:\/\/|www\.|[a-z0-9-]+\.(com|net|org|jp|io|info|xyz|ru|c
 export function parseCommentInput(input: unknown): ParseResult {
   const o = typeof input === "object" && input !== null ? (input as Record<string, unknown>) : {};
   const { jellyfishId } = o;
-  if (typeof jellyfishId !== "number" || !Number.isSafeInteger(jellyfishId) || jellyfishId <= 0) {
+  // id は serial(4バイト整数)。範囲外を DB に渡すと型変換でエラーになるので、ここで弾く
+  if (typeof jellyfishId !== "number" || !Number.isSafeInteger(jellyfishId) || jellyfishId <= 0 || jellyfishId > MAX_SERIAL_ID) {
     return { ok: false, error: "invalid_jellyfish" };
   }
   const body = clean(typeof o.body === "string" ? o.body : "", { multiline: true });

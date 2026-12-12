@@ -4,13 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "@/lib/db/testing";
 import { getActiveElection } from "@/lib/db/queries";
 import { elections, jellyfishes, votes } from "@/lib/db/schema";
-import {
-  castVote,
-  DAILY_VOTES,
-  getRemainingVotes,
-  IP_BURST_CAP,
-  IP_DAILY_CAP,
-} from "./cast";
+import { castVote, DAILY_VOTES, getRemainingVotes, IP_BURST_CAP, IP_DAILY_CAP } from "./cast";
 import { handleVoteGet, handleVotePost, VOTER_COOKIE } from "./handler";
 import { hashValue } from "./hash";
 
@@ -20,18 +14,8 @@ const SECRET = "test-secret";
 beforeEach(async () => {
   db = await createTestDb();
   await db.insert(elections).values([
-    {
-      slug: "now",
-      title: "開催中",
-      startsOn: "2000-01-01",
-      endsOn: "2999-12-31",
-    },
-    {
-      slug: "other",
-      title: "別の回",
-      startsOn: "2000-01-01",
-      endsOn: "2999-12-31",
-    },
+    { slug: "now", title: "開催中", startsOn: "2000-01-01", endsOn: "2999-12-31" },
+    { slug: "other", title: "別の回", startsOn: "2000-01-01", endsOn: "2999-12-31" },
   ]);
   await db.insert(jellyfishes).values([
     { slug: "a", name: "A", summary: "a" },
@@ -39,11 +23,7 @@ beforeEach(async () => {
   ]);
 });
 
-const who = (voter: string, ip = "ip1", electionId = 1) => ({
-  electionId,
-  voterHash: voter,
-  ipHash: ip,
-});
+const who = (voter: string, ip = "ip1", electionId = 1) => ({ electionId, voterHash: voter, ipHash: ip });
 
 describe("hashValue", () => {
   it("同じ入力は同じ、秘密鍵や種類が違えば別のハッシュ。元の値は含まない", () => {
@@ -59,8 +39,7 @@ describe("hashValue", () => {
 describe("castVote", () => {
   it("1日3票まで入り、4票目は daily_limit。残り票数が減っていく", async () => {
     const results = [];
-    for (let i = 0; i < DAILY_VOTES + 1; i++)
-      results.push(await castVote(db, { ...who("v1"), jellyfishId: 1 }));
+    for (let i = 0; i < DAILY_VOTES + 1; i++) results.push(await castVote(db, { ...who("v1"), jellyfishId: 1 }));
     expect(results.map((r) => r.ok)).toEqual([true, true, true, false]);
     expect(results.map((r) => r.remaining)).toEqual([2, 1, 0, 0]);
     expect(results[3]).toMatchObject({ ok: false, reason: "daily_limit" });
@@ -68,80 +47,62 @@ describe("castVote", () => {
   });
 
   it("別の投票者(別の Cookie)は、それぞれ3票入れられる", async () => {
-    for (let i = 0; i < DAILY_VOTES; i++)
-      await castVote(db, { ...who("v1"), jellyfishId: 1 });
-    expect(await castVote(db, { ...who("v2"), jellyfishId: 2 })).toEqual({
-      ok: true,
-      remaining: 2,
-    });
+    for (let i = 0; i < DAILY_VOTES; i++) await castVote(db, { ...who("v1"), jellyfishId: 1 });
+    expect(await castVote(db, { ...who("v2"), jellyfishId: 2 })).toEqual({ ok: true, remaining: 2 });
   });
 
   it("昨日(JST)の票は数えない", async () => {
-    await db.insert(votes).values(
-      Array.from({ length: 3 }, (_, i) => ({
-        ...who("v1"),
-        jellyfishId: 1,
-        votedOn: "2000-01-01",
-        voterSlot: i + 1,
-        ipSlot: i + 1,
-      })),
-    );
-    expect(
-      await getRemainingVotes(db, { electionId: 1, voterHash: "v1" }),
-    ).toBe(3);
-    expect(await castVote(db, { ...who("v1"), jellyfishId: 1 })).toEqual({
-      ok: true,
-      remaining: 2,
-    });
+    await db
+      .insert(votes)
+      .values(
+        Array.from({ length: 3 }, (_, i) => ({
+          ...who("v1"),
+          jellyfishId: 1,
+          votedOn: "2000-01-01",
+          voterSlot: i + 1,
+          ipSlot: i + 1,
+        })),
+      );
+    expect(await getRemainingVotes(db, { electionId: 1, voterHash: "v1" })).toBe(3);
+    expect(await castVote(db, { ...who("v1"), jellyfishId: 1 })).toEqual({ ok: true, remaining: 2 });
   });
 
   it("別の回の票は数えない", async () => {
-    for (let i = 0; i < 3; i++)
-      await castVote(db, { ...who("v1", "ip1", 2), jellyfishId: 1 });
-    expect(
-      await castVote(db, { ...who("v1", "ip1", 1), jellyfishId: 1 }),
-    ).toEqual({ ok: true, remaining: 2 });
+    for (let i = 0; i < 3; i++) await castVote(db, { ...who("v1", "ip1", 2), jellyfishId: 1 });
+    expect(await castVote(db, { ...who("v1", "ip1", 1), jellyfishId: 1 })).toEqual({ ok: true, remaining: 2 });
   });
 
   it("同じ IP から直近1分に入れすぎると too_fast(Cookie を変えても止まる)", async () => {
     for (let i = 0; i < IP_BURST_CAP; i++) {
-      expect((await castVote(db, { ...who(`v${i}`), jellyfishId: 1 })).ok).toBe(
-        true,
-      );
+      expect((await castVote(db, { ...who(`v${i}`), jellyfishId: 1 })).ok).toBe(true);
     }
-    expect(
-      await castVote(db, { ...who("v-new"), jellyfishId: 1 }),
-    ).toMatchObject({ ok: false, reason: "too_fast" });
+    expect(await castVote(db, { ...who("v-new"), jellyfishId: 1 })).toMatchObject({ ok: false, reason: "too_fast" });
     // 別の IP なら入る
-    expect(
-      (await castVote(db, { ...who("v-new", "ip2"), jellyfishId: 1 })).ok,
-    ).toBe(true);
+    expect((await castVote(db, { ...who("v-new", "ip2"), jellyfishId: 1 })).ok).toBe(true);
   });
 
   it("同じ IP の1日の上限を超えると ip_limit(Cookie を消して繰り返す不正の歯止め)", async () => {
     const hourAgo = new Date(Date.now() - 60 * 60 * 1000);
-    await db.insert(votes).values(
-      Array.from({ length: IP_DAILY_CAP }, (_, i) => ({
-        ...who(`old${i}`),
-        jellyfishId: 1,
-        createdAt: hourAgo,
-        voterSlot: 1,
-        ipSlot: i + 1,
-      })),
-    );
+    await db
+      .insert(votes)
+      .values(
+        Array.from({ length: IP_DAILY_CAP }, (_, i) => ({
+          ...who(`old${i}`),
+          jellyfishId: 1,
+          createdAt: hourAgo,
+          voterSlot: 1,
+          ipSlot: i + 1,
+        })),
+      );
     // voted_on は JST の今日。createdAt だけ1時間前にしたので、burst には引っかからない
-    expect(
-      await castVote(db, { ...who("fresh"), jellyfishId: 1 }),
-    ).toMatchObject({ ok: false, reason: "ip_limit" });
+    expect(await castVote(db, { ...who("fresh"), jellyfishId: 1 })).toMatchObject({ ok: false, reason: "ip_limit" });
   });
 });
 
 describe("同時に届いても上限を超えない", () => {
   it("同じ投票者の6件を同時に送っても、入るのは3票", async () => {
     const results = await Promise.all(
-      Array.from({ length: 6 }, () =>
-        castVote(db, { ...who("v1", "ip-many"), jellyfishId: 1 }),
-      ),
+      Array.from({ length: 6 }, () => castVote(db, { ...who("v1", "ip-many"), jellyfishId: 1 })),
     );
     expect(results.filter((r) => r.ok)).toHaveLength(DAILY_VOTES);
     expect(await db.$count(votes)).toBe(DAILY_VOTES);
@@ -151,39 +112,22 @@ describe("同時に届いても上限を超えない", () => {
     const row = { ...who("v1"), jellyfishId: 1, voterSlot: 1, ipSlot: 1 };
     await db.insert(votes).values(row);
     // 同じ投票者・同じ日・同じ枠(別の IP でも)
-    await expect(
-      db.insert(votes).values({ ...row, ipHash: "ip-x", ipSlot: 1 }),
-    ).rejects.toThrow();
+    await expect(db.insert(votes).values({ ...row, ipHash: "ip-x", ipSlot: 1 })).rejects.toThrow();
     // 同じ IP・同じ日・同じ枠(別の投票者でも)
-    await expect(
-      db.insert(votes).values({ ...row, voterHash: "v-x", voterSlot: 1 }),
-    ).rejects.toThrow();
+    await expect(db.insert(votes).values({ ...row, voterHash: "v-x", voterSlot: 1 })).rejects.toThrow();
   });
 
   it("空き枠の判定は、すでに使われた枠を飛ばして次の枠を使う", async () => {
-    await db
-      .insert(votes)
-      .values({
-        ...who("v1", "ip-other"),
-        jellyfishId: 1,
-        voterSlot: 1,
-        ipSlot: 1,
-      });
-    expect(
-      await castVote(db, { ...who("v1", "ip-mine"), jellyfishId: 1 }),
-    ).toEqual({ ok: true, remaining: 1 });
-    expect(
-      (await db.select().from(votes)).map((v) => v.voterSlot).sort(),
-    ).toEqual([1, 2]);
+    await db.insert(votes).values({ ...who("v1", "ip-other"), jellyfishId: 1, voterSlot: 1, ipSlot: 1 });
+    expect(await castVote(db, { ...who("v1", "ip-mine"), jellyfishId: 1 })).toEqual({ ok: true, remaining: 1 });
+    expect((await db.select().from(votes)).map((v) => v.voterSlot).sort()).toEqual([1, 2]);
   });
 
   it("枠の競合で1回弾かれても(どの上限にも当たっていなければ)入れ直す", async () => {
     // 競合で INSERT が0行になった状況を、最初の1回だけ空の結果を返して再現する
     const original = db.execute.bind(db);
     let calls = 0;
-    vi.spyOn(db, "execute").mockImplementation(((
-      query: Parameters<typeof original>[0],
-    ) => {
+    vi.spyOn(db, "execute").mockImplementation(((query: Parameters<typeof original>[0]) => {
       calls += 1;
       return calls === 1 ? Promise.resolve({ rows: [] }) : original(query);
     }) as typeof db.execute);
@@ -204,16 +148,11 @@ describe("getActiveElection", () => {
 const post = (body: unknown, headers: Record<string, string> = {}) =>
   new Request("http://localhost/api/vote", {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-forwarded-for": "203.0.113.5, 10.0.0.1",
-      ...headers,
-    },
+    headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.5, 10.0.0.1", ...headers },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
 
-const cookieOf = (res: Response) =>
-  /jf-voter=([0-9a-f-]{36})/.exec(res.headers.get("set-cookie") ?? "")?.[1];
+const cookieOf = (res: Response) => /jf-voter=([0-9a-f-]{36})/.exec(res.headers.get("set-cookie") ?? "")?.[1];
 
 describe("POST /api/vote", () => {
   const deps = () => ({ db, secret: SECRET });
@@ -226,22 +165,15 @@ describe("POST /api/vote", () => {
     expect(id).toBeTruthy();
     expect(first.headers.get("set-cookie")).toMatch(/HttpOnly/);
 
-    const second = await handleVotePost(
-      post({ jellyfishId: 2 }, { cookie: `${VOTER_COOKIE}=${id}` }),
-      deps(),
-    );
+    const second = await handleVotePost(post({ jellyfishId: 2 }, { cookie: `${VOTER_COOKIE}=${id}` }), deps());
     expect(await second.json()).toEqual({ remaining: 1 });
     expect(cookieOf(second)).toBe(id);
   });
 
   it("4票目は 403 で、残り 0", async () => {
     const cookie = `${VOTER_COOKIE}=11111111-1111-1111-1111-111111111111`;
-    for (let i = 0; i < 3; i++)
-      await handleVotePost(post({ jellyfishId: 1 }, { cookie }), deps());
-    const res = await handleVotePost(
-      post({ jellyfishId: 1 }, { cookie }),
-      deps(),
-    );
+    for (let i = 0; i < 3; i++) await handleVotePost(post({ jellyfishId: 1 }, { cookie }), deps());
+    const res = await handleVotePost(post({ jellyfishId: 1 }, { cookie }), deps());
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({ error: "daily_limit", remaining: 0 });
   });
@@ -257,69 +189,34 @@ describe("POST /api/vote", () => {
   });
 
   it("不正な入力を弾く(415 / 400 / 404)", async () => {
-    expect(
-      (
-        await handleVotePost(
-          post({ jellyfishId: 1 }, { "content-type": "text/plain" }),
-          deps(),
-        )
-      ).status,
-    ).toBe(415);
+    expect((await handleVotePost(post({ jellyfishId: 1 }, { "content-type": "text/plain" }), deps())).status).toBe(415);
     // プリフライトなしで送れる偽装の Content-Type も弾く
-    expect(
-      (
-        await handleVotePost(
-          post(
-            { jellyfishId: 1 },
-            { "content-type": "text/plain; application/json" },
-          ),
-          deps(),
-        )
-      ).status,
-    ).toBe(415);
-    for (const bad of [
-      "{",
-      "null",
-      { jellyfishId: "1" },
-      { jellyfishId: 0 },
-      { jellyfishId: 1.5 },
-      {},
-    ]) {
+    const spoofed = post({ jellyfishId: 1 }, { "content-type": "text/plain; application/json" });
+    expect((await handleVotePost(spoofed, deps())).status).toBe(415);
+    for (const bad of ["{", "null", { jellyfishId: "1" }, { jellyfishId: 0 }, { jellyfishId: 1.5 }, { jellyfishId: 2147483648 }, {}]) {
       expect((await handleVotePost(post(bad), deps())).status).toBe(400);
     }
-    expect(
-      (await handleVotePost(post({ jellyfishId: 999 }), deps())).status,
-    ).toBe(404);
+    expect((await handleVotePost(post({ jellyfishId: 999 }), deps())).status).toBe(404);
     expect(await db.$count(votes)).toBe(0);
   });
 
   it("開催中の回がなければ 503", async () => {
     await db.execute(sql`update elections set ends_on = '2000-12-31'`);
-    expect(
-      (await handleVotePost(post({ jellyfishId: 1 }), deps())).status,
-    ).toBe(503);
+    expect((await handleVotePost(post({ jellyfishId: 1 }), deps())).status).toBe(503);
   });
 
   it("形の合わない Cookie は捨てて、新しい ID を発行する", async () => {
-    const res = await handleVotePost(
-      post({ jellyfishId: 1 }, { cookie: `${VOTER_COOKIE}=../../etc` }),
-      deps(),
-    );
+    const res = await handleVotePost(post({ jellyfishId: 1 }, { cookie: `${VOTER_COOKIE}=../../etc` }), deps());
     expect(cookieOf(res)).toBeTruthy();
   });
 });
 
 describe("GET /api/vote", () => {
   it("今日の残り票数を返す", async () => {
-    const posted = await handleVotePost(post({ jellyfishId: 1 }), {
-      db,
-      secret: SECRET,
-    });
+    const posted = await handleVotePost(post({ jellyfishId: 1 }), { db, secret: SECRET });
     const id = cookieOf(posted);
     const res = await handleVoteGet(
-      new Request("http://localhost/api/vote", {
-        headers: { cookie: `${VOTER_COOKIE}=${id}` },
-      }),
+      new Request("http://localhost/api/vote", { headers: { cookie: `${VOTER_COOKIE}=${id}` } }),
       { db, secret: SECRET },
     );
     expect(await res.json()).toEqual({ remaining: 2 });

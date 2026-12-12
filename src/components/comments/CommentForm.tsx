@@ -37,16 +37,18 @@ export function CommentForm({ jellyfishId, jellyfishName }: { jellyfishId: numbe
       setNotice({ kind: "error", text: MESSAGES.empty_body });
       return;
     }
+    const sent = body;
     setPending(true);
     setNotice(null);
     try {
       const res = await fetch("/api/comments", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ jellyfishId, nickname, body }),
+        body: JSON.stringify({ jellyfishId, nickname, body: sent }),
       });
       if (res.status === 201) {
-        setBody("");
+        // 待っているあいだに書き足した本文は消さない(送ったときのままなら空にする)
+        setBody((current) => (current === sent ? "" : current));
         setNotice({ kind: "ok", text: "コメントを書きこみました!" });
         router.refresh();
       } else {

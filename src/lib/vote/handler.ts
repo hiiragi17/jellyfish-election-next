@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getActiveElection, type Db } from "@/lib/db/queries";
 import { jellyfishes } from "@/lib/db/schema";
+import { MAX_SERIAL_ID } from "@/lib/db/ids";
 import { castVote, getRemainingVotes } from "./cast";
 import { identify, isJsonRequest, json, type VisitorDeps } from "./visitor";
 
@@ -26,7 +27,7 @@ export async function handleVotePost(req: Request, deps: Deps): Promise<Response
   const body: unknown = await req.json().catch(() => null);
   const jellyfishId =
     typeof body === "object" && body !== null ? (body as { jellyfishId?: unknown }).jellyfishId : undefined;
-  if (typeof jellyfishId !== "number" || !Number.isSafeInteger(jellyfishId) || jellyfishId <= 0) {
+  if (typeof jellyfishId !== "number" || !Number.isSafeInteger(jellyfishId) || jellyfishId <= 0 || jellyfishId > MAX_SERIAL_ID) {
     return json({ error: "invalid_jellyfish" }, 400);
   }
 

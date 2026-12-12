@@ -72,6 +72,18 @@ describe("CommentForm", () => {
     expect(refreshMock).toHaveBeenCalled();
   });
 
+  it("返事を待つあいだに書き直した本文は、書けても消さない", async () => {
+    let respond: (value: Response) => void = () => {};
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => (respond = resolve)));
+    renderSection({ total: 0, items: [] });
+    fireEvent.change(body(), { target: { value: "すき" } });
+    fireEvent.click(submit());
+    fireEvent.change(body(), { target: { value: "つぎのコメント" } });
+    respond(new Response(JSON.stringify({ id: 1 }), { status: 201, headers: { "content-type": "application/json" } }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("コメントを書きこみました!"));
+    expect(body()).toHaveValue("つぎのコメント");
+  });
+
   it("空のまま送ろうとすると、送らずに知らせる", () => {
     renderSection({ total: 0, items: [] });
     fireEvent.click(submit());
