@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { getActiveElection, type Db } from "@/lib/db/queries";
 import { jellyfishes } from "@/lib/db/schema";
 import { castVote, getRemainingVotes } from "./cast";
-import { identify, json, type VisitorDeps } from "./visitor";
+import { identify, isJsonRequest, json, type VisitorDeps } from "./visitor";
 
 export { VOTER_COOKIE } from "./visitor";
 
@@ -20,7 +20,7 @@ export async function handleVoteGet(req: Request, deps: Deps): Promise<Response>
 /** POST: 1票入れる。本文は `{ "jellyfishId": 数値 }`。 */
 export async function handleVotePost(req: Request, deps: Deps): Promise<Response> {
   // 他サイトのフォームからの送信を防ぐ(JSON はクロスサイトの単純なフォームでは送れない)
-  if (!(req.headers.get("content-type") ?? "").includes("application/json")) {
+  if (!isJsonRequest(req)) {
     return json({ error: "unsupported_media_type" }, 415);
   }
   const body: unknown = await req.json().catch(() => null);

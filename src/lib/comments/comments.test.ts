@@ -31,85 +31,159 @@ beforeEach(async () => {
 });
 
 const by = (voterHash: string, ipHash = "ip1") => ({ voterHash, ipHash });
-const input = (body = "かわいい", jellyfishId = 1, nickname: string | null = null) => ({ jellyfishId, nickname, body });
+const input = (
+  body = "かわいい",
+  jellyfishId = 1,
+  nickname: string | null = null,
+) => ({ jellyfishId, nickname, body });
 
 /** 直近の制限に引っかからないように、書いた日時を過去にずらす */
 async function age(seconds: number) {
-  await db.execute(sql`update comments set created_at = created_at - ${seconds} * interval '1 second'`);
+  await db.execute(
+    sql`update comments set created_at = created_at - ${seconds} * interval '1 second'`,
+  );
 }
 
 describe("parseCommentInput", () => {
   it("前後の空白を落とし、空のニックネームは null にする", () => {
-    expect(parseCommentInput({ jellyfishId: 1, nickname: "  ", body: "  ふわふわ  " })).toEqual({
+    expect(
+      parseCommentInput({
+        jellyfishId: 1,
+        nickname: "  ",
+        body: "  ふわふわ  ",
+      }),
+    ).toEqual({
       ok: true,
       value: { jellyfishId: 1, nickname: null, body: "ふわふわ" },
     });
   });
 
   it("改行は3つ以上を2つにまとめ、制御文字や見えない文字は取り除く。ニックネームは1行にする", () => {
-    const r = parseCommentInput({ jellyfishId: 1, nickname: "クラゲ\n好き", body: "a\r\n\n\n\nb\u0007​c" });
-    expect(r).toEqual({ ok: true, value: { jellyfishId: 1, nickname: "クラゲ 好き", body: "a\n\nbc" } });
+    const r = parseCommentInput({
+      jellyfishId: 1,
+      nickname: "クラゲ\n好き",
+      body: "a\r\n\n\n\nb\u0007​c",
+    });
+    expect(r).toEqual({
+      ok: true,
+      value: { jellyfishId: 1, nickname: "クラゲ 好き", body: "a\n\nbc" },
+    });
   });
 
   it("本文が空・長すぎる、ニックネームが長すぎる、クラゲの id が正の整数でない、は断る", () => {
-    expect(parseCommentInput({ jellyfishId: 1, body: " \n " })).toEqual({ ok: false, error: "empty_body" });
-    expect(parseCommentInput({ jellyfishId: 1, body: "あ".repeat(BODY_MAX + 1) })).toEqual({ ok: false, error: "body_too_long" });
-    expect(parseCommentInput({ jellyfishId: 1, body: "x", nickname: "な".repeat(NICKNAME_MAX + 1) })).toEqual({
+    expect(parseCommentInput({ jellyfishId: 1, body: " \n " })).toEqual({
+      ok: false,
+      error: "empty_body",
+    });
+    expect(
+      parseCommentInput({ jellyfishId: 1, body: "あ".repeat(BODY_MAX + 1) }),
+    ).toEqual({ ok: false, error: "body_too_long" });
+    expect(
+      parseCommentInput({
+        jellyfishId: 1,
+        body: "x",
+        nickname: "な".repeat(NICKNAME_MAX + 1),
+      }),
+    ).toEqual({
       ok: false,
       error: "nickname_too_long",
     });
     for (const jellyfishId of [0, -1, 1.5, "1", null, undefined]) {
-      expect(parseCommentInput({ jellyfishId, body: "x" })).toEqual({ ok: false, error: "invalid_jellyfish" });
+      expect(parseCommentInput({ jellyfishId, body: "x" })).toEqual({
+        ok: false,
+        error: "invalid_jellyfish",
+      });
     }
-    expect(parseCommentInput(null)).toEqual({ ok: false, error: "invalid_jellyfish" });
+    expect(parseCommentInput(null)).toEqual({
+      ok: false,
+      error: "invalid_jellyfish",
+    });
   });
 
   it("文字数は、絵文字を1文字として数える", () => {
-    expect(parseCommentInput({ jellyfishId: 1, body: "🪼".repeat(BODY_MAX) }).ok).toBe(true);
+    expect(
+      parseCommentInput({ jellyfishId: 1, body: "🪼".repeat(BODY_MAX) }).ok,
+    ).toBe(true);
   });
 
   it("URL らしいものは、本文でもニックネームでも断る", () => {
-    for (const body of ["見て https://example.com", "www.example.com", "example.jp まで"]) {
-      expect(parseCommentInput({ jellyfishId: 1, body })).toEqual({ ok: false, error: "has_link" });
+    for (const body of [
+      "見て https://example.com",
+      "www.example.com",
+      "example.jp まで",
+    ]) {
+      expect(parseCommentInput({ jellyfishId: 1, body })).toEqual({
+        ok: false,
+        error: "has_link",
+      });
     }
-    expect(parseCommentInput({ jellyfishId: 1, body: "x", nickname: "shop.com" })).toEqual({ ok: false, error: "has_link" });
+    expect(
+      parseCommentInput({ jellyfishId: 1, body: "x", nickname: "shop.com" }),
+    ).toEqual({ ok: false, error: "has_link" });
     // 句点や小数は URL 扱いしない
-    expect(parseCommentInput({ jellyfishId: 1, body: "傘は2.5cm。かわいい。" }).ok).toBe(true);
+    expect(
+      parseCommentInput({ jellyfishId: 1, body: "傘は2.5cm。かわいい。" }).ok,
+    ).toBe(true);
   });
 });
 
 describe("postComment", () => {
   it("保存でき、同じ人は30秒あけないと書けない(別の人は書ける)", async () => {
-    expect(await postComment(db, { ...input(), ...by("v1") })).toMatchObject({ ok: true });
-    expect(await postComment(db, { ...input(), ...by("v1") })).toEqual({ ok: false, reason: "too_fast" });
-    expect(await postComment(db, { ...input(), ...by("v2") })).toMatchObject({ ok: true });
+    expect(await postComment(db, { ...input(), ...by("v1") })).toMatchObject({
+      ok: true,
+    });
+    expect(await postComment(db, { ...input(), ...by("v1") })).toEqual({
+      ok: false,
+      reason: "too_fast",
+    });
+    expect(await postComment(db, { ...input(), ...by("v2") })).toMatchObject({
+      ok: true,
+    });
     await age(31);
-    expect(await postComment(db, { ...input(), ...by("v1") })).toMatchObject({ ok: true });
+    expect(await postComment(db, { ...input(), ...by("v1") })).toMatchObject({
+      ok: true,
+    });
   });
 
   it("同じ人は1日に決まった件数まで", async () => {
     for (let i = 0; i < VOTER_DAILY_CAP; i++) {
-      expect((await postComment(db, { ...input(), ...by("v1", `ip${i}`) })).ok).toBe(true);
+      expect(
+        (await postComment(db, { ...input(), ...by("v1", `ip${i}`) })).ok,
+      ).toBe(true);
       await age(31);
     }
-    expect(await postComment(db, { ...input(), ...by("v1", "ip-new") })).toEqual({ ok: false, reason: "daily_limit" });
+    expect(
+      await postComment(db, { ...input(), ...by("v1", "ip-new") }),
+    ).toEqual({ ok: false, reason: "daily_limit" });
     await age(24 * 60 * 60);
-    expect((await postComment(db, { ...input(), ...by("v1", "ip-new") })).ok).toBe(true);
+    expect(
+      (await postComment(db, { ...input(), ...by("v1", "ip-new") })).ok,
+    ).toBe(true);
   });
 
   it("同じ IP からは1時間に決まった件数まで(Cookie を変えても止まる)", async () => {
     for (let i = 0; i < IP_HOURLY_CAP; i++) {
-      expect((await postComment(db, { ...input(), ...by(`v${i}`) })).ok).toBe(true);
+      expect((await postComment(db, { ...input(), ...by(`v${i}`) })).ok).toBe(
+        true,
+      );
     }
-    expect(await postComment(db, { ...input(), ...by("v-new") })).toEqual({ ok: false, reason: "ip_limit" });
-    expect((await postComment(db, { ...input(), ...by("v-new", "ip2") })).ok).toBe(true);
+    expect(await postComment(db, { ...input(), ...by("v-new") })).toEqual({
+      ok: false,
+      reason: "ip_limit",
+    });
+    expect(
+      (await postComment(db, { ...input(), ...by("v-new", "ip2") })).ok,
+    ).toBe(true);
   });
 });
 
 describe("listComments / listCommentsForAdmin / deleteComment", () => {
   it("クラゲごとに新しい順で返し、件数は上限で切っても全体を数える。ハッシュは返さない", async () => {
     for (const [i, body] of ["1つめ", "2つめ", "3つめ"].entries()) {
-      await postComment(db, { ...input(body, 1, i === 0 ? "ぽよ" : null), ...by(`v${i}`) });
+      await postComment(db, {
+        ...input(body, 1, i === 0 ? "ぽよ" : null),
+        ...by(`v${i}`),
+      });
       await age(60);
     }
     await postComment(db, { ...input("Bへ", 2), ...by("v9") });
@@ -117,7 +191,12 @@ describe("listComments / listCommentsForAdmin / deleteComment", () => {
     const { items, total } = await listComments(db, 1, 2);
     expect(total).toBe(3);
     expect(items.map((c) => c.body)).toEqual(["3つめ", "2つめ"]);
-    expect(Object.keys(items[0]).sort()).toEqual(["body", "createdAt", "id", "nickname"]);
+    expect(Object.keys(items[0]).sort()).toEqual([
+      "body",
+      "createdAt",
+      "id",
+      "nickname",
+    ]);
 
     const admin = await listCommentsForAdmin(db);
     expect(admin.map((c) => [c.jellyfishName, c.body])).toEqual([
@@ -146,13 +225,23 @@ describe("handleCommentPost", () => {
   const post = (body: unknown, headers: Record<string, string> = {}) =>
     new Request("http://localhost/api/comments", {
       method: "POST",
-      headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.5", ...headers },
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": "203.0.113.5",
+        ...headers,
+      },
       body: JSON.stringify(body),
     });
 
   it("書けたら 201 と Cookie。保存するのはハッシュで、生の ID・IP は持たない", async () => {
     const id = "11111111-1111-1111-1111-111111111111";
-    const res = await handleCommentPost(post({ jellyfishId: 1, body: "すき" }, { cookie: `${VOTER_COOKIE}=${id}` }), deps());
+    const res = await handleCommentPost(
+      post(
+        { jellyfishId: 1, body: "すき" },
+        { cookie: `${VOTER_COOKIE}=${id}` },
+      ),
+      deps(),
+    );
     expect(res.status).toBe(201);
     expect(res.headers.get("set-cookie")).toContain(`${VOTER_COOKIE}=${id}`);
     const [row] = await db.select().from(comments);
@@ -172,7 +261,26 @@ describe("handleCommentPost", () => {
       body: "jellyfishId=1&body=x",
     });
     expect((await handleCommentPost(form, deps())).status).toBe(415);
-    const bad = await handleCommentPost(post({ jellyfishId: 1, body: "" }), deps());
+    // プリフライトなしで送れる偽装の Content-Type も弾く(他サイトから投稿させない)
+    const spoofed = new Request("http://localhost/api/comments", {
+      method: "POST",
+      headers: { "content-type": "text/plain; application/json" },
+      body: JSON.stringify({ jellyfishId: 1, body: "こんにちは" }),
+    });
+    expect((await handleCommentPost(spoofed, deps())).status).toBe(415);
+    // パラメータ付き・大文字でも本物の JSON は 415 にならない(本文が空なので 400 で止まり、保存はされない)
+    const withCharset = await handleCommentPost(
+      post(
+        { jellyfishId: 1, body: "" },
+        { "content-type": "Application/JSON; charset=utf-8" },
+      ),
+      deps(),
+    );
+    expect(withCharset.status).toBe(400);
+    const bad = await handleCommentPost(
+      post({ jellyfishId: 1, body: "" }),
+      deps(),
+    );
     expect(bad.status).toBe(400);
     expect(await bad.json()).toEqual({ error: "empty_body" });
     const broken = new Request("http://localhost/api/comments", {
@@ -181,14 +289,27 @@ describe("handleCommentPost", () => {
       body: "{",
     });
     expect((await handleCommentPost(broken, deps())).status).toBe(400);
-    expect((await handleCommentPost(post({ jellyfishId: 99, body: "x" }), deps())).status).toBe(404);
+    expect(
+      (await handleCommentPost(post({ jellyfishId: 99, body: "x" }), deps()))
+        .status,
+    ).toBe(404);
     expect(await db.$count(comments)).toBe(0);
   });
 
   it("連投は 429 と理由を返す", async () => {
     const cookie = `${VOTER_COOKIE}=11111111-1111-1111-1111-111111111111`;
-    expect((await handleCommentPost(post({ jellyfishId: 1, body: "1" }, { cookie }), deps())).status).toBe(201);
-    const res = await handleCommentPost(post({ jellyfishId: 1, body: "2" }, { cookie }), deps());
+    expect(
+      (
+        await handleCommentPost(
+          post({ jellyfishId: 1, body: "1" }, { cookie }),
+          deps(),
+        )
+      ).status,
+    ).toBe(201);
+    const res = await handleCommentPost(
+      post({ jellyfishId: 1, body: "2" }, { cookie }),
+      deps(),
+    );
     expect(res.status).toBe(429);
     expect(await res.json()).toEqual({ error: "too_fast" });
   });
@@ -196,6 +317,8 @@ describe("handleCommentPost", () => {
 
 describe("formatCommentDate", () => {
   it("日本時間で年月日と時刻を出す", () => {
-    expect(formatCommentDate(new Date("2026-12-11T15:05:00Z"))).toBe("2026/12/12 00:05");
+    expect(formatCommentDate(new Date("2026-12-11T15:05:00Z"))).toBe(
+      "2026/12/12 00:05",
+    );
   });
 });

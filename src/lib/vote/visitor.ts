@@ -9,9 +9,25 @@ export type VisitorDeps = { secret: string; secureCookie?: boolean };
 
 /** JSON の応答。`Set-Cookie` を付けたいときは `extraHeaders` に渡す。キャッシュはさせない。 */
 export function json(body: unknown, status: number, extraHeaders?: string[]) {
-  const headers = new Headers({ "content-type": "application/json", "cache-control": "no-store" });
+  const headers = new Headers({
+    "content-type": "application/json",
+    "cache-control": "no-store",
+  });
   for (const h of extraHeaders ?? []) headers.append("set-cookie", h);
   return new Response(JSON.stringify(body), { status, headers });
+}
+
+/**
+ * 本文が JSON として送られたか。パラメータ(`; charset=utf-8`)を除いた MIME タイプが
+ * `application/json` と一致するときだけ通す。`text/plain; application/json` のような、
+ * ブラウザがプリフライトなしで送れる偽装は弾く(他サイトから閲覧者の回線で投稿させないため)。
+ */
+export function isJsonRequest(req: Request): boolean {
+  const mime = (req.headers.get("content-type") ?? "")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
+  return mime === "application/json";
 }
 
 function readCookie(req: Request, name: string): string | null {
@@ -32,9 +48,11 @@ function clientIp(req: Request): string {
 /** Cookie の ID(なければ新しく作る)と IP を、ハッシュにして返す。 */
 export function identify(req: Request, { secret, secureCookie }: VisitorDeps) {
   const existing = readCookie(req, VOTER_COOKIE);
-  const id = existing && /^[0-9a-f-]{36}$/.test(existing) ? existing : randomUUID();
+  const id =
+    existing && /^[0-9a-f-]{36}$/.test(existing) ? existing : randomUUID();
   const cookie =
-    `${VOTER_COOKIE}=${id}; Path=/; Max-Age=${ONE_YEAR}; HttpOnly; SameSite=Lax` + (secureCookie ? "; Secure" : "");
+    `${VOTER_COOKIE}=${id}; Path=/; Max-Age=${ONE_YEAR}; HttpOnly; SameSite=Lax` +
+    (secureCookie ? "; Secure" : "");
   return {
     voterHash: hashValue(secret, "voter", id),
     ipHash: hashValue(secret, "ip", clientIp(req)),
