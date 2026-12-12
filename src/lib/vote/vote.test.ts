@@ -190,7 +190,10 @@ describe("POST /api/vote", () => {
 
   it("不正な入力を弾く(415 / 400 / 404)", async () => {
     expect((await handleVotePost(post({ jellyfishId: 1 }, { "content-type": "text/plain" }), deps())).status).toBe(415);
-    for (const bad of ["{", "null", { jellyfishId: "1" }, { jellyfishId: 0 }, { jellyfishId: 1.5 }, {}]) {
+    // プリフライトなしで送れる偽装の Content-Type も弾く
+    const spoofed = post({ jellyfishId: 1 }, { "content-type": "text/plain; application/json" });
+    expect((await handleVotePost(spoofed, deps())).status).toBe(415);
+    for (const bad of ["{", "null", { jellyfishId: "1" }, { jellyfishId: 0 }, { jellyfishId: 1.5 }, { jellyfishId: 2147483648 }, {}]) {
       expect((await handleVotePost(post(bad), deps())).status).toBe(400);
     }
     expect((await handleVotePost(post({ jellyfishId: 999 }), deps())).status).toBe(404);

@@ -19,6 +19,7 @@ import {
   updateJellyfish,
 } from "@/lib/admin/queries";
 import { checkPassword } from "@/lib/admin/session";
+import { deleteComment } from "@/lib/comments/comments";
 import { getDb } from "@/lib/db";
 
 /**
@@ -81,6 +82,13 @@ export async function removeJellyfish(id: number): Promise<void> {
   await ensureAdmin();
   await deleteJellyfish(getDb(), id);
   redirect("/admin?done=deleted");
+}
+
+/** コメントを1件消す(#11)。もう消えていても、一覧へ戻すだけ。 */
+export async function removeComment(id: number): Promise<void> {
+  await ensureAdmin();
+  await deleteComment(getDb(), id);
+  redirect("/admin/comments?done=deleted");
 }
 
 export async function saveElection(

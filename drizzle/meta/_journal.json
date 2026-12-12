@@ -22,6 +22,13 @@
       "when": 1796609487939,
       "tag": "0002_minor_iron_monger",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797062090937,
+      "tag": "0003_bright_kang",
+      "breakpoints": true
     }
   ]
 }

@@ -100,9 +100,53 @@ export const votes = pgTable(
   ],
 );
 
+/**
+ * コメント(#11)。クラゲの詳細ページに出す。ログインはなく、ニックネームは任意(空なら null)。
+ * 投票と同じく、投稿者 Cookie と IP はハッシュにして持つ(連投の制限に使う。生では保存しない)。
+ * クラゲを消すとコメントも消える。不適切なものは管理画面から消す。
+ */
+export const comments = pgTable(
+  "comments",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    jellyfishId: integer("jellyfish_id")
+      .notNull()
+      .references(() => jellyfishes.id, { onDelete: "cascade" }),
+    nickname: text("nickname"),
+    body: text("body").notNull(),
+    voterHash: text("voter_hash").notNull(),
+    ipHash: text("ip_hash").notNull(),
+    /** 投稿者がその日(JST)に使った枠の番号(1〜1日の上限)。同じ枠は二度使えないので、同時に届いても上限を超えない */
+    voterSlot: smallint("voter_slot").notNull(),
+    /** 同じ IP のその1時間(毎時0分区切り)の枠の番号(1〜上限)。仕組みは voterSlot と同じ */
+    ipSlot: smallint("ip_slot").notNull(),
+    /** 書いた日(JST)。1日の上限の区切り */
+    postedOn: date("posted_on", { mode: "string" })
+      .notNull()
+      .default(sql`(now() AT TIME ZONE 'Asia/Tokyo')::date`),
+    /** 書いた時刻を毎時0分に切り捨てたもの。IP の1時間の上限の区切り */
+    postedHour: timestamp("posted_hour", { withTimezone: true })
+      .notNull()
+      .default(sql`date_trunc('hour', now())`),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    // クラゲごとの新しい順の一覧
+    index("comments_jellyfish_time_idx").on(t.jellyfishId, t.createdAt),
+    // 1人1日・1つの IP の1時間の件数の上限を、データベース自身が守る(投票の枠と同じ仕組み)
+    uniqueIndex("comments_voter_slot_uq").on(t.voterHash, t.postedOn, t.voterSlot),
+    uniqueIndex("comments_ip_slot_uq").on(t.ipHash, t.postedHour, t.ipSlot),
+    // 「この人が直近30秒に書いたか」の判定(連投の制限)
+    index("comments_voter_time_idx").on(t.voterHash, t.createdAt),
+    // 管理画面の新しい順の一覧
+    index("comments_time_idx").on(t.createdAt),
+  ],
+);
+
 export type Jellyfish = typeof jellyfishes.$inferSelect;
 export type NewJellyfish = typeof jellyfishes.$inferInsert;
 export type Election = typeof elections.$inferSelect;
 export type NewElection = typeof elections.$inferInsert;
 export type Vote = typeof votes.$inferSelect;
 export type NewVote = typeof votes.$inferInsert;
+export type Comment = typeof comments.$inferSelect;
