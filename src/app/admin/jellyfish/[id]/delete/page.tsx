@@ -24,7 +24,7 @@ export default async function DeleteJellyfishPage({ params }: Props) {
     <main className="vote-page admin-page">
       <AdminHeader title={`${j.name}を削除`} current="jellyfish" />
       <div className="admin-form card">
-        <p>「{j.name}」を削除します。元には戻せません。</p>
+        <p>「{j.name}」を削除します。このクラゲへのコメントもいっしょに消えます。元には戻せません。</p>
         {voteCount > 0 ? (
           <p className="admin-alert">
             このクラゲには {voteCount.toLocaleString("ja-JP")} 票が入っています。削除すると、これまでの回の票もすべて消え、過去の結果も変わります。

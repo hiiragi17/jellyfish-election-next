@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { logout } from "@/lib/actions/admin";
 
-/** 管理画面の見出しとメニュー(クラゲ・回・ログアウト)。 */
-export function AdminHeader({ title, current }: { title: string; current: "jellyfish" | "elections" }) {
+/** 管理画面の見出しとメニュー(クラゲ・回・コメント・ログアウト)。 */
+export function AdminHeader({ title, current }: { title: string; current: "jellyfish" | "elections" | "comments" }) {
   return (
     <header className="admin-header">
       <p className="admin-kicker">管理画面</p>
@@ -13,6 +13,9 @@ export function AdminHeader({ title, current }: { title: string; current: "jelly
         </Link>
         <Link href="/admin/elections" aria-current={current === "elections" ? "page" : undefined} className="admin-menu-link">
           回(期間)
+        </Link>
+        <Link href="/admin/comments" aria-current={current === "comments" ? "page" : undefined} className="admin-menu-link">
+          コメント
         </Link>
         <form action={logout} className="admin-logout">
           <button type="submit" className="admin-menu-link">

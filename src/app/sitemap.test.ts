@@ -22,7 +22,7 @@ describe("サイトマップ", () => {
       { slug: "r3", title: "第3回", startsOn: "2999-01-01", endsOn: "2999-02-01" },
     ]);
     const urls = (await buildSitemap(() => db, B)).map((e) => e.url);
-    expect(urls).toEqual([B, `${B}/vote`, `${B}/ranking`, `${B}/jellyfish`, `${B}/references`, `${B}/terms`, `${B}/privacy`, `${B}/vote/mizu`, `${B}/vote/tako`, `${B}/ranking/r1`]);
+    expect(urls).toEqual([B, `${B}/vote`, `${B}/ranking`, `${B}/jellyfish`, `${B}/references`, `${B}/credits`, `${B}/terms`, `${B}/privacy`, `${B}/vote/mizu`, `${B}/vote/tako`, `${B}/ranking/r1`]);
   });
 
   it("DB に繋がらなければ、固定のページだけ", async () => {
@@ -32,7 +32,7 @@ describe("サイトマップ", () => {
         throw new Error("x");
       }, B)
     ).map((e) => e.url);
-    expect(urls).toEqual([B, `${B}/vote`, `${B}/ranking`, `${B}/jellyfish`, `${B}/references`, `${B}/terms`, `${B}/privacy`]);
+    expect(urls).toEqual([B, `${B}/vote`, `${B}/ranking`, `${B}/jellyfish`, `${B}/references`, `${B}/credits`, `${B}/terms`, `${B}/privacy`]);
   });
 
   it("robots は API を外し、サイトマップの場所を示す", () => {

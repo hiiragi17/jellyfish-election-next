@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IP_HOURLY_CAP, VOTER_DAILY_CAP, VOTER_INTERVAL_SEC } from "@/lib/comments/limits";
 import { IP_BURST_CAP, IP_DAILY_CAP } from "@/lib/vote/cast";
 import { VOTER_COOKIE } from "@/lib/vote/handler";
 import { THEME_STORAGE_KEY } from "@/lib/theme/resolve";
 
 export const metadata: Metadata = {
   title: "プライバシーポリシー",
-  description: "クラゲ総選挙が投票のときに扱う情報(Cookie・IP アドレスのハッシュ)の説明です。",
+  description: "クラゲ総選挙が投票やコメントのときに扱う情報(Cookie・IP アドレスのハッシュ・コメント)の説明です。",
 };
 
 const CREDITS_URL = "https://github.com/hiiragi17/jellyfish-election-next/blob/main/docs/credits.md";
@@ -20,14 +21,14 @@ export default function PrivacyPage() {
         ポリシー
       </h1>
       <p className="vote-lead">
-        クラゲ総選挙は、名前やメールアドレスを集めません。投票の重複を防ぐために、次の情報だけを扱います。
+        クラゲ総選挙は、名前やメールアドレスを集めません。投票の重複やコメントの連投を防ぐために、次の情報だけを扱います。
       </p>
 
       <section className="legal-section">
         <h2>Cookie</h2>
         <p>
           投票の受付中に投票ページ(一覧・各クラゲのページ)を開くと、ランダムな ID を入れた Cookie(<code>{VOTER_COOKIE}</code>)を保存します。
-          1日の票数を数えるためのもので、有効期限は1年です。広告やアクセス解析の Cookie は使っていません。
+          1日の票数や、コメントの連投を数えるためのもので、有効期限は1年です。広告やアクセス解析の Cookie は使っていません。
         </p>
       </section>
 
@@ -36,7 +37,23 @@ export default function PrivacyPage() {
         <p>
           同じ回線からの大量の投票を止めるために、投票のときの IP アドレスを使います(1分に{IP_BURST_CAP}票、1日に
           {IP_DAILY_CAP}票まで)。学校などで1つの回線を大勢で使う場合を考えて、上限は1人分より多くしています。
+          コメントも同じように、1つの回線から1時間に{IP_HOURLY_CAP}件までにしています。
         </p>
+      </section>
+
+      <section className="legal-section">
+        <h2>コメント</h2>
+        <ul>
+          <li>
+            コメントを書くと、ニックネーム(書いた場合)・本文・書いた日時・どのクラゲへのコメントかを保存し、クラゲのページで誰でも見られるようにします。
+            名前や連絡先など、個人が分かることは書かないでください。
+          </li>
+          <li>
+            連投を防ぐために、Cookie の ID と IP アドレスのハッシュもいっしょに保存します(同じ人は{VOTER_INTERVAL_SEC}秒に1件・1日に
+            {VOTER_DAILY_CAP}件まで)。ハッシュは公開しません。
+          </li>
+          <li>不適切なコメントは、運営者が予告なく消すことがあります。</li>
+        </ul>
       </section>
 
       <section className="legal-section">
@@ -46,7 +63,7 @@ export default function PrivacyPage() {
             Cookie の ID も IP アドレスも、そのままでは保存しません。秘密の鍵を使ったハッシュ(元に戻せない文字列)に変えてから保存します。
           </li>
           <li>
-            保存するのは、そのハッシュと、どのクラゲに投票したか、投票した日時だけです。日時は、1日の票数と、1分あたりの連投の上限を数えるのに使います。
+            投票で保存するのは、そのハッシュと、どのクラゲに投票したか、投票した日時だけです。日時は、1日の票数と、1分あたりの連投の上限を数えるのに使います。
           </li>
           <li>投票の記録は、過去の回の結果を残すために、サイトを続けているあいだ保存します。</li>
           <li>法律で求められた場合をのぞき、第三者には渡しません。</li>
@@ -92,7 +109,7 @@ export default function PrivacyPage() {
         <p>扱う情報が変わったときは、このページを書き直して知らせます。</p>
       </section>
 
-      <p className="legal-date">2026年12月8日 制定</p>
+      <p className="legal-date">2026年12月8日 制定 / 2026年12月12日 改定(コメントについて追加)</p>
     </main>
   );
 }
