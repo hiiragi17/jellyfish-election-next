@@ -40,7 +40,9 @@ export function parseCommentInput(input: unknown): ParseResult {
   return { ok: true, value: { jellyfishId, nickname: nickname || null, body } };
 }
 
-export type PostResult = { ok: true; id: number } | { ok: false; reason: "too_fast" | "daily_limit" | "ip_limit" };
+export type PostResult =
+  | { ok: true; id: number }
+  | { ok: false; reason: "too_fast" | "daily_limit" | "ip_limit" | "blocked" };
 
 const today = sql`(now() AT TIME ZONE 'Asia/Tokyo')::date`;
 const thisHour = sql`date_trunc('hour', now())`;
@@ -74,6 +76,8 @@ export async function postComment(
 ): Promise<PostResult> {
   const { jellyfishId, nickname, body, voterHash, ipHash } = input;
   const recent = sql`select 1 from comments where voter_hash = ${voterHash} and created_at > now() - ${VOTER_INTERVAL_SEC} * interval '1 second'`;
+  // 荒らし対策(#80)。入口(handleCommentPost)でも確かめるが、その後に管理者がブロックしても入らないよう、保存の条件にも入れる
+  const blocked = sql`select 1 from comment_blocks where (kind = 'voter' and hash = ${voterHash}) or (kind = 'ip' and hash = ${ipHash})`;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const inserted = await db.execute(sql`
       insert into comments (jellyfish_id, nickname, body, voter_hash, ip_hash, voter_slot, ip_slot, posted_on, posted_hour)
@@ -88,13 +92,22 @@ export async function postComment(
       where slots.voter_slot is not null
         and slots.ip_slot is not null
         and not exists (${recent})
+        and not exists (${blocked})
       on conflict do nothing
       returning id
     `);
     const [row] = rowsOf<{ id: number | string }>(inserted);
-    if (row) return { ok: true, id: Number(row.id) };
+    if (row) {
+      // INSERT の途中でブロックと一括削除が済んでいた場合、この行は消されずに残る。保存のあとにもう一度確かめて取り消す
+      if ((await countOne(db, sql`select count(*)::int as n from (${blocked}) b`)) > 0) {
+        await db.execute(sql`delete from comments where id = ${row.id}`);
+        return { ok: false, reason: "blocked" };
+      }
+      return { ok: true, id: Number(row.id) };
+    }
 
     // 入らなかった理由を、優先度の高い順に調べる
+    if ((await countOne(db, sql`select count(*)::int as n from (${blocked}) b`)) > 0) return { ok: false, reason: "blocked" };
     if ((await countOne(db, sql`select count(*)::int as n from (${recent}) r`)) > 0) return { ok: false, reason: "too_fast" };
     const daily = await countOne(
       db,

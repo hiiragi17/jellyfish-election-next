@@ -73,3 +73,15 @@ export async function deleteCommentsFor(slug: string): Promise<void> {
     await client.end();
   }
 }
+
+/** 荒らし対策(#80)の NG ワードとブロックを空にする(ほかのテストのコメントが断られないように)。 */
+export async function clearModeration(): Promise<void> {
+  const client = new Client({ connectionString: E2E_DATABASE_URL });
+  await client.connect();
+  try {
+    await client.query("delete from ng_words");
+    await client.query("delete from comment_blocks");
+  } finally {
+    await client.end();
+  }
+}

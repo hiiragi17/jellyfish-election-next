@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { THEMES, expectAxeClean, expectNoOverflow, openWithTheme } from "./a11y-helpers";
 import { JELLYFISHES } from "../src/lib/db/seed/jellyfishes";
-import { deleteCommentsFor } from "./db";
+import { clearModeration, deleteCommentsFor } from "./db";
 import { E2E_ADMIN_PASSWORD } from "./env";
 
 /**
@@ -17,7 +17,10 @@ test.beforeEach(async ({ context }) => {
   ipSeq += 1;
   await context.setExtraHTTPHeaders({ "x-forwarded-for": `198.51.100.${ipSeq}` });
 });
-test.afterEach(() => deleteCommentsFor(target.slug));
+test.afterEach(async () => {
+  await deleteCommentsFor(target.slug);
+  await clearModeration();
+});
 
 const bodyBox = (page: Page) => page.getByRole("textbox", { name: `${target.name}へのコメント` });
 
@@ -61,6 +64,62 @@ test("詳細ページでコメントを書くと一覧に出て、続けて書�
 
   await page.goto(`/vote/${target.slug}`);
   await expect(page.getByText(/まだコメントはありません/)).toBeVisible();
+});
+
+async function signIn(page: Page) {
+  await page.goto("/admin/login");
+  await page.getByLabel("パスワード").fill(E2E_ADMIN_PASSWORD);
+  await page.getByRole("button", { name: "ログイン" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+}
+
+test("管理画面で NG ワードを足すと、その言葉を含むコメントは断られる(#80)", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("link", { name: "荒らし対策" }).click();
+  await page.getByRole("textbox", { name: /追加する言葉/ }).fill("トゲトゲ");
+  await page.getByRole("button", { name: "追加する" }).click();
+  await expect(page).toHaveURL(/\/admin\/moderation\?done=created$/);
+  await expect(page.getByRole("list", { name: "登録している NG ワード" })).toContainText("トゲトゲ");
+
+  await page.goto(`/vote/${target.slug}`);
+  await writeComment(page, "とげ とげ してる");
+  await expect(page.locator(".comment-form").getByRole("status")).toHaveText("使えない言葉が含まれているため、書きこめません。");
+  await expect(page.locator(".comment-item")).toHaveCount(0);
+});
+
+test("管理画面で書いた人をブロックすると、コメントが消えて書けなくなり、解除すると書ける(#80)", async ({ page }) => {
+  await page.goto(`/vote/${target.slug}`);
+  await writeComment(page, "荒らしのコメント", "E2Eの荒らし");
+  await expect(page.locator(".comment-item")).toHaveCount(1);
+
+  await signIn(page);
+  await page.goto("/admin/comments");
+  const row = page.locator(".admin-table tbody tr").filter({ hasText: "E2Eの荒らし" });
+  await row.getByText(/^ブロック/).click();
+  await row.getByRole("button", { name: "この人(Cookie)をブロック" }).click();
+  await expect(page).toHaveURL(/\/admin\/comments\?done=blocked$/);
+  await expect(page.getByRole("status")).toHaveText("ブロックし、その人(回線)のコメントを削除しました。");
+  await expect(page.locator(".admin-table tbody tr").filter({ hasText: "E2Eの荒らし" })).toHaveCount(0);
+
+  await page.goto(`/vote/${target.slug}`);
+  await expect(page.getByText(/まだコメントはありません/)).toBeVisible();
+  await writeComment(page, "もう一度");
+  await expect(page.locator(".comment-form").getByRole("status")).toHaveText("このコメント欄には書きこめません。");
+
+  await page.goto("/admin/moderation");
+  const block = page.locator(".admin-table tbody tr").filter({ hasText: "荒らしのコメント" });
+  await expect(block).toContainText("人(Cookie)");
+  await block.getByRole("button", { name: /解除/ }).click();
+  await expect(page).toHaveURL(/\/admin\/moderation\?done=unblocked$/);
+
+  await page.goto(`/vote/${target.slug}`);
+  await writeComment(page, "反省しました", "E2Eの元荒らし");
+  await expect(page.locator(".comment-form").getByRole("status")).toHaveText("コメントを書きこみました!");
+
+  // 後片付けは管理画面から(DB を直接消すと、詳細ページのキャッシュに残って次のテストに響く)
+  await page.goto("/admin/comments");
+  await page.locator(".admin-table tbody tr").filter({ hasText: "E2Eの元荒らし" }).getByRole("button", { name: /削除/ }).click();
+  await expect(page).toHaveURL(/\/admin\/comments\?done=deleted$/);
 });
 
 test("URL を書くと断られる", async ({ page }) => {

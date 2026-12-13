@@ -1449,6 +1449,7 @@ body {
 }
 .admin-ops {
   display: flex;
+  align-items: flex-start;
   gap: 8px;
 }
 .admin-op {
@@ -1476,6 +1477,50 @@ button.admin-op {
   font-weight: 400;
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+.admin-section + .admin-section {
+  margin-top: 40px;
+}
+.admin-section-title {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
+.admin-section > .admin-hint {
+  margin: 0 0 16px;
+}
+.admin-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+.admin-block > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.admin-block > summary::-webkit-details-marker {
+  display: none;
+}
+.admin-block-menu {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  min-width: 14em;
+}
+.admin-block-menu .admin-hint {
+  margin: 0;
 }
 .admin-form {
   display: grid;

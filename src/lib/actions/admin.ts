@@ -22,6 +22,14 @@ import { checkPassword } from "@/lib/admin/session";
 import { expireTags } from "@/lib/cache/invalidate";
 import { CACHE_TAGS } from "@/lib/cache/tags";
 import { deleteComment } from "@/lib/comments/comments";
+import {
+  addNgWord as insertNgWord,
+  blockCommentAuthor,
+  parseNgWord,
+  removeNgWord as deleteNgWord,
+  unblock as deleteBlock,
+  type BlockKind,
+} from "@/lib/comments/moderation";
 import { getDb } from "@/lib/db";
 
 /**
@@ -95,6 +103,46 @@ export async function removeComment(id: number): Promise<void> {
   await deleteComment(getDb(), id);
   expireTags([CACHE_TAGS.comments]);
   redirect("/admin/comments?done=deleted");
+}
+
+/** コメントを書いた人(Cookie)か回線(IP)をブロックし、その人(回線)のコメントをまとめて消す(#80) */
+export async function blockAuthor(commentId: number, kind: BlockKind): Promise<void> {
+  await ensureAdmin();
+  const result = await blockCommentAuthor(getDb(), commentId, kind);
+  // 別の画面で先に消されていると、だれをブロックするか分からない
+  if (!result) redirect("/admin/comments?done=missing");
+  expireTags([CACHE_TAGS.comments]);
+  redirect("/admin/comments?done=blocked");
+}
+
+export type NgWordState = { error?: string; value?: string };
+
+export async function addNgWord(_prev: NgWordState, formData: FormData): Promise<NgWordState> {
+  await ensureAdmin();
+  const raw = formData.get("word");
+  const parsed = parseNgWord(raw);
+  if (!parsed.ok) return { error: parsed.error, value: typeof raw === "string" ? raw : "" };
+  try {
+    if (!(await insertNgWord(getDb(), parsed.word, parsed.normalized))) {
+      return { error: "同じ言葉がすでに登録されています", value: parsed.word };
+    }
+  } catch (error) {
+    console.error("NG ワードを保存できませんでした", error);
+    return { error: SAVE_FAILED, value: parsed.word };
+  }
+  redirect("/admin/moderation?done=created");
+}
+
+export async function removeNgWord(id: number): Promise<void> {
+  await ensureAdmin();
+  await deleteNgWord(getDb(), id);
+  redirect("/admin/moderation?done=deleted");
+}
+
+export async function unblock(id: number): Promise<void> {
+  await ensureAdmin();
+  await deleteBlock(getDb(), id);
+  redirect("/admin/moderation?done=unblocked");
 }
 
 export async function saveElection(

@@ -15,6 +15,9 @@ export const VOTER_DAILY_CAP = 10;
 /** 同じ IP から1時間(毎時0分区切り)に書ける件数(学校など、1つの回線を大勢で使う場合を考えてゆるめ) */
 export const IP_HOURLY_CAP = 20;
 
+/** NG ワード(#80)1つの最大の長さ(文字数) */
+export const NG_WORD_MAX = 30;
+
 /** 文字数(コードポイント単位。絵文字などのサロゲートペアを2文字に数えない) */
 export function charCount(s: string): number {
   return Array.from(s).length;
