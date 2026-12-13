@@ -24,7 +24,7 @@
 | 管理画面の認証 | 環境変数のパスワード + 署名付き Cookie。サインアップは作らない。`/admin/*` は `src/proxy.ts`(Next.js 16 で middleware から改名)で認証ガードし、各ページと Server Actions でも確かめる。公開 UI にログインへのリンクは出さない。詳細は `docs/admin.md` |
 | テスト | Vitest(ロジック) + Playwright(E2E スモーク: トップ表示・投票) |
 | Lint | ESLint 9(flat config)+ `tsc --noEmit` |
-| パッケージ管理 | **pnpm**(`packageManager` で版固定、`pnpm-lock.yaml` をコミット)。Node 24 |
+| パッケージ管理 | **pnpm**(`packageManager` で版固定、`pnpm-lock.yaml` をコミット)。Node 26 |
 | ホスティング | Vercel (Hobby)。`main` が本番、PR はプレビュー |
 | CI | GitHub Actions(lint / tsc / test / build)。Dependabot は毎週月曜 9:00 JST |
 
