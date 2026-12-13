@@ -32,5 +32,6 @@ export async function handleCommentPost(req: Request, deps: Deps): Promise<Respo
   }
   const result = await postComment(deps.db, { ...parsed.value, voterHash, ipHash });
   if (result.ok) return json({ id: result.id }, 201, [setCookie]);
+  if (result.reason === "blocked") return json({ error: "blocked" }, 403, [setCookie]);
   return json({ error: result.reason }, 429, [setCookie]);
 }

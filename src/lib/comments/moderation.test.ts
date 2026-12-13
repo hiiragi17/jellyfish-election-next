@@ -106,14 +106,33 @@ describe("ブロック", () => {
   it("同じ人を二度ブロックしても1行で、残りのコメントは消す。コメントがもう無ければ何もしない。解除すると書ける", async () => {
     const a = await write("v1", "ip1");
     expect(await blockCommentAuthor(db, a, "voter")).toEqual({ deleted: 1 });
-    // ブロックの判定は投稿の入口(handleCommentPost)でするので、postComment では書けてしまう(取りこぼしの再現)
-    const b = await write("v1", "ip2");
-    expect(await blockCommentAuthor(db, b, "voter")).toEqual({ deleted: 1 });
-    expect(await blockCommentAuthor(db, b, "voter")).toBeNull();
+    // ブロックの前に書かれて残っていたもの(入口の確認のあとにブロックされた場合など)も、もう一度ブロックすれば消える
+    const [b] = await db
+      .insert(comments)
+      .values({ jellyfishId: 1, body: "すり抜け", voterHash: "v1", ipHash: "ip2", voterSlot: 1, ipSlot: 1 })
+      .returning();
+    expect(await blockCommentAuthor(db, b.id, "voter")).toEqual({ deleted: 1 });
+    expect(await blockCommentAuthor(db, b.id, "voter")).toBeNull();
     const rows = await db.select().from(commentBlocks);
     expect(rows).toHaveLength(1);
     expect(await unblock(db, rows[0].id)).toBe(true);
     expect(await isBlocked(db, "v1", "ip1")).toBe(false);
+  });
+});
+
+describe("postComment とブロック", () => {
+  it("入口の確認のあとにブロックされても、保存の時点でブロック中なら入らない", async () => {
+    await db.insert(commentBlocks).values({ kind: "ip", hash: "ip1" });
+    expect(await postComment(db, { jellyfishId: 1, nickname: null, body: "すき", voterHash: "v1", ipHash: "ip1" })).toEqual({
+      ok: false,
+      reason: "blocked",
+    });
+    await db.delete(commentBlocks);
+    await db.insert(commentBlocks).values({ kind: "voter", hash: "v1" });
+    expect(await postComment(db, { jellyfishId: 1, nickname: null, body: "すき", voterHash: "v1", ipHash: "ip2" })).toMatchObject({
+      reason: "blocked",
+    });
+    expect(await db.select().from(comments)).toEqual([]);
   });
 });
 
