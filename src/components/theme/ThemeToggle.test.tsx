@@ -4,6 +4,10 @@ import { ThemeProvider } from "./ThemeProvider";
 import { ThemeToggle } from "./ThemeToggle";
 import { THEME_STORAGE_KEY } from "@/lib/theme/resolve";
 
+// ボタンは管理画面にだけ置く(#73)。既定は管理画面のパスで試す
+const pathname = vi.hoisted(() => ({ value: "/admin" }));
+vi.mock("next/navigation", () => ({ usePathname: () => pathname.value }));
+
 function setup() {
   render(
     <ThemeProvider>
@@ -17,6 +21,7 @@ describe("ThemeToggle", () => {
   beforeEach(() => {
     localStorage.clear();
     document.documentElement.removeAttribute("data-theme");
+    pathname.value = "/admin";
   });
 
   it("押すたびに 自動 → 昼 → 夕方 → 夜 → 自動 と切り替わり、<html data-theme> に反映される", () => {
@@ -47,6 +52,30 @@ describe("ThemeToggle", () => {
     localStorage.setItem(THEME_STORAGE_KEY, "dusk");
     setup();
     expect(document.documentElement).toHaveAttribute("data-theme", "dusk");
+  });
+
+  describe("公開側(#73)", () => {
+    afterEach(() => vi.useRealTimers());
+
+    it("保存されたテーマがあっても時刻で決める", () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 0, 1, 12, 0));
+      localStorage.setItem(THEME_STORAGE_KEY, "night");
+      pathname.value = "/vote/mizukurage";
+      render(<ThemeProvider>{null}</ThemeProvider>);
+      expect(document.documentElement).toHaveAttribute("data-theme", "day");
+    });
+
+    it("管理画面から公開側へ移ると、選んだテーマから時刻のテーマに戻る", () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 0, 1, 12, 0));
+      localStorage.setItem(THEME_STORAGE_KEY, "night");
+      const { rerender } = render(<ThemeProvider>{null}</ThemeProvider>);
+      expect(document.documentElement).toHaveAttribute("data-theme", "night");
+      pathname.value = "/";
+      rerender(<ThemeProvider>{null}</ThemeProvider>);
+      expect(document.documentElement).toHaveAttribute("data-theme", "day");
+    });
   });
 
   describe("初回表示のちらつき防止", () => {

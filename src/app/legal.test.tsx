@@ -17,11 +17,13 @@ describe("利用規約", () => {
 });
 
 describe("プライバシーポリシー", () => {
-  it("Cookie 名・IP の上限・テーマの保存先を実装の値で書く", () => {
+  it("Cookie 名・IP の上限を実装の値で書き、テーマは時刻で決めて保存しないと書く", () => {
     const { container } = render(<PrivacyPage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("プライバシーポリシー");
     expect(screen.getByText(VOTER_COOKIE)).toBeInTheDocument();
-    expect(screen.getByText(THEME_STORAGE_KEY)).toBeInTheDocument();
+    // 公開側ではテーマを保存しない(#73)
+    expect(container).not.toHaveTextContent(THEME_STORAGE_KEY);
+    expect(container).toHaveTextContent("端末の時刻");
     expect(container).toHaveTextContent(`1分に${IP_BURST_CAP}票、1日に${IP_DAILY_CAP}票まで`);
     expect(container).toHaveTextContent("ハッシュ");
     // votes.created_at(連投の判定に使う)を保存していることも書く

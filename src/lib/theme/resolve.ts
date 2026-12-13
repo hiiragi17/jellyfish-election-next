@@ -25,6 +25,14 @@ export function isThemeMode(value: unknown): value is ThemeMode {
   return typeof value === "string" && (THEME_MODES as readonly string[]).includes(value);
 }
 
+/**
+ * 手で選んだテーマが効くのは管理画面(`/admin` 以下)だけ(#73)。公開側はいつも時刻で決める。
+ * 判定は init-script.ts と同じ(テストで一致を確認している)。
+ */
+export function isAdminPath(pathname: string | null | undefined): boolean {
+  return pathname === "/admin" || (pathname ?? "").startsWith("/admin/");
+}
+
 export const THEME_LABELS: Record<ThemeName, string> = {
   day: "昼",
   dusk: "夕方",

@@ -7,26 +7,13 @@ test("トップが表示される", async ({ page }) => {
   await expect(page.getByRole("link", { name: "推しに投票する" })).toBeVisible();
 });
 
-test("昼・夕方・夜を切り替えられて、開き直しても残る", async ({ page }) => {
+test("公開側には昼・夕方・夜の切り替えボタンがなく、時刻でテーマが決まる(#73)", async ({ page }) => {
+  // 管理画面で「夜」を選んだ後でも、公開側は時刻(昼の12時)のテーマになる
+  await page.clock.setFixedTime(new Date("2026-01-01T12:00:00+09:00"));
+  await page.addInitScript(() => localStorage.setItem("jf-theme-mode", "night"));
   await page.goto("/");
-  const html = page.locator("html");
-  const toggle = page.getByRole("button", { name: /^表示の時間帯/ });
-
-  // 自動 → 昼 → 夕方 → 夜
-  await expect(toggle).toHaveAccessibleName(/自動/);
-  for (const [label, theme] of [
-    ["昼", "day"],
-    ["夕方", "dusk"],
-    ["夜", "night"],
-  ] as const) {
-    await toggle.click();
-    await expect(toggle).toHaveAccessibleName(new RegExp(`^表示の時間帯: ${label}。`));
-    await expect(html).toHaveAttribute("data-theme", theme);
-  }
-
-  await page.reload();
-  await expect(html).toHaveAttribute("data-theme", "night");
-  await expect(toggle).toHaveAccessibleName(/^表示の時間帯: 夜。/);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "day");
+  await expect(page.getByRole("button", { name: /^表示の時間帯/ })).toHaveCount(0);
 });
 
 test("ナビの「クラゲ図鑑」から図鑑を開き、詳細ページへ進める", async ({ page }) => {

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { IP_HOURLY_CAP, VOTER_DAILY_CAP, VOTER_INTERVAL_SEC } from "@/lib/comments/limits";
 import { IP_BURST_CAP, IP_DAILY_CAP } from "@/lib/vote/cast";
 import { VOTER_COOKIE } from "@/lib/vote/handler";
-import { THEME_STORAGE_KEY } from "@/lib/theme/resolve";
 
 export const metadata: Metadata = {
   title: "プライバシーポリシー",
@@ -71,10 +70,9 @@ export default function PrivacyPage() {
       </section>
 
       <section className="legal-section">
-        <h2>ブラウザに保存するもの</h2>
+        <h2>昼・夕方・夜の表示</h2>
         <p>
-          昼・夕方・夜のテーマを選んだときは、その選択をブラウザ(<code>localStorage</code> の <code>{THEME_STORAGE_KEY}</code>
-          )に保存します。サーバーには送りません。
+          昼・夕方・夜の見た目は、お使いの端末の時刻で決めています。そのためにブラウザへ保存するものや、サーバーへ送るものはありません。
         </p>
       </section>
 
