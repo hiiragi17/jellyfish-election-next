@@ -17,14 +17,15 @@ export const VIEWPORTS = [
  */
 const WORST_BG: Record<Theme, string> = { day: "#8fd8fe", dusk: "#f5a397", night: "#123971" };
 
+/** テーマごとに、その時間帯に入る時刻(日本時間)。公開側は時刻でしかテーマが変わらないため、時計を合わせて開く(#73)。 */
+const THEME_TIME: Record<Theme, string> = {
+  day: "2026-01-01T12:00:00+09:00",
+  dusk: "2026-01-01T17:00:00+09:00",
+  night: "2026-01-01T22:00:00+09:00",
+};
+
 export async function openWithTheme(page: Page, path: string, theme: Theme) {
-  await page.addInitScript((mode) => {
-    try {
-      localStorage.setItem("jf-theme-mode", mode);
-    } catch {
-      // 保存できない環境では自動のまま
-    }
-  }, theme);
+  await page.clock.setFixedTime(new Date(THEME_TIME[theme]));
   await page.goto(path);
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 }

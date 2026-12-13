@@ -6,7 +6,6 @@ import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { ThemeBackdrop } from "@/components/theme/ThemeBackdrop";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
-import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 import { THEME_INIT_SCRIPT } from "@/lib/theme/init-script";
 
@@ -45,7 +44,6 @@ export default function RootLayout({
           <Header />
           {children}
           <Footer />
-          <ThemeToggle />
         </ThemeProvider>
       </body>
     </html>

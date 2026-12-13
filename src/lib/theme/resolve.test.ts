@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isThemeMode, nextMode, resolveTheme, themeFromHour } from "./resolve";
+import { isAdminPath, isThemeMode, nextMode, resolveTheme, themeFromHour } from "./resolve";
 
 describe("themeFromHour", () => {
   it.each([
@@ -39,5 +39,20 @@ describe("isThemeMode", () => {
     expect(isThemeMode("dusk")).toBe(true);
     expect(isThemeMode("morning")).toBe(false);
     expect(isThemeMode(null)).toBe(false);
+  });
+});
+
+describe("isAdminPath", () => {
+  it.each([
+    ["/admin", true],
+    ["/admin/", true],
+    ["/admin/elections", true],
+    ["/admin/login", true],
+    ["/", false],
+    ["/vote/mizukurage", false],
+    ["/administrator", false],
+    [null, false],
+  ])("%s は %s", (path, expected) => {
+    expect(isAdminPath(path)).toBe(expected);
   });
 });

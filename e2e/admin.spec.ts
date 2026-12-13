@@ -44,6 +44,34 @@ test("ログインするとクラゲの一覧が出て、ログアウトする�
   await expect(page).toHaveURL(/\/admin\/login$/);
 });
 
+test("管理画面では昼・夕方・夜を切り替えられて、開き直しても残る。公開側には効かない(#73)", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-01-01T12:00:00+09:00"));
+  await signIn(page);
+  const html = page.locator("html");
+  const toggle = page.getByRole("button", { name: /^表示の時間帯/ });
+
+  // 自動 → 昼 → 夕方 → 夜
+  await expect(toggle).toHaveAccessibleName(/自動/);
+  for (const [label, theme] of [
+    ["昼", "day"],
+    ["夕方", "dusk"],
+    ["夜", "night"],
+  ] as const) {
+    await toggle.click();
+    await expect(toggle).toHaveAccessibleName(new RegExp(`^表示の時間帯: ${label}。`));
+    await expect(html).toHaveAttribute("data-theme", theme);
+  }
+
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "night");
+  await expect(toggle).toHaveAccessibleName(/^表示の時間帯: 夜。/);
+
+  // 公開側は時刻(昼の12時)のまま
+  await page.goto("/");
+  await expect(html).toHaveAttribute("data-theme", "day");
+  await expect(toggle).toHaveCount(0);
+});
+
 test("クラゲを追加・編集・削除でき、公開ページにも反映される", async ({ page }) => {
   await signIn(page);
   await page.getByRole("link", { name: "クラゲを追加" }).click();

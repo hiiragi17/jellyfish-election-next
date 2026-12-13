@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -10,6 +11,7 @@ import {
 } from "react";
 import {
   THEME_STORAGE_KEY,
+  isAdminPath,
   isThemeMode,
   nextMode,
   resolveTheme,
@@ -18,6 +20,7 @@ import {
 } from "@/lib/theme/resolve";
 
 type ThemeContextValue = {
+  /** 管理画面では保存した選択、公開側ではいつも "auto" */
   mode: ThemeMode;
   /** 実際に表示しているテーマ(自動のときは時刻で決まった結果)。マウント前は null */
   theme: ThemeName | null;
@@ -35,18 +38,27 @@ function readStoredMode(): ThemeMode {
   }
 }
 
+/**
+ * 手で選んだテーマ(storedMode)が効くのは管理画面だけ(#73)。公開側は保存値があっても時刻で決める。
+ * 画面遷移で管理画面と公開側を行き来しても、そのつど切り替わる。
+ */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const isAdmin = isAdminPath(usePathname());
   // サーバーと最初の描画を揃えるため、保存値はマウント後に読む(<html data-theme> は init-script が先に設定済み)
-  const [mode, setMode] = useState<ThemeMode>("auto");
+  const [storedMode, setMode] = useState<ThemeMode>("auto");
+  const mode: ThemeMode = isAdmin ? storedMode : "auto";
   const [theme, setTheme] = useState<ThemeName | null>(null);
-  // 保存値を読み終えるまで data-theme を触らない(読む前の "auto" で上書きすると、手動で選んだテーマが一瞬ちらつく)
-  const [ready, setReady] = useState(false);
+  // どちら側(管理画面か公開側か)として準備を終えたか。今いる側と揃うまで data-theme を触らない
+  // (読む前の "auto" で上書きすると、手動で選んだテーマが一瞬ちらつく)
+  const [preparedFor, setPreparedFor] = useState<boolean | null>(null);
+  const ready = preparedFor === isAdmin;
 
   useEffect(() => {
+    // 保存値を読むのは管理画面だけ。公開側では localStorage に触らない(#73)
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 外部(localStorage)の値をマウント後に反映する
-    setMode(readStoredMode());
-    setReady(true);
-  }, []);
+    if (isAdmin) setMode(readStoredMode());
+    setPreparedFor(isAdmin);
+  }, [isAdmin]);
 
   useEffect(() => {
     if (!ready) return;
