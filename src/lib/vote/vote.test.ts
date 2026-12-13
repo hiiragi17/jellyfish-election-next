@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "@/lib/db/testing";
 import { getActiveElection } from "@/lib/db/queries";
@@ -134,6 +135,59 @@ describe("同時に届いても上限を超えない", () => {
     const result = await castVote(db, { ...who("v1"), jellyfishId: 1 });
     expect(result).toEqual({ ok: true, remaining: 2 });
     expect(await db.$count(votes)).toBe(1);
+  });
+});
+
+describe("枠の取り合いに負け続けたとき", () => {
+  /**
+   * 取り合いに負けた状況を作る。最初の `losses` 回の INSERT は実行せず、代わりに別の人が同じ IP の
+   * その日の空き枠を1つ埋めたことにして、何も入らなかった結果を返す(同時に届いて、相手が先にコミットした場合と同じ)。
+   * 相手の票は2分前のことにして、直近1分の連打の制限には数えない(IP の1日の枠だけを埋める)。
+   */
+  function loseRaces(losses: number, onLoss?: (lost: number) => Promise<void>) {
+    const dialect = new PgDialect();
+    const original = db.execute.bind(db);
+    let lost = 0;
+    vi.spyOn(db, "execute").mockImplementation((async (query: SQL) => {
+      if (lost < losses && dialect.sqlToQuery(query).sql.includes("insert into votes")) {
+        lost += 1;
+        const [{ n }] = await db
+          .select({ n: sql<number>`count(*)::int` })
+          .from(votes)
+          .where(sql`ip_hash = 'ip1' and voted_on = (now() AT TIME ZONE 'Asia/Tokyo')::date`);
+        await db.insert(votes).values({
+          ...who(`rival${lost}`),
+          jellyfishId: 2,
+          voterSlot: 1,
+          ipSlot: n + 1,
+          createdAt: new Date(Date.now() - 2 * 60 * 1000),
+        });
+        await onLoss?.(lost);
+        return { rows: [] };
+      }
+      return original(query);
+    }) as typeof db.execute);
+  }
+
+  it("何度負けても、IP の枠が空いていれば入る", async () => {
+    loseRaces(IP_DAILY_CAP - 1);
+    expect(await castVote(db, { ...who("me"), jellyfishId: 1 })).toEqual({ ok: true, remaining: DAILY_VOTES - 1 });
+    expect(await db.$count(votes)).toBe(IP_DAILY_CAP);
+  });
+
+  it("負けているあいだに日付が変わっても、新しい日に空きがあれば入る", async () => {
+    const before = IP_DAILY_CAP - 1;
+    // 29回負けたところで日付が変わり(それまでの票を前の日に移す)、新しい日でもさらに29回負ける
+    loseRaces(before * 2, async (lost) => {
+      if (lost === before) await db.execute(sql`update votes set voted_on = voted_on - 1`);
+    });
+    expect((await castVote(db, { ...who("me"), jellyfishId: 1 })).ok).toBe(true);
+  });
+
+  it("負けているあいだに IP の枠が埋まったら ip_limit で断る", async () => {
+    loseRaces(IP_DAILY_CAP);
+    expect(await castVote(db, { ...who("me"), jellyfishId: 1 })).toMatchObject({ ok: false, reason: "ip_limit" });
+    expect(await db.$count(votes)).toBe(IP_DAILY_CAP);
   });
 });
 
