@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { getJellyfishBySlug, type Db } from "@/lib/db/queries";
+import type { Jellyfish } from "@/lib/db/schema";
 import { SITE_NAME } from "@/lib/site";
 import { loadSubsetFont } from "./font";
 import { DEFAULT_COLOR, FONT_NAME, JellyfishArt, OG_SIZE } from "./parts";
@@ -72,10 +72,13 @@ export function JellyfishCard({ name, summary, color, withText }: CardContent & 
   );
 }
 
+/** slug のクラゲを探す関数。本番ではキャッシュ越しに読む(src/lib/cache/loaders.ts)。 */
+export type FindJellyfish = (slug: string) => Promise<Pick<Jellyfish, "name" | "summary" | "color"> | null | undefined>;
+
 /** slug のクラゲを探す。見つからない・DB に繋がらないときは null(サイト共通の中身にする) */
-async function findContent(getDatabase: () => Db, slug: string): Promise<CardContent | null> {
+async function findContent(find: FindJellyfish, slug: string): Promise<CardContent | null> {
   try {
-    const row = await getJellyfishBySlug(getDatabase(), slug);
+    const row = await find(slug);
     return row ? { name: row.name, summary: row.summary, color: row.color } : null;
   } catch (error) {
     console.error("OGP 画像のクラゲを読めませんでした", error);
@@ -85,11 +88,11 @@ async function findContent(getDatabase: () => Db, slug: string): Promise<CardCon
 
 /** クラゲ詳細(/vote/[slug])の OGP 画像を作る。 */
 export async function renderJellyfishCard(
-  getDatabase: () => Db,
+  find: FindJellyfish,
   slug: string,
   loadFont: (text: string) => Promise<ArrayBuffer | null> = (text) => loadSubsetFont(text),
 ): Promise<ImageResponse> {
-  const content = (await findContent(getDatabase, slug)) ?? { name: null, summary: null, color: DEFAULT_COLOR };
+  const content = (await findContent(find, slug)) ?? { name: null, summary: null, color: DEFAULT_COLOR };
   const font = await loadFont([SITE_NAME, CTA, content.name ?? "", content.summary ?? ""].join(""));
   return new ImageResponse(<JellyfishCard {...content} withText={font !== null} />, {
     ...OG_SIZE,

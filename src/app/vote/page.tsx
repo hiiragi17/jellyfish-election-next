@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
 import { VoteList } from "@/components/vote/VoteList";
-import { getDb } from "@/lib/db";
+import { getVotePageData } from "@/lib/cache/loaders";
 import { siteUrl } from "@/lib/site";
-import { loadVotePageData } from "@/lib/vote/page-data";
 
 export const metadata: Metadata = { title: "投票する" };
 
-// 票数は毎回その場で数える(ビルド時に作り置きしない)
+// ビルド時に作り置きしない(データは src/lib/cache/loaders.ts のキャッシュから。書きこむと捨てる)
 export const dynamic = "force-dynamic";
 
 export default async function VotePage() {
-  const data = await loadVotePageData(getDb);
+  const data = await getVotePageData();
 
   return (
     <main className="vote-page">

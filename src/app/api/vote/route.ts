@@ -1,3 +1,5 @@
+import { expireOnCreated } from "@/lib/cache/invalidate";
+import { CACHE_TAGS } from "@/lib/cache/tags";
 import { getDb } from "@/lib/db";
 import { handleVoteGet, handleVotePost } from "@/lib/vote/handler";
 
@@ -13,6 +15,7 @@ export function GET(req: Request) {
   return handleVoteGet(req, deps());
 }
 
-export function POST(req: Request) {
-  return handleVotePost(req, deps());
+/** 票が入ったら、票数を出すページのキャッシュを捨てる(#68) */
+export async function POST(req: Request) {
+  return expireOnCreated(await handleVotePost(req, deps()), [CACHE_TAGS.votes]);
 }

@@ -19,12 +19,14 @@ import {
   updateJellyfish,
 } from "@/lib/admin/queries";
 import { checkPassword } from "@/lib/admin/session";
+import { expireTags } from "@/lib/cache/invalidate";
+import { CACHE_TAGS } from "@/lib/cache/tags";
 import { deleteComment } from "@/lib/comments/comments";
 import { getDb } from "@/lib/db";
 
 /**
  * 管理画面(#13)の Server Actions。誰でも直接呼べる API と同じなので、ログインの確認は各関数の最初で必ずする。
- * 保存できたら一覧へ戻し、`?done=` で結果を知らせる。
+ * 保存できたら公開ページのキャッシュを捨て(#68)、一覧へ戻し、`?done=` で結果を知らせる。
  */
 
 export type LoginState = { error?: string };
@@ -75,12 +77,15 @@ export async function saveJellyfish(
     console.error("クラゲを保存できませんでした", error);
     return { message: SAVE_FAILED, values };
   }
+  expireTags([CACHE_TAGS.jellyfish]);
   redirect(`/admin?done=${id === null ? "created" : "updated"}`);
 }
 
 export async function removeJellyfish(id: number): Promise<void> {
   await ensureAdmin();
   await deleteJellyfish(getDb(), id);
+  // 票とコメントもいっしょに消える
+  expireTags([CACHE_TAGS.jellyfish, CACHE_TAGS.votes, CACHE_TAGS.comments]);
   redirect("/admin?done=deleted");
 }
 
@@ -88,6 +93,7 @@ export async function removeJellyfish(id: number): Promise<void> {
 export async function removeComment(id: number): Promise<void> {
   await ensureAdmin();
   await deleteComment(getDb(), id);
+  expireTags([CACHE_TAGS.comments]);
   redirect("/admin/comments?done=deleted");
 }
 
@@ -117,5 +123,6 @@ export async function saveElection(
     console.error("回を保存できませんでした", error);
     return { message: SAVE_FAILED, values };
   }
+  expireTags([CACHE_TAGS.elections]);
   redirect(`/admin/elections?done=${id === null ? "created" : "updated"}`);
 }

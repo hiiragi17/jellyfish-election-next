@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "@/lib/db/testing";
 import { comments, elections, jellyfishes, votes } from "@/lib/db/schema";
 import { ADMIN_COOKIE, createSessionToken } from "@/lib/admin/session";
+import { updateTag } from "next/cache";
 
 let db: Awaited<ReturnType<typeof createTestDb>>;
 const jar = new Map<string, { value: string; options?: Record<string, unknown> }>();
@@ -160,5 +161,42 @@ describe("コメントの削除(#11)", () => {
     await expect(removeComment(row.id)).rejects.toThrow("REDIRECT:/admin/comments?done=deleted");
     await expect(removeComment(row.id)).rejects.toThrow("REDIRECT:/admin/comments?done=deleted");
     expect((await db.select().from(comments)).map((c) => c.id)).toEqual([other.id]);
+  });
+});
+
+describe("公開ページのキャッシュ(#68)", () => {
+  beforeEach(() => {
+    vi.mocked(updateTag).mockClear();
+  });
+  const tags = () => vi.mocked(updateTag).mock.calls.map(([t]) => t);
+
+  it("ログインしていなければ捨てない", async () => {
+    await expect(removeJellyfish(1)).rejects.toThrow("REDIRECT:/admin/login");
+    await expect(removeComment(1)).rejects.toThrow("REDIRECT:/admin/login");
+    expect(tags()).toEqual([]);
+  });
+
+  it("保存・削除できたら、関係するタグを捨てる", async () => {
+    signIn();
+    await expect(saveJellyfish(null, {}, fd(jellyfish))).rejects.toThrow("REDIRECT:");
+    expect(tags()).toEqual(["jellyfish"]);
+    vi.mocked(updateTag).mockClear();
+    await expect(removeJellyfish(1)).rejects.toThrow("REDIRECT:");
+    expect(tags().sort()).toEqual(["comments", "jellyfish", "votes"]);
+    vi.mocked(updateTag).mockClear();
+    await expect(removeComment(1)).rejects.toThrow("REDIRECT:");
+    expect(tags()).toEqual(["comments"]);
+    vi.mocked(updateTag).mockClear();
+    await expect(saveElection(null, {}, fd({ slug: "e2", title: "第2回", startsOn: "2026-06-01", endsOn: "2026-06-30" }))).rejects.toThrow(
+      "REDIRECT:",
+    );
+    expect(tags()).toEqual(["elections"]);
+  });
+
+  it("保存できなかったときは捨てない", async () => {
+    signIn();
+    await saveJellyfish(null, {}, fd({ ...jellyfish, slug: "mizu" }));
+    await saveElection(null, {}, fd({ slug: "e2", title: "第2回", startsOn: "2026-01-20", endsOn: "2026-02-10" }));
+    expect(tags()).toEqual([]);
   });
 });
