@@ -2,19 +2,16 @@ import { Hero } from "@/components/home/Hero";
 import { HowTo } from "@/components/home/HowTo";
 import { PhotoGallery } from "@/components/home/PhotoGallery";
 import { TopRanking } from "@/components/home/TopRanking";
-import { getDb } from "@/lib/db";
-import { loadElectionStatus } from "@/lib/election/period";
-import { loadTodayPhotos } from "@/lib/photos/today";
-import { loadRankingPageData } from "@/lib/vote/page-data";
+import { getElectionStatus, getRankingPageData, getTodayPhotos } from "@/lib/cache/loaders";
 
-// 開票までの日数・TOP3・今日のクラゲは、開くたびに数える(ビルド時に作り置きしない)
+// ビルド時に作り置きしない(データは src/lib/cache/loaders.ts のキャッシュから。書きこむと捨てる)
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const [status, ranking, photos] = await Promise.all([
-    loadElectionStatus(getDb),
-    loadRankingPageData(getDb),
-    loadTodayPhotos(getDb),
+    getElectionStatus(),
+    getRankingPageData(),
+    getTodayPhotos(),
   ]);
   return (
     <main>
