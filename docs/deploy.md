@@ -6,7 +6,7 @@
 
 ## 1. Neon: 本番のデータベースを作る
 
-1. Neon でプロジェクトを作る(リージョンは AWS Asia Pacific (Tokyo)。Vercel の関数の地域も Tokyo (hnd1) に合わせる。理由は docs/database.md の「地域を合わせる」)。最初からあるブランチが本番になる。新しいプロジェクトでは、このブランチの名前は `production`(古いプロジェクトでは `main`)。この手順書では `main` と呼ぶので、Neon のコンソールで名前を `main` に変えておく(変えなくても動く。そのときは以下の `main` を読み替える)。
+1. Neon でプロジェクトを作る(リージョンは AWS Asia Pacific 1 (Singapore)。Neon には東京がない。Vercel の関数の地域も Singapore (sin1) に合わせる。理由は docs/database.md の「地域を合わせる」)。最初からあるブランチが本番になる。新しいプロジェクトでは、このブランチの名前は `production`(古いプロジェクトでは `main`)。この手順書では `main` と呼ぶので、Neon のコンソールで名前を `main` に変えておく(変えなくても動く。そのときは以下の `main` を読み替える)。
 2. 接続文字列を2つ控える(どちらも秘密。チャットやコミットに貼らない)。
    - **pooled**(ホスト名に `-pooler` がつく): アプリと `db:seed` で使う
    - **direct**(`-pooler` なし): `db:migrate` で使う。Neon は、マイグレーションを pooled(PgBouncer のトランザクションモード)ではなく direct で流すよう案内している
