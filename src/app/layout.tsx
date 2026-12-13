@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Zen_Maru_Gothic } from "next/font/google";
 import "./globals.css";
+import { SiteAnalytics } from "@/components/analytics/SiteAnalytics";
 import { Ambient } from "@/components/jellyfish/Ambient";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
@@ -45,6 +46,7 @@ export default function RootLayout({
           {children}
           <Footer />
         </ThemeProvider>
+        <SiteAnalytics />
       </body>
     </html>
   );

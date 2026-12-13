@@ -71,6 +71,19 @@ export default function PrivacyPage() {
       </section>
 
       <section className="legal-section">
+        <h2>アクセス解析</h2>
+        <p>
+          サイトの改善のために、ホスティング先の Vercel が提供する Vercel Web Analytics を使い、どのページが何回見られたか・どの国や端末から見られたかを集計しています。
+          Cookie は使いません。管理用のページは数えず、ページの URL に付いた値(<code>?</code> 以降)は送りません。集計の結果はまとめた数字だけを見ていて、閲覧した人を特定することはしません。
+          くわしくは{" "}
+          <a href="https://vercel.com/docs/analytics" target="_blank" rel="noopener noreferrer">
+            Vercel Web Analytics の説明(英語)
+          </a>
+          をご覧ください。
+        </p>
+      </section>
+
+      <section className="legal-section">
         <h2>昼・夕方・夜の表示</h2>
         <p>
           公開ページの昼・夕方・夜の見た目は、お使いの端末の時刻で決めています。そのためにブラウザへ保存するものや、サーバーへ送るものはありません。

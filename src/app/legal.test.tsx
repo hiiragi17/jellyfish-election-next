@@ -26,6 +26,9 @@ describe("プライバシーポリシー", () => {
     expect(screen.getByText(THEME_STORAGE_KEY)).toBeInTheDocument();
     expect(container).toHaveTextContent(`1分に${IP_BURST_CAP}票、1日に${IP_DAILY_CAP}票まで`);
     expect(container).toHaveTextContent("ハッシュ");
+    // アクセス解析(#74)は Cookie を使わないことを書く
+    expect(screen.getByRole("heading", { level: 2, name: "アクセス解析" })).toBeInTheDocument();
+    expect(container).toHaveTextContent("Vercel Web Analytics");
     // votes.created_at(連投の判定に使う)を保存していることも書く
     expect(container).toHaveTextContent("投票した日時");
   });
