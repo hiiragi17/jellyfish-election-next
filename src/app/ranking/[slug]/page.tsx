@@ -2,14 +2,13 @@ import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RankingView } from "@/components/ranking/RankingView";
-import { getDb } from "@/lib/db";
+import { getRankingPageData } from "@/lib/cache/loaders";
 import { rankingMetadata } from "@/lib/vote/ranking-metadata";
-import { loadRankingPageData } from "@/lib/vote/page-data";
 
 export const dynamic = "force-dynamic";
 
 /** generateMetadata とページ本体が同じ slug で呼ぶので、1リクエスト内では1回だけ取る */
-const getRound = cache((slug: string) => loadRankingPageData(getDb, slug));
+const getRound = cache((slug: string) => getRankingPageData(slug));
 
 type Props = { params: Promise<{ slug: string }> };
 

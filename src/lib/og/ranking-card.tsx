@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
-import type { Db, RankedJellyfish } from "@/lib/db/queries";
+import type { RankedJellyfish } from "@/lib/db/queries";
 import { SITE_NAME } from "@/lib/site";
-import { loadRankingPageData } from "@/lib/vote/page-data";
+import type { RankingPageData } from "@/lib/vote/page-data";
 import { loadSubsetFont } from "./font";
 import { DEFAULT_COLOR, FONT_NAME, JellyfishArt, OG_SIZE } from "./parts";
 
@@ -24,7 +24,7 @@ export type RankingCardContent = {
 const votesText = (n: number) => `${n.toLocaleString("ja-JP")}票`;
 
 /** 開票結果から画像の中身を作る。票が入っていなければ順位は載せない。 */
-export function rankingCardContent(data: Awaited<ReturnType<typeof loadRankingPageData>>): RankingCardContent {
+export function rankingCardContent(data: RankingPageData): RankingCardContent {
   if (data.status !== "ready") return { title: null, open: false, total: 0, rows: [], more: 0 };
   const podium = data.total > 0 ? data.items.filter((i) => i.rank <= 3) : [];
   return {
@@ -117,11 +117,11 @@ export function RankingCard({ withText, ...c }: RankingCardContent & { withText:
 
 /** 開票結果(/ranking・/ranking/[slug])の OGP 画像を作る。slug がなければ、いちばん新しい回。 */
 export async function renderRankingCard(
-  getDatabase: () => Db,
+  load: (slug?: string) => Promise<RankingPageData>,
   slug?: string,
   loadFont: (text: string) => Promise<ArrayBuffer | null> = (text) => loadSubsetFont(text),
 ): Promise<ImageResponse> {
-  const content = rankingCardContent(await loadRankingPageData(getDatabase, slug));
+  const content = rankingCardContent(await load(slug));
   const font = await loadFont(rankingCardText(content));
   return new ImageResponse(<RankingCard {...content} withText={font !== null} />, {
     ...OG_SIZE,

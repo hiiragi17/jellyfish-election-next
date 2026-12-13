@@ -1,15 +1,14 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import { RankingView } from "@/components/ranking/RankingView";
-import { getDb } from "@/lib/db";
+import { getRankingPageData } from "@/lib/cache/loaders";
 import { rankingMetadata } from "@/lib/vote/ranking-metadata";
-import { loadRankingPageData } from "@/lib/vote/page-data";
 
-// 票数は毎回その場で数える(ビルド時に作り置きしない)
+// ビルド時に作り置きしない(データは src/lib/cache/loaders.ts のキャッシュから。書きこむと捨てる)
 export const dynamic = "force-dynamic";
 
 /** generateMetadata とページ本体で、1リクエスト内では1回だけ取る */
-const getLatest = cache(() => loadRankingPageData(getDb));
+const getLatest = cache(() => getRankingPageData());
 
 export async function generateMetadata(): Promise<Metadata> {
   return rankingMetadata(await getLatest(), "/ranking");

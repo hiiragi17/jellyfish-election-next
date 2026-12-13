@@ -7,6 +7,7 @@ import * as latestOg from "@/app/ranking/opengraph-image";
 import * as latestTwitter from "@/app/ranking/twitter-image";
 import * as roundOg from "@/app/ranking/[slug]/opengraph-image";
 import * as roundTwitter from "@/app/ranking/[slug]/twitter-image";
+import { loadRankingPageData } from "@/lib/vote/page-data";
 import { OG_CONTENT_TYPE, OG_SIZE } from "./parts";
 import { MAX_ROWS, RANKING_OG_ALT, RankingCard, rankingCardContent, rankingCardText, renderRankingCard } from "./ranking-card";
 
@@ -86,10 +87,10 @@ describe("開票結果の OGP 画像", () => {
     await cast(2, 3);
     await cast(1, 1);
     const loadFont = vi.fn().mockResolvedValue(null);
-    const res = await renderRankingCard(() => db, undefined, loadFont);
+    const res = await renderRankingCard((slug) => loadRankingPageData(() => db, slug), undefined, loadFont);
     expect(res.headers.get("content-type")).toBe("image/png");
     expect(loadFont.mock.calls[0][0]).toContain("名b");
-    expect((await renderRankingCard(() => db, "nai", loadFont)).status).toBe(200);
+    expect((await renderRankingCard((slug) => loadRankingPageData(() => db, slug), "nai", loadFont)).status).toBe(200);
   });
 
   it("opengraph-image・twitter-image の設定は、共通の値と同じ", () => {

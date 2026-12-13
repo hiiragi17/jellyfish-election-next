@@ -1,4 +1,4 @@
-import { getDb } from "@/lib/db";
+import { getJellyfish } from "@/lib/cache/loaders";
 import { renderJellyfishCard } from "@/lib/og/jellyfish-card";
 
 // クラゲは管理画面で直せるので、ビルド時に作り置きしない(ビルドでは DB に繋がない)
@@ -11,5 +11,5 @@ export const contentType = "image/png";
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  return renderJellyfishCard(getDb, slug);
+  return renderJellyfishCard(getJellyfish, slug);
 }

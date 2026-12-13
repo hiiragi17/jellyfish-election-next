@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Jellyfish } from "@/components/jellyfish/Jellyfish";
-import { getDb } from "@/lib/db";
-import { loadZukanPageData } from "@/lib/zukan/page-data";
+import { getZukanPageData } from "@/lib/cache/loaders";
 
 export const metadata: Metadata = {
   title: "クラゲ図鑑",
@@ -14,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 /** クラゲ図鑑。全種を綱ごとにまとめ、詳細ページへつなぐ(票数・投票ボタンは投票一覧に任せる)。 */
 export default async function ZukanPage() {
-  const data = await loadZukanPageData(getDb);
+  const data = await getZukanPageData();
 
   return (
     <main className="vote-page zukan-page">

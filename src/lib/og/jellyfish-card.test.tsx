@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "@/lib/db/testing";
 import { jellyfishes } from "@/lib/db/schema";
+import { getJellyfishBySlug } from "@/lib/db/queries";
 import * as ogImage from "@/app/vote/[slug]/opengraph-image";
 import * as twitterImage from "@/app/vote/[slug]/twitter-image";
 import { JellyfishCard, nameSize, OG_ALT, OG_CONTENT_TYPE, OG_SIZE, renderJellyfishCard } from "./jellyfish-card";
@@ -48,7 +49,7 @@ describe("クラゲの OGP 画像", () => {
 
   it("画像のフォントは、名前・ひとことを含む文字だけ頼む。PNG を返す", async () => {
     const loadFont = vi.fn().mockResolvedValue(null);
-    const res = await renderJellyfishCard(() => db, "mizu", loadFont);
+    const res = await renderJellyfishCard((slug) => getJellyfishBySlug(db, slug), "mizu", loadFont);
     expect(loadFont.mock.calls[0][0]).toContain("ミズクラゲ");
     expect(loadFont.mock.calls[0][0]).toContain("身近なクラゲ");
     expect(res.headers.get("content-type")).toBe("image/png");
@@ -58,9 +59,9 @@ describe("クラゲの OGP 画像", () => {
 
   it("見つからない slug・DB に繋がらないときも、サイト共通の中身で画像を返す", async () => {
     const loadFont = vi.fn().mockResolvedValue(null);
-    expect((await renderJellyfishCard(() => db, "nai", loadFont)).status).toBe(200);
+    expect((await renderJellyfishCard((slug) => getJellyfishBySlug(db, slug), "nai", loadFont)).status).toBe(200);
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const broken = () => {
+    const broken = async () => {
       throw new Error("no db");
     };
     expect((await renderJellyfishCard(broken, "mizu", loadFont)).status).toBe(200);

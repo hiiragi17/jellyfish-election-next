@@ -1,7 +1,7 @@
-import { getDb } from "@/lib/db";
+import { getRankingPageData } from "@/lib/cache/loaders";
 import { renderRankingCard } from "@/lib/og/ranking-card";
 
-// 票数は毎回その場で数える(ビルド時に作り置きしない。ビルドでは DB に繋がない)
+// ビルド時に作り置きしない(ビルドでは DB に繋がない。データは src/lib/cache/loaders.ts のキャッシュから)
 export const dynamic = "force-dynamic";
 
 // 中身は src/lib/og/ranking-card.tsx の RANKING_OG_ALT、src/lib/og/parts.tsx の OG_SIZE・OG_CONTENT_TYPE と同じ(ここは値を直接書く決まり)
@@ -11,5 +11,5 @@ export const contentType = "image/png";
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  return renderRankingCard(getDb, slug);
+  return renderRankingCard(getRankingPageData, slug);
 }
