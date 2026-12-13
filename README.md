@@ -1,5 +1,7 @@
 # クラゲ総選挙 🪼
 
+![クラゲ総選挙のサイト画像(SNS で共有したときに表示される OGP 画像)](src/app/opengraph-image.jpg)
+
 クラゲの選抜メンバー上位を、ファンの皆様の投票によって決定します！
 
 **サイト: https://jellyfish-election.vercel.app/**
