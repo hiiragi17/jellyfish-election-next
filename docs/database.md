@@ -46,9 +46,9 @@ Neon は、しばらく問い合わせがないと止まる(scale to zero)。止
 ### 地域を合わせる
 関数と DB が遠いと、起きているときも1回の問い合わせごとに往復の分だけ遅い。
 
-- Neon のプロジェクトは **AWS Asia Pacific (Tokyo)**(`aws-ap-northeast-1`)で作る。地域は作った後で変えられない(変えるときは、新しいプロジェクトに移す)。
-- Vercel の関数の地域を **Tokyo, Japan (hnd1)** にする: Vercel のプロジェクト → Settings → Functions → Function Region。
-- どちらも東京にしておけば、往復は数ミリ秒で済む。
+- Neon のプロジェクトは **AWS Asia Pacific 1 (Singapore)**(`aws-ap-southeast-1`)で作る。Neon には東京の地域がなく、日本にいちばん近いのがシンガポール。地域は作った後で変えられない(変えるときは、新しいプロジェクトに移す)。
+- Vercel の関数の地域も **Singapore (sin1)** にそろえる: Vercel のプロジェクト → Settings → Functions → Function Region。
+- 関数と DB を同じ地域に置けば、DB との往復は数ミリ秒で済む。1回の表示で DB に何度も問い合わせるので、関数は利用者の近く(東京)より DB の近くに置く方が速い。利用者とシンガポールの往復(数十ミリ秒)は、1回の表示につき1回だけ。
 
 ### 実測(まだ)
 Neon に繋いでデプロイした後で、次の手順で測って、下の表に書く。

@@ -6,7 +6,7 @@
 
 ## 1. Neon: 本番のデータベースを作る
 
-1. Neon でプロジェクトを作る(リージョンは AWS Asia Pacific (Tokyo)。Vercel の関数の地域も Tokyo (hnd1) に合わせる。理由は docs/database.md の「地域を合わせる」)。最初からあるブランチが本番になる。新しいプロジェクトでは、このブランチの名前は `production`(古いプロジェクトでは `main`)。この手順書では `main` と呼ぶので、Neon のコンソールで名前を `main` に変えておく(変えなくても動く。そのときは以下の `main` を読み替える)。
+1. Neon でプロジェクトを作る(リージョンは AWS Asia Pacific 1 (Singapore)。Neon には東京がない。Vercel の関数の地域も Singapore (sin1) に合わせる。理由は docs/database.md の「地域を合わせる」)。最初からあるブランチが本番になる。新しいプロジェクトでは、このブランチの名前は `production`(古いプロジェクトでは `main`)。この手順書では `main` と呼ぶので、Neon のコンソールで名前を `main` に変えておく(変えなくても動く。そのときは以下の `main` を読み替える)。
 2. 接続文字列を2つ控える(どちらも秘密。チャットやコミットに貼らない)。
    - **pooled**(ホスト名に `-pooler` がつく): アプリと `db:seed` で使う
    - **direct**(`-pooler` なし): `db:migrate` で使う。Neon は、マイグレーションを pooled(PgBouncer のトランザクションモード)ではなく direct で流すよう案内している
@@ -33,7 +33,7 @@
 
 1. Vercel で「New Project」から GitHub の `hiiragi17/jellyfish-election-next` を取り込む。
    - フレームワークは Next.js(自動で選ばれる)。ビルド・インストールのコマンドは既定のまま(pnpm は `package.json` の `packageManager` から選ばれる)。
-   - Node.js は `package.json` の `engines`(`24.x`)が使われる。CI と同じ 24 系。
+   - Node.js は `package.json` の `engines`(`26.x`)が使われる。CI と同じ 26 系。
 2. 環境変数(Settings → Environment Variables)を入れる。**Production と Preview で別の値**にする。Development は使わない(ローカルは `.env.local`)。
 
 | 変数 | Production | Preview | メモ |
@@ -72,7 +72,7 @@ openssl rand -base64 48
   1. `ADMIN_PASSWORD` と `SESSION_SECRET` を新しい値にする
   2. DB の接続文字列も漏れたかもしれないなら、Neon でパスワードをリセットし、新しい接続文字列で `DATABASE_URL` を入れ直す
      - ロール(ユーザー)とパスワードはブランチごとにある。`main` と `preview` の**両方で**リセットし、それぞれの新しい接続文字列を Production・Preview に入れる
-     - パスワードを変えても、すでに繋がっている接続は切れない。それぞれのブランチのコンピュートを再起動して、古い接続を切る
+     - パスワードを変えても、すでに繋がっている接続は切れないことがある。それぞれのブランチのコンピュートを再起動して、古い接続を切る
   3. `VOTER_HASH_SECRET` も漏れたかもしれないなら、新しい値にする。変えると、その日の「1日3票」の数え直しになる(同じ人でも別人扱いになる)。すでに DB に入っているハッシュは守れないので、DB も漏れたかもしれないときは、それを前提に考える
   4. 変えた環境を再デプロイし、トップと開票結果が開けること(DB に繋がること)と、新しいパスワードで `/admin` に入れることを確かめる
   5. **古いデプロイを使えなくする**。Vercel は過去のデプロイを固有の URL で残していて、そこには古い値が入ったまま(古いパスワードで `/admin` に入れてしまう)。Vercel の Deployments から古いデプロイを削除するか、Deployment Protection で保護する。DB の接続文字列を変えた場合は、古いデプロイからは DB に繋がらなくなる
