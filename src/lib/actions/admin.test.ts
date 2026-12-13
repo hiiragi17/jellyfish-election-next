@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "@/lib/db/testing";
-import { elections, jellyfishes, votes } from "@/lib/db/schema";
+import { comments, elections, jellyfishes, votes } from "@/lib/db/schema";
 import { ADMIN_COOKIE, createSessionToken } from "@/lib/admin/session";
 
 let db: Awaited<ReturnType<typeof createTestDb>>;
@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import { login, logout, removeJellyfish, saveElection, saveJellyfish } from "./admin";
+import { login, logout, removeComment, removeJellyfish, saveElection, saveJellyfish } from "./admin";
 
 const config = { password: "correct horse battery", secret: "s".repeat(32) };
 
@@ -142,5 +142,23 @@ describe("回の保存", () => {
     const dup = await saveElection(null, {}, fd({ slug: "e1", title: "第2回", startsOn: "2027-01-01", endsOn: "2027-01-31" }));
     expect(dup.errors?.slug).toContain("ほかの回");
     expect(await db.select().from(elections)).toHaveLength(1);
+  });
+});
+
+describe("コメントの削除(#11)", () => {
+  const comment = { jellyfishId: 1, body: "荒らし", voterHash: "v", ipHash: "i", voterSlot: 1, ipSlot: 1 };
+
+  it("ログインしていなければ消さずにログイン画面へ送る", async () => {
+    const [row] = await db.insert(comments).values(comment).returning();
+    await expect(removeComment(row.id)).rejects.toThrow("REDIRECT:/admin/login");
+    expect(await db.$count(comments)).toBe(1);
+  });
+
+  it("ログインしていれば消して一覧へ戻る。もう消えていても一覧へ戻るだけ", async () => {
+    signIn();
+    const [row, other] = await db.insert(comments).values([comment, { ...comment, body: "ふつう", voterSlot: 2, ipSlot: 2 }]).returning();
+    await expect(removeComment(row.id)).rejects.toThrow("REDIRECT:/admin/comments?done=deleted");
+    await expect(removeComment(row.id)).rejects.toThrow("REDIRECT:/admin/comments?done=deleted");
+    expect((await db.select().from(comments)).map((c) => c.id)).toEqual([other.id]);
   });
 });

@@ -62,3 +62,14 @@ export async function removeRound(slug: string): Promise<void> {
     await client.end();
   }
 }
+
+/** あるクラゲへのコメントをすべて消す(コメントのテストの後片付け)。 */
+export async function deleteCommentsFor(slug: string): Promise<void> {
+  const client = new Client({ connectionString: E2E_DATABASE_URL });
+  await client.connect();
+  try {
+    await client.query("delete from comments where jellyfish_id = (select id from jellyfishes where slug = $1)", [slug]);
+  } finally {
+    await client.end();
+  }
+}

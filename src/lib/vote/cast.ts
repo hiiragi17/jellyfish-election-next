@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/queries";
+import { rowsOf } from "@/lib/db/rows";
 
 /** 1人(Cookie)が1回の選挙で、1日(JST)に入れられる票数。 */
 export const DAILY_VOTES = 3;
@@ -15,12 +16,6 @@ export type CastResult =
 type Voter = { electionId: number; voterHash: string; ipHash: string };
 
 const today = sql`(now() AT TIME ZONE 'Asia/Tokyo')::date`;
-
-/** `db.execute` の結果は、Neon も PGlite も `{ rows }` の形。共通の型がないので、ここで取り出す。 */
-function rowsOf<T>(result: unknown): T[] {
-  const rows = (result as { rows?: unknown }).rows;
-  return Array.isArray(rows) ? (rows as T[]) : [];
-}
 
 async function countOne(db: Db, query: ReturnType<typeof sql>): Promise<number> {
   const [row] = rowsOf<{ n: number }>(await db.execute(query));

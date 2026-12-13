@@ -35,6 +35,15 @@ export default function TermsPage() {
       </section>
 
       <section className="legal-section">
+        <h2>コメントのルール</h2>
+        <ul>
+          <li>コメントは、だれでも見られる場所に出ます。名前・住所・連絡先など、自分や他人の個人情報は書かないでください。</li>
+          <li>人を傷つける言葉、差別、宣伝、URL、同じ内容の連投は書かないでください。</li>
+          <li>ルールに合わないと判断したコメントは、予告なく消すことがあります。</li>
+        </ul>
+      </section>
+
+      <section className="legal-section">
         <h2>禁止していること</h2>
         <ul>
           <li>サイトに大量のアクセスを送るなど、運営をじゃまする行為</li>
@@ -66,7 +75,7 @@ export default function TermsPage() {
         <p>この規約は、必要に応じて変えることがあります。変えたときは、このページで知らせます。</p>
       </section>
 
-      <p className="legal-date">2026年12月8日 制定</p>
+      <p className="legal-date">2026年12月8日 制定 / 2026年12月12日 改定(コメントのルールを追加)</p>
     </main>
   );
 }

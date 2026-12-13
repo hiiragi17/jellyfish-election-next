@@ -3,10 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { CommentSection } from "@/components/comments/CommentSection";
 import { Jellyfish } from "@/components/jellyfish/Jellyfish";
 import { PhotoCredit } from "@/components/photos/PhotoCredit";
 import { ShareButtons } from "@/components/share/ShareButtons";
 import { VoteList } from "@/components/vote/VoteList";
+import { listComments } from "@/lib/comments/comments";
 import { getDb } from "@/lib/db";
 import type { Jellyfish as JellyfishRow } from "@/lib/db/schema";
 import { cheerShareText, jellyfishPageUrl } from "@/lib/share/share";
@@ -36,6 +38,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: { type: "website", siteName: SITE_NAME, locale: "ja_JP", title, description: summary, url },
     twitter: { card: "summary_large_image", title, description: summary },
   };
+}
+
+/** コメント(#11)。読み込めなくてもページは出す(コメント欄だけ「読み込めませんでした」にする) */
+async function loadComments(jellyfishId: number) {
+  try {
+    return await listComments(getDb(), jellyfishId);
+  } catch (e) {
+    console.error("コメントを読み込めませんでした", e);
+    return null;
+  }
 }
 
 /** 分類(分かっている項目だけ出す) */
@@ -68,6 +80,7 @@ export default async function JellyfishDetailPage({ params }: Props) {
 
   const { jellyfish: j, related, current } = data;
   const rows = taxonomyRows(j);
+  const comments = await loadComments(j.id);
 
   return (
     <main className="vote-page detail-page">
@@ -152,6 +165,8 @@ export default async function JellyfishDetailPage({ params }: Props) {
           </dl>
         </section>
       )}
+
+      <CommentSection jellyfishId={j.id} jellyfishName={j.name} comments={comments} />
 
       {related.length > 0 && (
         <section aria-labelledby="detail-related">
