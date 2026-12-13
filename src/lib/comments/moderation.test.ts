@@ -74,6 +74,13 @@ describe("NG ワードの保存", () => {
     expect(await removeNgWord(db, w.id)).toBe(true);
     expect(await listNgWords(db)).toEqual([]);
   });
+
+  it("照合には、前の規則でならして保存した値ではなく、言葉をいまの規則でならし直して使う", async () => {
+    // 見えない文字を取り除く前の規則で保存した、という想定
+    await addNgWord(db, "ば\u00adか", "ば\u00adか");
+    expect(await loadNgWordsForMatch(db)).toEqual(["ばか"]);
+    expect(containsNgWord(["ﾊ ﾞｶ"], await loadNgWordsForMatch(db))).toBe(true);
+  });
 });
 
 describe("ブロック", () => {

@@ -58,10 +58,14 @@ export async function listNgWords(db: Db) {
     .orderBy(ngWords.word);
 }
 
-/** 照合用の一覧(ならしたものだけ) */
+/**
+ * 照合用の一覧(ならしたものだけ)。
+ * 保存してある normalized ではなく、登録した言葉をいまの規則でならし直して使う
+ * (ならし方を直したとき、前に登録した言葉も登録し直さずに新しい規則で照合できるように)。
+ */
 export async function loadNgWordsForMatch(db: Db): Promise<string[]> {
-  const rows = await db.select({ normalized: ngWords.normalized }).from(ngWords);
-  return rows.map((r) => r.normalized);
+  const rows = await db.select({ word: ngWords.word }).from(ngWords);
+  return [...new Set(rows.map((r) => normalizeForMatch(r.word)).filter((w) => w.length > 0))];
 }
 
 /** 追加する。同じ言葉(ならして同じもの)がすでにあれば false */
