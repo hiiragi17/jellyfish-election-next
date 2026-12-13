@@ -2,6 +2,7 @@
  * クラゲの写真(#12)。どれも Wikimedia Commons の、再配布できるライセンス(CC0 / パブリックドメイン / CC BY / CC BY-SA)のもの。
  *
  * - 元の写真を幅 1200px ほどの WebP に縮めて `public/jellyfish/<file>` に置いている(縮小は「改変」にあたるので、そのことも表記する)。
+ *   切り抜きや余白など、縮小のほかに手を加えたときは `credit.edit` に書く。
  * - 代替テキスト(`alt`)は写真に写っているものを自分の言葉で書く。
  * - seed(`pnpm db:seed`)は、写真がまだ入っていないクラゲにだけ、ここの写真を入れる(管理画面で変えた写真は上書きしない)。
  * - 追加・変更したら `docs/credits.md` にも書く。
@@ -15,6 +16,8 @@ export type PhotoCredit = {
   licenseUrl: string | null;
   /** Commons のファイルページ */
   sourceUrl: string;
+  /** 縮小のほかに加えた加工(切り抜き・余白など)。縮小だけなら書かない */
+  edit?: string;
 };
 
 export type JellyfishPhoto = {
@@ -502,12 +505,13 @@ export const PHOTOS: readonly JellyfishPhoto[] = [
   {
     slug: "hitodamakurage",
     file: "hitodamakurage.webp",
-    alt: "ヒトダマクラゲ(Cyanea lamarckii)の写真",
+    alt: "緑がかった海の中を、青紫のかさから細い触手を長く垂らして泳ぐヒトダマクラゲ(Cyanea lamarckii)の写真",
     credit: {
-      author: "Camille Hervy",
+      author: "Erling Svensen/Ocean Photo",
       license: "CC BY 4.0",
       licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
-      sourceUrl: "https://commons.wikimedia.org/wiki/File:G%C3%A9latineux_bleu_(Cyanea_lamarckii)_(Ifremer_00674-78559).jpg",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Bl%C3%A5_brennmanet_(Cyanea_lamarckii).jpg",
+      edit: "かさのまわりを横長に切り抜き",
     },
   },
   {
@@ -535,12 +539,13 @@ export const PHOTOS: readonly JellyfishPhoto[] = [
   {
     slug: "mizukurage",
     file: "mizukurage.webp",
-    alt: "ミズクラゲ(Aurelia coerulea)の写真",
+    alt: "黒い背景に青く光る、四つ葉のような模様の透けたかさを持つ、ミズクラゲの仲間(Aurelia aurita)の写真",
     credit: {
-      author: "Se Lena",
-      license: "CC BY 4.0",
-      licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
-      sourceUrl: "https://commons.wikimedia.org/wiki/File:Aurelia_coerulea_30149362.jpg",
+      author: "Hans Hillewaert",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Aurelia_aurita_2.jpg",
+      edit: "左右に黒い余白を足し",
     },
   },
   {

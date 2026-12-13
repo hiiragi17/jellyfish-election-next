@@ -16,7 +16,7 @@ export default function CreditsPage() {
     <main className="vote-page references-page">
       <h1 className="vote-title">写真のクレジット</h1>
       <p className="vote-lead">
-        クラゲの写真は、Wikimedia Commons で自由に使えるライセンスで公開されているものをお借りしています。どれも元の写真を縮小して使っています。撮影したみなさんに感謝します。
+        クラゲの写真は、Wikimedia Commons で自由に使えるライセンスで公開されているものをお借りしています。どれも元の写真を縮小して使っています(一部は切り抜きや余白の追加もしています)。撮影したみなさんに感謝します。
       </p>
       {PHOTOS.length === 0 ? (
         <p className="vote-lead">いまは写真を使っていません。</p>
