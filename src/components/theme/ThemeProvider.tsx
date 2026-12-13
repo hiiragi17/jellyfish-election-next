@@ -48,14 +48,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [storedMode, setMode] = useState<ThemeMode>("auto");
   const mode: ThemeMode = isAdmin ? storedMode : "auto";
   const [theme, setTheme] = useState<ThemeName | null>(null);
-  // 保存値を読み終えるまで data-theme を触らない(読む前の "auto" で上書きすると、手動で選んだテーマが一瞬ちらつく)
-  const [ready, setReady] = useState(false);
+  // どちら側(管理画面か公開側か)として準備を終えたか。今いる側と揃うまで data-theme を触らない
+  // (読む前の "auto" で上書きすると、手動で選んだテーマが一瞬ちらつく)
+  const [preparedFor, setPreparedFor] = useState<boolean | null>(null);
+  const ready = preparedFor === isAdmin;
 
   useEffect(() => {
+    // 保存値を読むのは管理画面だけ。公開側では localStorage に触らない(#73)
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 外部(localStorage)の値をマウント後に反映する
-    setMode(readStoredMode());
-    setReady(true);
-  }, []);
+    if (isAdmin) setMode(readStoredMode());
+    setPreparedFor(isAdmin);
+  }, [isAdmin]);
 
   useEffect(() => {
     if (!ready) return;

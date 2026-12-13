@@ -66,6 +66,34 @@ describe("ThemeToggle", () => {
       expect(document.documentElement).toHaveAttribute("data-theme", "day");
     });
 
+    it("公開側では localStorage を読まない", () => {
+      const getItem = vi.spyOn(Storage.prototype, "getItem");
+      pathname.value = "/vote/mizukurage";
+      render(<ThemeProvider>{null}</ThemeProvider>);
+      expect(getItem).not.toHaveBeenCalled();
+      getItem.mockRestore();
+    });
+
+    it("公開側から管理画面へ移ると、保存した選択がちらつかずに効く", () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 0, 1, 12, 0));
+      localStorage.setItem(THEME_STORAGE_KEY, "night");
+      pathname.value = "/";
+      const { rerender } = render(<ThemeProvider>{null}</ThemeProvider>);
+      expect(document.documentElement).toHaveAttribute("data-theme", "day");
+      const original = document.documentElement.setAttribute.bind(document.documentElement);
+      const seen: string[] = [];
+      const spy = vi.spyOn(document.documentElement, "setAttribute").mockImplementation((name, value) => {
+        if (name === "data-theme") seen.push(value);
+        original(name, value);
+      });
+      pathname.value = "/admin";
+      rerender(<ThemeProvider>{null}</ThemeProvider>);
+      expect(document.documentElement).toHaveAttribute("data-theme", "night");
+      expect(seen).toEqual(["night"]);
+      spy.mockRestore();
+    });
+
     it("管理画面から公開側へ移ると、選んだテーマから時刻のテーマに戻る", () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date(2026, 0, 1, 12, 0));
