@@ -12,16 +12,19 @@ import { charCount, NG_WORD_MAX } from "./limits";
 const BLOCK_NOTE_MAX = 40;
 
 /**
- * 照合用に表記ゆれをならす: 全角/半角(NFKC)、大文字/小文字、カタカナ/ひらがな をそろえ、
- * 空白・記号を取り除く(「バ カ」「ば.か」のような、間に何かを挟む書き方も同じとみなす)。
+ * 照合用に表記ゆれをならす: 全角/半角(NFKC)、大文字/小文字、カタカナ/ひらがな(踊り字「ヽヾ」も)をそろえ、
+ * 空白・記号・見えない書式文字(ソフトハイフンやゼロ幅スペースなど)を取り除く
+ * (「バ カ」「ば.か」のような、間に何かを挟む書き方も同じとみなす)。
+ * 取り除いたあとで NFC をかけ直し、「ﾊ ﾞｶ」のように空白で離れていた濁点もくっつける。
  * 長音符「ー」は記号ではなく文字として残す。
  */
 export function normalizeForMatch(s: string): string {
   return s
     .normalize("NFKC")
     .toLowerCase()
-    .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60))
-    .replace(/[\s\p{P}\p{S}]/gu, "");
+    .replace(/[\s\p{P}\p{S}\p{Cf}]/gu, "")
+    .normalize("NFC")
+    .replace(/[\u30a1-\u30f6\u30fd\u30fe]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 }
 
 /** 本文やニックネームに、NG ワード(ならしたもの)のどれかが含まれるか */

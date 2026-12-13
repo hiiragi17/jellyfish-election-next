@@ -35,6 +35,12 @@ describe("normalizeForMatch / containsNgWord", () => {
     expect(normalizeForMatch("バ カ")).toBe("ばか");
     expect(normalizeForMatch("ﾊﾞｶ")).toBe("ばか");
     expect(normalizeForMatch("ば.か!")).toBe("ばか");
+    // 空白で離れた濁点はくっつけ、見えない書式文字は取り除く
+    expect(normalizeForMatch("ﾊ ﾞｶ")).toBe("ばか");
+    expect(normalizeForMatch("ば\u00adか")).toBe("ばか");
+    expect(normalizeForMatch("ば\u200bか")).toBe("ばか");
+    // 踊り字もひらがなにそろえる
+    expect(normalizeForMatch("イスヾ")).toBe(normalizeForMatch("いすゞ"));
     // 長音符は文字として残す
     expect(normalizeForMatch("ブーブー")).toBe("ぶーぶー");
   });

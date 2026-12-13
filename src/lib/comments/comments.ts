@@ -97,7 +97,14 @@ export async function postComment(
       returning id
     `);
     const [row] = rowsOf<{ id: number | string }>(inserted);
-    if (row) return { ok: true, id: Number(row.id) };
+    if (row) {
+      // INSERT の途中でブロックと一括削除が済んでいた場合、この行は消されずに残る。保存のあとにもう一度確かめて取り消す
+      if ((await countOne(db, sql`select count(*)::int as n from (${blocked}) b`)) > 0) {
+        await db.execute(sql`delete from comments where id = ${row.id}`);
+        return { ok: false, reason: "blocked" };
+      }
+      return { ok: true, id: Number(row.id) };
+    }
 
     // 入らなかった理由を、優先度の高い順に調べる
     if ((await countOne(db, sql`select count(*)::int as n from (${blocked}) b`)) > 0) return { ok: false, reason: "blocked" };

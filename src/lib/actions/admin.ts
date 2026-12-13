@@ -108,7 +108,9 @@ export async function removeComment(id: number): Promise<void> {
 /** コメントを書いた人(Cookie)か回線(IP)をブロックし、その人(回線)のコメントをまとめて消す(#80) */
 export async function blockAuthor(commentId: number, kind: BlockKind): Promise<void> {
   await ensureAdmin();
-  await blockCommentAuthor(getDb(), commentId, kind);
+  const result = await blockCommentAuthor(getDb(), commentId, kind);
+  // 別の画面で先に消されていると、だれをブロックするか分からない
+  if (!result) redirect("/admin/comments?done=missing");
   expireTags([CACHE_TAGS.comments]);
   redirect("/admin/comments?done=blocked");
 }

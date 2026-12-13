@@ -247,4 +247,10 @@ describe("荒らし対策(#80)", () => {
     await expect(unblock(b.id)).rejects.toThrow("REDIRECT:/admin/moderation?done=unblocked");
     expect(await db.$count(commentBlocks)).toBe(0);
   });
+
+  it("対象のコメントがもう無ければ、ブロックせずにそのことを知らせる", async () => {
+    signIn();
+    await expect(blockAuthor(999, "voter")).rejects.toThrow("REDIRECT:/admin/comments?done=missing");
+    expect(await db.$count(commentBlocks)).toBe(0);
+  });
 });
