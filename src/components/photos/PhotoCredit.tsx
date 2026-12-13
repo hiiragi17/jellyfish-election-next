@@ -20,7 +20,7 @@ export function PhotoCredit({ file, className = "photo-credit" }: { file: string
         Wikimedia Commons
         <span className="sr-only">(新しいタブで開きます)</span>
       </a>
-      (縮小して使用)
+      ({credit.edit ? `${credit.edit}、縮小して使用` : "縮小して使用"})
     </p>
   );
 }

@@ -2,7 +2,7 @@
 
 使った写真・素材は、ここに必ず記録する(公開前の確認用)。
 
-クラゲの写真(#12)は、どれも Wikimedia Commons から取り、幅 1200px の WebP に縮小して `public/jellyfish/` に置いている。サイトでは各写真の下と `/credits` ページにクレジットを出す。
+クラゲの写真(#12)は、どれも Wikimedia Commons から取り、幅 1200px の WebP に縮小して `public/jellyfish/` に置いている(縮小のほかに手を加えたものは、クレジット表記にそれも書く)。サイトでは各写真の下と `/credits` ページにクレジットを出す。
 
 | ファイル | 出典(URL) | 作者 | ライセンス | クレジット表記 |
 |---|---|---|---|---|
@@ -49,8 +49,8 @@
 | higasakurage.webp | https://commons.wikimedia.org/wiki/File:Haliclystus_stejnegeri_1.jpg | Minette Layne | CC BY-SA 2.0 (https://creativecommons.org/licenses/by-sa/2.0/) | 写真: Minette Layne / CC BY-SA 2.0 / Wikimedia Commons(縮小して使用) |
 | hizenkurage.webp | https://commons.wikimedia.org/wiki/File:Rhopilema_hispidum_(71152794).jpg | 呂一起(Lu i-chi) | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 写真: 呂一起(Lu i-chi) / CC BY 4.0 / Wikimedia Commons(縮小して使用) |
 | bizenkurage.webp | https://commons.wikimedia.org/wiki/File:Rhopilema_asamushi_Kaiyukan_2.jpg | Totti | CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) | 写真: Totti / CC BY-SA 4.0 / Wikimedia Commons(縮小して使用) |
-| hitodamakurage.webp | https://commons.wikimedia.org/wiki/File:G%C3%A9latineux_bleu_(Cyanea_lamarckii)_(Ifremer_00674-78559).jpg | Camille Hervy | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 写真: Camille Hervy / CC BY 4.0 / Wikimedia Commons(縮小して使用) |
+| hitodamakurage.webp | https://commons.wikimedia.org/wiki/File:Bl%C3%A5_brennmanet_(Cyanea_lamarckii).jpg | Erling Svensen/Ocean Photo | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 写真: Erling Svensen/Ocean Photo / CC BY 4.0 / Wikimedia Commons(かさのまわりを横長に切り抜き、縮小して使用) |
 | plocamiaseanettle.webp | https://commons.wikimedia.org/wiki/File:Chrysaora_plocamia_03.jpg | Σ64 | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 写真: Σ64 / CC BY 4.0 / Wikimedia Commons(縮小して使用) |
 | mamizukurage.webp | https://commons.wikimedia.org/wiki/File:Craspedacusta_sowerbyi_by_OpenCage.jpg | OpenCage | CC BY-SA 2.5 (https://creativecommons.org/licenses/by-sa/2.5/) | 写真: OpenCage / CC BY-SA 2.5 / Wikimedia Commons(縮小して使用) |
-| mizukurage.webp | https://commons.wikimedia.org/wiki/File:Aurelia_coerulea_30149362.jpg | Se Lena | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 写真: Se Lena / CC BY 4.0 / Wikimedia Commons(縮小して使用) |
+| mizukurage.webp | https://commons.wikimedia.org/wiki/File:Aurelia_aurita_2.jpg | Hans Hillewaert | CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) | 写真: Hans Hillewaert / CC BY-SA 4.0 / Wikimedia Commons(左右に黒い余白を足し、縮小して使用) |
 | yanagikurage.webp | https://commons.wikimedia.org/wiki/File:02-Meduses-Chrysaora_fuscescens-Nausicaa-07-2024-Luc-Viatour.jpg | Luc Viatour / https://Lucnix.be | CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/) | 写真: Luc Viatour / https://Lucnix.be / CC BY-SA 3.0 / Wikimedia Commons(縮小して使用) |
