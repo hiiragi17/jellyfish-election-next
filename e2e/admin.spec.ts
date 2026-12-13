@@ -154,6 +154,7 @@ test.describe("管理画面のアクセシビリティ", () => {
     { name: "回の一覧", path: "/admin/elections" },
     { name: "回の追加", path: "/admin/elections/new" },
     { name: "コメントの一覧", path: "/admin/comments" },
+    { name: "荒らし対策", path: "/admin/moderation" },
   ];
   for (const theme of THEMES) {
     for (const vp of VIEWPORTS) {

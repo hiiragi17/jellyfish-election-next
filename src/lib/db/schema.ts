@@ -143,6 +143,35 @@ export const comments = pgTable(
   ],
 );
 
+/**
+ * NG ワード(#80)。本文かニックネームに含まれていたらコメントを受け付けない。管理画面で足し引きする。
+ * `normalized` は表記ゆれ(全角/半角・大文字/小文字・カタカナ/ひらがな・空白)をならしたもので、照合と重複の判定に使う。
+ */
+export const ngWords = pgTable("ng_words", {
+  id: serial("id").primaryKey(),
+  /** 管理画面で入力したままの言葉(一覧に出す) */
+  word: text("word").notNull(),
+  normalized: text("normalized").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * コメントのブロック(#80)。`kind` が "voter" なら投稿者 Cookie、"ip" なら回線のハッシュ。
+ * どちらもコメントと同じハッシュで、生の値は持たない。解除すると行ごと消す。
+ */
+export const commentBlocks = pgTable(
+  "comment_blocks",
+  {
+    id: serial("id").primaryKey(),
+    kind: text("kind", { enum: ["voter", "ip"] }).notNull(),
+    hash: text("hash").notNull(),
+    /** どのコメントでブロックしたかの控え(管理画面で見分けるため。本文の先頭だけ) */
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("comment_blocks_kind_hash_uq").on(t.kind, t.hash)],
+);
+
 export type Jellyfish = typeof jellyfishes.$inferSelect;
 export type NewJellyfish = typeof jellyfishes.$inferInsert;
 export type Election = typeof elections.$inferSelect;
@@ -150,3 +179,5 @@ export type NewElection = typeof elections.$inferInsert;
 export type Vote = typeof votes.$inferSelect;
 export type NewVote = typeof votes.$inferInsert;
 export type Comment = typeof comments.$inferSelect;
+export type NgWord = typeof ngWords.$inferSelect;
+export type CommentBlock = typeof commentBlocks.$inferSelect;

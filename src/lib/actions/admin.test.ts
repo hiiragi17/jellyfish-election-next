@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "@/lib/db/testing";
-import { comments, elections, jellyfishes, votes } from "@/lib/db/schema";
+import { commentBlocks, comments, elections, jellyfishes, ngWords, votes } from "@/lib/db/schema";
 import { ADMIN_COOKIE, createSessionToken } from "@/lib/admin/session";
 import { updateTag } from "next/cache";
 
@@ -21,7 +21,18 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import { login, logout, removeComment, removeJellyfish, saveElection, saveJellyfish } from "./admin";
+import {
+  addNgWord,
+  blockAuthor,
+  login,
+  logout,
+  removeComment,
+  removeJellyfish,
+  removeNgWord,
+  saveElection,
+  saveJellyfish,
+  unblock,
+} from "./admin";
 
 const config = { password: "correct horse battery", secret: "s".repeat(32) };
 
@@ -198,5 +209,42 @@ describe("公開ページのキャッシュ(#68)", () => {
     await saveJellyfish(null, {}, fd({ ...jellyfish, slug: "mizu" }));
     await saveElection(null, {}, fd({ slug: "e2", title: "第2回", startsOn: "2026-01-20", endsOn: "2026-02-10" }));
     expect(tags()).toEqual([]);
+  });
+});
+
+describe("荒らし対策(#80)", () => {
+  const base = { jellyfishId: 1, body: "荒らし", voterHash: "v1", ipHash: "ip1", voterSlot: 1, ipSlot: 1 };
+
+  it("ログインしていなければ、どれもログイン画面へ送り、何も変えない", async () => {
+    const [row] = await db.insert(comments).values(base).returning();
+    await expect(addNgWord({}, fd({ word: "ばか" }))).rejects.toThrow("REDIRECT:/admin/login");
+    await expect(removeNgWord(1)).rejects.toThrow("REDIRECT:/admin/login");
+    await expect(blockAuthor(row.id, "voter")).rejects.toThrow("REDIRECT:/admin/login");
+    await expect(unblock(1)).rejects.toThrow("REDIRECT:/admin/login");
+    expect(await db.$count(ngWords)).toBe(0);
+    expect(await db.$count(commentBlocks)).toBe(0);
+    expect(await db.$count(comments)).toBe(1);
+  });
+
+  it("NG ワードを足して消せる。入力の誤りと重なりはフォームに返す", async () => {
+    signIn();
+    expect(await addNgWord({}, fd({ word: "  " }))).toEqual({ error: "言葉を入力してください", value: "  " });
+    await expect(addNgWord({}, fd({ word: "バカ" }))).rejects.toThrow("REDIRECT:/admin/moderation?done=created");
+    expect(await addNgWord({}, fd({ word: "ばか" }))).toEqual({ error: "同じ言葉がすでに登録されています", value: "ばか" });
+    const [w] = await db.select().from(ngWords);
+    await expect(removeNgWord(w.id)).rejects.toThrow("REDIRECT:/admin/moderation?done=deleted");
+    expect(await db.$count(ngWords)).toBe(0);
+  });
+
+  it("書いた人をブロックするとコメントが消え、解除できる", async () => {
+    signIn();
+    const [row] = await db.insert(comments).values([base, { ...base, body: "ふつう", voterHash: "v2", voterSlot: 1, ipSlot: 2 }]).returning();
+    await expect(blockAuthor(row.id, "voter")).rejects.toThrow("REDIRECT:/admin/comments?done=blocked");
+    expect((await db.select().from(comments)).map((c) => c.voterHash)).toEqual(["v2"]);
+    const [b] = await db.select().from(commentBlocks);
+    expect(b).toMatchObject({ kind: "voter", hash: "v1", note: "荒らし" });
+    expect(vi.mocked(updateTag)).toHaveBeenCalled();
+    await expect(unblock(b.id)).rejects.toThrow("REDIRECT:/admin/moderation?done=unblocked");
+    expect(await db.$count(commentBlocks)).toBe(0);
   });
 });
