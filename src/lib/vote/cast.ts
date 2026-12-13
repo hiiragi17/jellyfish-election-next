@@ -31,8 +31,14 @@ export async function getRemainingVotes(db: Db, { electionId, voterHash }: Omit<
   return Math.max(0, DAILY_VOTES - used);
 }
 
-/** 競合で枠を取り合って負けたときの再試行の上限(3票の枠しかないので、数回で必ず決着する)。 */
-const MAX_ATTEMPTS = 5;
+/**
+ * 枠を取り合って負けたときの再試行の上限。
+ * 負けるのは、別のリクエストが同じ日の自分の枠か、同じ IP のその日の枠を1つ埋めたとき。
+ * なので負けは1日につき最大で「1日の票数 + IP の1日の上限」回で、その前に上限に当たって理由が決まる。
+ * 再試行のあいだに日付(JST の0時)をまたぐと数え直しになるので、2日分を見込む
+ * (再試行は一瞬で終わるので、2回またぐことはない)。空き枠があるのに、負けが続いたせいで断ることはない。
+ */
+const MAX_ATTEMPTS = 2 * (DAILY_VOTES + IP_DAILY_CAP) + 1;
 
 /**
  * 1票入れる。
@@ -79,5 +85,6 @@ export async function castVote(db: Db, voter: Voter & { jellyfishId: number }): 
     if (burst >= IP_BURST_CAP) return { ok: false, reason: "too_fast", remaining };
     // どの上限にも当たっていない = 同時に届いた別のリクエストと枠を取り合って負けた。もう一度試す
   }
+  // ここに来るのは、取り合いの途中で日付を2回またぐような、まず起きない場合だけ。少し待てば入れられる
   return { ok: false, reason: "too_fast", remaining: await getRemainingVotes(db, voter) };
 }
