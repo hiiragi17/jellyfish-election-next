@@ -125,9 +125,9 @@ describe("過去の回の結果", () => {
     expect(meta.title).toBe("第1回の結果");
     expect(meta.description).toBe("クラゲ総選挙「第1回」の最終結果。1位は名a(全3票)。");
     expect(meta.openGraph).toMatchObject({ title: "第1回の結果 | クラゲ総選挙", url: "/ranking/r1" });
-    // 画像は書かない(opengraph-image・twitter-image を使う)
-    expect(meta.openGraph).not.toHaveProperty("images");
-    expect(meta.twitter).not.toHaveProperty("images");
+    // 画像の URL に総票数を付ける(票が入ると変わり、X などが古い画像を使い回さない)
+    expect(meta.openGraph).toMatchObject({ images: [{ url: expect.stringMatching(/^\/ranking\/r1\/opengraph-image\?v=[0-9a-z]+$/) }] });
+    expect(meta.twitter).toMatchObject({ images: [{ url: expect.stringMatching(/^\/ranking\/r1\/twitter-image\?v=[0-9a-z]+$/) }] });
   });
 
   it("終わった回は『結果を共有』。文面は1位の名前つきで、URL はその回のページ", async () => {
@@ -137,6 +137,7 @@ describe("過去の回の結果", () => {
     const url = new URL(href ?? "");
     expect(url.searchParams.get("text")).toBe("クラゲ総選挙「第1回」の結果、1位は名a! #クラゲ総選挙");
     expect(new URL(url.searchParams.get("url") ?? "").pathname).toBe("/ranking/r1");
+    expect(new URL(url.searchParams.get("url") ?? "").searchParams.get("v")).toBeTruthy();
   });
 
   it("票が入っていない回は、共有を出さない。/ranking の説明文もそう書く", async () => {

@@ -6,6 +6,7 @@ import { RevealShow } from "./RevealShow";
 import type { RankedJellyfish } from "@/lib/db/queries";
 import { rankingPageUrl, resultShareText } from "@/lib/share/share";
 import { siteUrl } from "@/lib/site";
+import { rankingVersion } from "@/lib/vote/ranking-version";
 import type { RankingPageData, RoundLink } from "@/lib/vote/page-data";
 
 const votesText = (n: number) => `${n.toLocaleString("ja-JP")} 票`;
@@ -159,7 +160,7 @@ export function RankingView({ data }: { data: Exclude<RankingPageData, { status:
           </h2>
           <ShareButtons
             text={resultShareText({ title: election.title, open, firstNames: firsts.map((f) => f.name) })}
-            url={rankingPageUrl(siteUrl(), election.slug)}
+            url={rankingPageUrl(siteUrl(), election.slug, rankingVersion(data))}
             subject={`${election.title}の${open ? "途中経過" : "結果"}`}
           />
         </section>

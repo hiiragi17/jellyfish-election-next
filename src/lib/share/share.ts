@@ -32,6 +32,8 @@ export function resultShareText({ title, open, firstNames }: { title: string; op
 }
 
 /** 回ごとの開票結果ページの絶対 URL(新しい回が始まっても、共有した回の結果を指したままにする)。 */
-export function rankingPageUrl(base: string, slug: string): string {
-  return `${base}/ranking/${encodeURIComponent(slug)}`;
+export function rankingPageUrl(base: string, slug: string, version?: string): string {
+  const url = `${base}/ranking/${encodeURIComponent(slug)}`;
+  // カードの版を付けた別の URL にして、X などが前のカードを使い回さないようにする
+  return version === undefined ? url : `${url}?v=${version}`;
 }
