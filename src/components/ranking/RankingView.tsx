@@ -159,7 +159,7 @@ export function RankingView({ data }: { data: Exclude<RankingPageData, { status:
           </h2>
           <ShareButtons
             text={resultShareText({ title: election.title, open, firstNames: firsts.map((f) => f.name) })}
-            url={rankingPageUrl(siteUrl(), election.slug)}
+            url={rankingPageUrl(siteUrl(), election.slug, total)}
             subject={`${election.title}の${open ? "途中経過" : "結果"}`}
           />
         </section>
