@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import { TankMaker } from "./TankMaker";
 
@@ -79,5 +79,17 @@ describe("手順3「ながめる」と紹介カード", () => {
     fireEvent.click(screen.getByRole("button", { name: "ミズクラゲの紹介を見る" }));
     expect(c.querySelector(".tk-tank .tk-focus")).toBeNull();
     expect(c.querySelector(".tk-focus-out")).not.toBeNull();
+  });
+
+  describe("スマホ幅", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("横長の水槽でも、紹介カードは水槽の外に出る(低い水槽で切れないように)", () => {
+      vi.stubGlobal("matchMedia", (q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} }));
+      const c = openWatch();
+      fireEvent.click(screen.getByRole("button", { name: "ミズクラゲの紹介を見る" }));
+      expect(c.querySelector(".tk-tank .tk-focus")).toBeNull();
+      expect(c.querySelector(".tk-focus-out")).not.toBeNull();
+    });
   });
 });
