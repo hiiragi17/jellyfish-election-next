@@ -123,4 +123,41 @@ describe("TankMaker の保存(#96)", () => {
       vi.useRealTimers();
     }
   });
+
+  it("保存の待ち時間のうちにページを離れても、最後の変更が残る", () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(card("ミズクラゲ"));
+      unmount();
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!)).toMatchObject({ picks: { mizukurage: 1 } });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("「ぜんぶ外す」の直後にページを離れても、保存が消える", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 2 }, config: {} }));
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(screen.getByRole("button", { name: "ぜんぶ外す" }));
+      unmount();
+      expect(localStorage.getItem("jellyfish-election:tank")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("タブを閉じる(pagehide)ときも確定する", () => {
+    vi.useFakeTimers();
+    try {
+      render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(card("ミズクラゲ"));
+      window.dispatchEvent(new Event("pagehide"));
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!)).toMatchObject({ picks: { mizukurage: 1 } });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
