@@ -1,16 +1,150 @@
 {
-  "v": 3,
-  "createdOnFiles": { "v": 1, "at": "2026-12-02T12:00:00Z" },
-  "title": "クラゲ総選挙 デザインモック",
-  "launch": { "view": "canvas" },
-  "boards": {
-    "Main.dc.html": { "x": 0, "y": 0, "w": 1280, "h": 1950, "title": "トップ(自動・切り替えボタン付き)", "expand": "fill", "is_interactive": true },
-    "Top-Day.dc.html": { "x": 1360, "y": 0, "w": 1280, "h": 1950, "title": "トップ(昼)", "expand": "fill" },
-    "Top-Dusk.dc.html": { "x": 2720, "y": 0, "w": 1280, "h": 1950, "title": "トップ(夕方)", "expand": "fill" },
-    "Vote.dc.html": { "x": 0, "y": 2070, "w": 1280, "h": 1600, "title": "投票一覧(自動)", "expand": "fill" },
-    "Ranking.dc.html": { "x": 1360, "y": 2070, "w": 1280, "h": 1750, "title": "開票結果(自動)", "expand": "fill" }
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-02T12:00:00Z"
+ },
+ "title": "クラゲ総選挙 デザインモック",
+ "launch": {
+  "view": "canvas"
+ },
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 1950,
+   "title": "トップ(自動・切り替えボタン付き)",
+   "expand": "fill",
+   "is_interactive": true
   },
-  "order": ["Main.dc.html", "Top-Day.dc.html", "Top-Dusk.dc.html", "Vote.dc.html", "Ranking.dc.html"],
-  "notes": {},
-  "designSystems": []
+  "Top-Day.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 1950,
+   "title": "トップ(昼)",
+   "expand": "fill"
+  },
+  "Top-Dusk.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 1280,
+   "h": 1950,
+   "title": "トップ(夕方)",
+   "expand": "fill"
+  },
+  "Vote.dc.html": {
+   "x": 0,
+   "y": 2070,
+   "w": 1280,
+   "h": 1600,
+   "title": "投票一覧(自動)",
+   "expand": "fill"
+  },
+  "Ranking.dc.html": {
+   "x": 1360,
+   "y": 2070,
+   "w": 1280,
+   "h": 1750,
+   "title": "開票結果(自動)",
+   "expand": "fill"
+  },
+  "Kurage.dc.html": {
+   "x": 2720,
+   "y": 2070,
+   "w": 200,
+   "h": 280,
+   "title": "クラゲの部品(形は props で切り替え)"
+  },
+  "Tank.dc.html": {
+   "x": 0,
+   "y": 4200,
+   "w": 1280,
+   "h": 1900,
+   "title": "水槽をつくる(クラゲをえらぶ)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Tank-Setup.dc.html": {
+   "x": 1360,
+   "y": 4200,
+   "w": 1280,
+   "h": 1400,
+   "title": "水槽をととのえる",
+   "expand": "fill"
+  },
+  "Tank-Watch.dc.html": {
+   "x": 2720,
+   "y": 4200,
+   "w": 1280,
+   "h": 1400,
+   "title": "水槽をながめる",
+   "expand": "fill"
+  },
+  "Tank-Round.dc.html": {
+   "x": 4080,
+   "y": 4200,
+   "w": 1280,
+   "h": 1800,
+   "title": "丸い水槽をながめる(12匹)",
+   "expand": "fill"
+  },
+  "Tank-Phone-Pick.dc.html": {
+   "x": 0,
+   "y": 6560,
+   "w": 390,
+   "h": 3800,
+   "title": "スマホ:クラゲをえらぶ",
+   "expand": "fill"
+  },
+  "Tank-Phone-Setup.dc.html": {
+   "x": 470,
+   "y": 6560,
+   "w": 390,
+   "h": 1900,
+   "title": "スマホ:水槽をととのえる(丸)",
+   "expand": "fill"
+  },
+  "Tank-Phone-Watch.dc.html": {
+   "x": 940,
+   "y": 6560,
+   "w": 390,
+   "h": 1500,
+   "title": "スマホ:丸い水槽をながめる",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Top-Day.dc.html",
+  "Top-Dusk.dc.html",
+  "Vote.dc.html",
+  "Ranking.dc.html",
+  "Kurage.dc.html",
+  "Tank.dc.html",
+  "Tank-Setup.dc.html",
+  "Tank-Watch.dc.html",
+  "Tank-Round.dc.html",
+  "Tank-Phone-Pick.dc.html",
+  "Tank-Phone-Setup.dc.html",
+  "Tank-Phone-Watch.dc.html"
+ ],
+ "notes": {
+  "tank": {
+   "x": 0,
+   "y": 3960,
+   "text": "水槽づくり(新機能)",
+   "kind": "title1",
+   "maxW": 5400
+  },
+  "tank-phone": {
+   "x": 0,
+   "y": 6300,
+   "text": "スマホ幅(390px)",
+   "kind": "title1",
+   "maxW": 1330
+  }
+ },
+ "designSystems": []
 }
