@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { DEFAULT_TANK_CONFIG } from "@/lib/tank/config";
+import { DEFAULT_TANK_CONFIG, type TankConfig } from "@/lib/tank/config";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import { add, remove, totalOf, type Picks } from "@/lib/tank/selection";
 import { PickStep } from "./PickStep";
+import { SetupStep } from "./SetupStep";
 import { Tank } from "./Tank";
 
 export type TankStep = "pick" | "tank" | "watch";
@@ -19,6 +20,7 @@ const STEPS: readonly { key: TankStep; label: string }[] = [
 export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish[] }) {
   const [step, setStep] = useState<TankStep>("pick");
   const [picks, setPicks] = useState<Picks>({});
+  const [config, setConfig] = useState<TankConfig>(DEFAULT_TANK_CONFIG);
   const empty = totalOf(picks) === 0;
   // 0 匹になったら、手順1に戻す(2・3 は押せない)
   const current: TankStep = empty ? "pick" : step;
@@ -52,10 +54,20 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
           onClear={() => setPicks({})}
           onNext={() => setStep("tank")}
         />
+      ) : current === "tank" ? (
+        <SetupStep
+          picks={picks}
+          order={order}
+          names={names}
+          config={config}
+          onChange={(patch) => setConfig((c) => ({ ...c, ...patch }))}
+          onWatch={() => setStep("watch")}
+          onBack={() => setStep("pick")}
+        />
       ) : (
-        // 手順2・3 の画面は、このあと(#94・#95)で作る。それまでは水槽だけ見える
+        // 手順3 の画面は、このあと(#95)で作る。それまでは水槽だけ見える
         <div className="tk-stage">
-          <Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} showPlate={current === "watch"} />
+          <Tank picks={picks} order={order} names={names} config={config} showPlate />
         </div>
       )}
     </>

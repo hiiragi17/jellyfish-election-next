@@ -1986,3 +1986,25 @@ div.tk-fish{cursor:default}
   .tk-card{padding:10px 4px;border-radius:18px}
   .tk-side{padding:20px}
 }
+
+/* 水槽づくり: 手順2「水槽をととのえる」(#94) */
+.tk-setup{margin-top:32px;display:flex;flex-wrap:wrap;align-items:flex-start;gap:32px}
+.tk-setup-preview{flex:999 1 560px;min-width:0}
+.tk-settings{flex:1 1 320px;padding:26px;display:flex;flex-direction:column;gap:26px}
+.tk-group{margin:0;padding:0;border:0;min-width:0}
+.tk-group-title{display:block;padding:0;font-size:1.125rem;font-weight:900}
+.tk-group-body{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px}
+.tk-opt{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:96px;padding:12px 10px;border-radius:18px;border:2px solid var(--border);background:var(--card);color:var(--text);font:inherit;font-weight:700;font-size:.875rem;cursor:pointer}
+.tk-opt.on{border-color:var(--accent);box-shadow:0 0 18px var(--glow)}
+.tk-opt:focus-visible,.tk-input:focus-visible{outline:3px solid var(--accent-text);outline-offset:3px}
+.tk-swatch{display:block;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.8);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.tk-shape-icon{display:block;border:3px solid currentColor;box-sizing:border-box}
+.tk-icon-wide{width:36px;height:20px;border-radius:6px}
+.tk-icon-round{width:28px;height:28px;border-radius:50%}
+.tk-icon-tall{width:22px;height:30px;border-radius:8px}
+.tk-input{margin-top:12px;width:100%;box-sizing:border-box;min-height:48px;padding:0 16px;border-radius:14px;border:2px solid var(--border);background:var(--card);color:var(--text);font:inherit;font-size:1rem;font-weight:700}
+.tk-hint{margin:8px 0 0;font-size:.8125rem;color:var(--muted)}
+@media (max-width:600px){
+  .tk-settings{padding:20px}
+  .tk-opt{min-width:84px}
+}
