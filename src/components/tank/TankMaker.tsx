@@ -22,8 +22,10 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
   const [step, setStep] = useState<TankStep>("pick");
   const [picks, setPicks] = useState<Picks>({});
   const [config, setConfig] = useState<TankConfig>(DEFAULT_TANK_CONFIG);
-  // 保存した中身は、サーバー描画と食い違わないように、表示したあとで読む(読むまでは保存しない)
-  const restored = useRef(false);
+  // 保存した中身は、サーバー描画と食い違わないように、表示したあとで読む。
+  // 読んだ値が state に入る(restored が true になる)まで保存しない。ref にすると、初期値の空の状態を
+  // 保存してしまい、開発時の Strict Mode(2回マウント)で保存済みの水槽が消える。
+  const [restored, setRestored] = useState(false);
   const slugs = jellyfishes.map((j) => j.slug);
   const slugKey = slugs.join(",");
   useEffect(() => {
@@ -31,12 +33,12 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage は表示後にしか読めない
     setPicks(saved.picks);
     setConfig(saved.config);
-    restored.current = true;
+    setRestored(true);
   }, [slugKey]);
   // まだ書いていない最新の状態。デバウンス中に画面を離れても取りこぼさないために持つ
   const pending = useRef<{ picks: Picks; config: TankConfig } | null>(null);
   useEffect(() => {
-    if (!restored.current) return;
+    if (!restored) return;
     pending.current = { picks, config };
     // 設定の連打で毎回書かないよう、少し待ってから保存する
     const t = setTimeout(() => {
@@ -44,7 +46,7 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
       pending.current = null;
     }, 300);
     return () => clearTimeout(t);
-  }, [picks, config]);
+  }, [picks, config, restored]);
   useEffect(() => {
     const flush = () => {
       if (!pending.current) return;
