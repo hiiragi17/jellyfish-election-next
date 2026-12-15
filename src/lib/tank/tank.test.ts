@@ -78,11 +78,8 @@ describe("配置(placeFish)", () => {
   });
 
   it("まるい水槽では、全クラゲが円の内側に入る(泳ぎの振れ幅を含めない位置で確かめる)", () => {
-    const full: Picks = {};
+    const full: Picks = { obikurage: 5, echizenkurage: 5, kitayuureikurage: 2 };
     // 泳ぐ種を最大の12匹まで(いちばん大きい形を含める)
-    full.obikurage = 5;
-    full.echizenkurage = 5;
-    full.kitayuureikurage = 2;
     for (const p of [picks, full]) {
       for (const sand of [true, false]) {
         for (const f of placeFish(p, ORDER, { ...base, sand, shape: "round" })) {
