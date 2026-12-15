@@ -42,6 +42,15 @@ describe("選択(add / remove)", () => {
     add(p, "a");
     expect(p).toEqual({ a: 1 });
   });
+
+  it("slug が constructor のような継承名でも、0 匹から足せて、減らしても壊れない", () => {
+    const empty: Picks = {};
+    expect(canAdd(empty, "constructor")).toBe(true);
+    expect(add(empty, "constructor")).toEqual({ constructor: 1 });
+    expect(remove(empty, "constructor")).toBe(empty);
+    expect(remove({ constructor: 2 }, "constructor")).toEqual({ constructor: 1 });
+    expect(totalOf(add(empty, "toString"))).toBe(1);
+  });
 });
 
 describe("配置(placeFish)", () => {
