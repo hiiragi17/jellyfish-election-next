@@ -1872,3 +1872,30 @@ button.btn {
   color: var(--muted);
   text-align: right;
 }
+@media (prefers-reduced-motion:reduce){.stars,.far,.jf .t,.jf .b,.bob{animation:none!important}}
+
+/* 水槽づくり: クラゲの部品(Kurage.dc.html)。形はグループごと、色は種ごと(--c) */
+.kg{display:block;width:100%;height:100%;overflow:visible}
+.kg .bell{fill:var(--c);fill-opacity:.82;stroke:rgba(255,255,255,.75);stroke-width:2}
+.kg .clear{fill:var(--c);fill-opacity:.3;stroke:var(--c);stroke-width:2.5}
+.kg .tn{fill:none;stroke:var(--c);stroke-width:2.2;stroke-linecap:round;opacity:.8}
+.kg .arm{fill:none;stroke:var(--c);stroke-width:11;stroke-linecap:round;opacity:.5}
+.kg .lump{fill:var(--c);fill-opacity:.7;stroke:rgba(255,255,255,.6);stroke-width:1.5}
+.kg .mark{fill:none;stroke:rgba(255,255,255,.85);stroke-width:4}
+.kg .dark{fill:none;stroke:rgba(60,10,30,.3);stroke-width:6;stroke-linecap:round}
+.kg .dot{fill:#fff;fill-opacity:.75}
+.kg .comb{fill:none;stroke:#7ff3ff;stroke-width:4;stroke-linecap:round;stroke-dasharray:2 5;animation:kgRainbow 2.4s linear infinite}
+.kg .sw{transform-box:fill-box;transform-origin:50% 0;animation:sway 3.6s ease-in-out infinite alternate}
+.kg .pl{transform-box:fill-box;transform-origin:50% 100%;animation:pulse 3.2s ease-in-out infinite}
+.kg .rock{transform-box:fill-box;transform-origin:50% 100%;animation:kgRock 5s ease-in-out infinite alternate}
+.kg .wave{animation:kgWave 4s ease-in-out infinite alternate}
+.kg-still,.kg-still *{animation:none!important}
+@keyframes kgRainbow{0%{stroke:#7ff3ff}25%{stroke:#b9a4ff}50%{stroke:#ff9ecb}75%{stroke:#ffe38f}100%{stroke:#7ff3ff}}
+@keyframes kgRock{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+@keyframes kgWave{from{transform:translateY(-6px)}to{transform:translateY(6px)}}
+/* 水槽の中をゆっくり泳ぐ(--sx/--sy は自分の幅に対する%)。底や水面のクラゲは .kg-stay で少しだけゆれる */
+@keyframes kgSwim{0%,100%{transform:translate(0,0)}25%{transform:translate(var(--sx),calc(var(--sy) * -1))}50%{transform:translate(calc(var(--sx) * .3),var(--sy))}75%{transform:translate(calc(var(--sx) * -.7),calc(var(--sy) * .4))}}
+@keyframes kgStay{from{transform:translateX(calc(var(--sx) * -.15))}to{transform:translateX(calc(var(--sx) * .15))}}
+.kg-swim{animation:kgSwim 40s ease-in-out infinite}
+.kg-stay{animation:kgStay 9s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){.kg *,.kg-swim,.kg-stay{animation:none!important}}
