@@ -36,13 +36,6 @@ export function Tank({ picks, order, names, config, showPlate = false, onSelectF
     <div className={`tk-tank tk-${config.shape}`} style={{ background: WATER_INFO[config.water].background }}>
       {config.rays && <div className="tk-rays" aria-hidden="true" />}
 
-      {deco.corals.map((c, i) => (
-        <svg key={`co${i}`} className="tk-coral" viewBox="0 0 100 90" style={{ left: pct(c.left), width: pct(c.width) }} aria-hidden="true">
-          <path d="M50 90 C48 70 46 60 36 48 C28 38 24 26 26 14 M47 66 C56 54 64 46 66 30 C67 22 72 14 78 10 M41 54 C34 50 22 50 14 40 M60 46 C70 44 80 46 88 38" style={{ fill: "none", stroke: c.color, strokeWidth: 9, strokeLinecap: "round" }} />
-          <circle cx="26" cy="14" r="6" style={{ fill: c.color }} /><circle cx="78" cy="10" r="6" style={{ fill: c.color }} /><circle cx="14" cy="40" r="5" style={{ fill: c.color }} /><circle cx="88" cy="38" r="5" style={{ fill: c.color }} />
-        </svg>
-      ))}
-
       {deco.weeds.map((w, i) => (
         <svg key={`wd${i}`} className="tk-weed" viewBox="0 0 60 180" style={{ left: pct(w.left), width: pct(w.width), animationDelay: `-${w.delay}s` }} aria-hidden="true">
           <path d="M30 180 C22 140 38 112 28 80 C20 56 30 30 26 6 C34 30 40 56 34 82 C44 112 30 140 36 180 Z" style={{ fill: w.color1 }} />
@@ -59,6 +52,14 @@ export function Tank({ picks, order, names, config, showPlate = false, onSelectF
           ))}
         </div>
       )}
+
+      {/* 砂・岩より後ろに書いて前に出し、砂の上に立たせる(同じ z-index では後の要素が上) */}
+      {deco.corals.map((c, i) => (
+        <svg key={`co${i}`} className="tk-coral" viewBox="0 0 100 90" style={{ left: pct(c.left), width: pct(c.width), ...(config.sand ? { bottom: "9%" } : null) }} aria-hidden="true">
+          <path d="M50 90 C48 70 46 60 36 48 C28 38 24 26 26 14 M47 66 C56 54 64 46 66 30 C67 22 72 14 78 10 M41 54 C34 50 22 50 14 40 M60 46 C70 44 80 46 88 38" style={{ fill: "none", stroke: c.color, strokeWidth: 9, strokeLinecap: "round" }} />
+          <circle cx="26" cy="14" r="6" style={{ fill: c.color }} /><circle cx="78" cy="10" r="6" style={{ fill: c.color }} /><circle cx="14" cy="40" r="5" style={{ fill: c.color }} /><circle cx="88" cy="38" r="5" style={{ fill: c.color }} />
+        </svg>
+      ))}
 
       {config.airStone && <div className="tk-stone" style={{ left: pct(deco.stoneLeft) }} aria-hidden="true" />}
 

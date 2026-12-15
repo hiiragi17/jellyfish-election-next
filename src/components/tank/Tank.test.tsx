@@ -24,6 +24,16 @@ describe("Tank", () => {
     expect(onSelect).toHaveBeenCalledWith("akakurage");
   });
 
+  it("砂があるときは、サンゴを砂の上に立たせ、砂・岩より後ろに書いて前に出す", () => {
+    const withSand = { ...DEFAULT_TANK_CONFIG, coral: true, sand: true };
+    const { container, rerender } = render(<Tank picks={picks} order={order} names={names} config={withSand} />);
+    const coral = container.querySelector(".tk-coral") as SVGElement;
+    expect(coral.style.bottom).toBe("9%");
+    expect(container.querySelector(".tk-sand")!.compareDocumentPosition(coral) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    rerender(<Tank picks={picks} order={order} names={names} config={{ ...withSand, sand: false }} />);
+    expect((container.querySelector(".tk-coral") as SVGElement).style.bottom).toBe("");
+  });
+
   it("onSelectFish がなければ、ボタンにしない", () => {
     render(<Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} />);
     expect(screen.queryAllByRole("button")).toHaveLength(0);
