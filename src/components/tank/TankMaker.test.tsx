@@ -1,0 +1,92 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import type { TankJellyfish } from "@/lib/tank/page-data";
+import { TankMaker } from "./TankMaker";
+
+const J = (slug: string, name: string, taxClass: string | null): TankJellyfish => ({ slug, name, summary: `${name}の紹介`, taxClass, scientificName: null });
+const LIST = [
+  J("mizukurage", "ミズクラゲ", "鉢虫綱"),
+  J("akakurage", "アカクラゲ", "鉢虫綱"),
+  J("kabutokurage", "カブトクラゲ", "有触手綱"),
+  J("andonkurage", "アンドンクラゲ", "箱虫綱"),
+  J("tamakurage", "タマクラゲ", "ヒドロ虫綱"),
+  J("hogekurage", "ほげクラゲ", null),
+];
+// 一覧のカードだけ(トレーの「◯◯を1匹ふやす」と区別する)
+const card = (name: string) => within(screen.getByRole("region", { name: "クラゲの一覧" })).getByRole("button", { name: new RegExp(name) });
+
+describe("TankMaker 手順1「クラゲをえらぶ」", () => {
+  it("最初はクラゲが 0 匹で、手順 2・3 は押せない", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    const nav = screen.getByRole("navigation", { name: "水槽づくりの手順" });
+    expect(within(nav).getByRole("button", { name: /水槽をととのえる/ })).toBeDisabled();
+    expect(within(nav).getByRole("button", { name: /ながめる/ })).toBeDisabled();
+    expect(screen.getByText("一覧のクラゲをタップすると、ここに入ります。")).toBeInTheDocument();
+  });
+
+  it("カードを押すと追加され、バッジとトレーに出る。もう一度押すと減る", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    fireEvent.click(card("ミズクラゲ"));
+    expect(card("ミズクラゲ")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("×1")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを1匹ふやす" }));
+    expect(screen.getByText("×2")).toBeInTheDocument();
+    fireEvent.click(card("ミズクラゲ"));
+    expect(screen.getByText("×1")).toBeInTheDocument();
+    fireEvent.click(card("ミズクラゲ"));
+    expect(card("ミズクラゲ")).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByText("×1")).toBeNull();
+  });
+
+  it("同じ種は5匹まで。＋が無効になる", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    fireEvent.click(card("ミズクラゲ"));
+    const plus = screen.getByRole("button", { name: "ミズクラゲを1匹ふやす" });
+    for (let i = 0; i < 6; i++) fireEvent.click(plus);
+    expect(screen.getByText("×5")).toBeInTheDocument();
+    expect(plus).toBeDisabled();
+  });
+
+  it("合計12匹まで。いっぱいになると、まだ選んでいないカードが無効になる", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    for (const n of ["ミズクラゲ", "アカクラゲ", "カブトクラゲ"]) {
+      fireEvent.click(card(n));
+      const plus = screen.getByRole("button", { name: `${n}を1匹ふやす` });
+      for (let i = 0; i < 3; i++) fireEvent.click(plus);
+    }
+    expect(screen.getByText("12", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.getByText("水槽がいっぱいになりました。")).toBeInTheDocument();
+    expect(card("アンドンクラゲ")).toBeDisabled();
+    // 選んでいるカードは押せる(減らせる)
+    expect(card("ミズクラゲ")).toBeEnabled();
+    expect(screen.getByRole("button", { name: "ミズクラゲを1匹ふやす" })).toBeDisabled();
+  });
+
+  it("絞り込み。件数が出て、分類(綱)で絞れる", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    expect(screen.getByRole("button", { name: /^すべて\s*6$/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^鉢クラゲ\s*2$/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^クシクラゲ/ }));
+    expect(card("カブトクラゲ")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^ミズクラゲ/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^箱・十文字/ }));
+    expect(card("アンドンクラゲ")).toBeInTheDocument();
+  });
+
+  it("「ぜんぶ外す」で空に戻る", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    fireEvent.click(card("ミズクラゲ"));
+    fireEvent.click(screen.getByRole("button", { name: "ぜんぶ外す" }));
+    expect(card("ミズクラゲ")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("手順2へ進める。そこから手順1に戻れる", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    fireEvent.click(card("ミズクラゲ"));
+    const nav = screen.getByRole("navigation", { name: "水槽づくりの手順" });
+    fireEvent.click(within(nav).getByRole("button", { name: /水槽をととのえる/ }));
+    expect(within(nav).getByRole("button", { name: /水槽をととのえる/ })).toHaveAttribute("aria-current", "step");
+    fireEvent.click(within(nav).getByRole("button", { name: /クラゲをえらぶ/ }));
+    expect(card("ミズクラゲ")).toHaveAttribute("aria-pressed", "true");
+  });
+});

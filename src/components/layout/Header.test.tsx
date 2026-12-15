@@ -16,11 +16,11 @@ describe("isActive", () => {
 });
 
 describe("Header", () => {
-  it("3つのナビとロゴを表示する", () => {
+  it("4つのナビとロゴを表示する", () => {
     pathname.value = "/";
     render(<Header />);
     expect(screen.getByRole("link", { name: "クラゲ総選挙" })).toHaveAttribute("href", "/");
-    expect(screen.getAllByRole("link")).toHaveLength(4);
+    expect(screen.getAllByRole("link")).toHaveLength(5);
     expect(screen.queryByRole("link", { current: "page" })).toBeNull();
   });
 
