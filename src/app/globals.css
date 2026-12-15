@@ -1922,8 +1922,6 @@ button.btn {
 .tk-fish:focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:12px}
 div.tk-fish{cursor:default}
 .tk-name{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;white-space:nowrap;padding:2px 10px;border-radius:999px;background:rgba(0,8,30,.6);color:#fff;font-size:12px;font-weight:700}
-.tk-plate{position:absolute;z-index:6;left:28px;top:24px;padding:8px 18px;border-radius:999px;background:rgba(0,8,30,.55);color:#fff;font-weight:900;font-size:18px}
-.tk-round .tk-plate{left:50%;transform:translateX(-50%);top:9%}
 .tk-empty{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
 .tk-empty span{padding:8px 18px;border-radius:999px;background:rgba(0,8,30,.55);color:#fff}
 @media (prefers-reduced-motion:reduce){.tk-rays,.tk-bub,.tk-weed,.tk-snow{animation:none!important}}
@@ -1932,8 +1930,6 @@ div.tk-fish{cursor:default}
   .tk-wide{aspect-ratio:4 / 3;border-radius:22px}
   .tk-round{margin:0 -6px;width:calc(100% + 12px);max-width:none}
   .tk-tall{border-radius:30px}
-  .tk-plate{left:16px;top:14px;font-size:14px;padding:6px 14px}
-  .tk-round .tk-plate{top:8%}
   .tk-name{font-size:10px;padding:1px 6px}
 }
 
@@ -2012,6 +2008,7 @@ div.tk-fish{cursor:default}
 
 /* 水槽づくり: 手順3「ながめる」と紹介カード(#95) */
 .tk-watch{margin-top:32px}
+.tk-watch-name{margin:0 0 12px;text-align:center;font-weight:900;font-size:1.25rem;overflow-wrap:anywhere}
 .tk-watch-bar{margin-top:24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .tk-watch-label{font-weight:700;color:var(--muted)}
 .tk-watch-spacer{flex:1 1 auto}
