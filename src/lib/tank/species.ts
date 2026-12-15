@@ -1,0 +1,94 @@
+import type { KurageShape } from "@/components/tank/Kurage";
+
+/**
+ * 水槽に入れるクラゲの見た目データ(DB には入れない。slug をキーにする)。
+ * 元: design/mock/Tank.dc.html の SPECIES。名前・分類・紹介文は DB の値を使う。
+ * size は 0(ごく小さい)〜3(大きい)。
+ */
+export type TankSpecies = {
+  shape: KurageShape;
+  deco: string;
+  size: 0 | 1 | 2 | 3;
+  color: string;
+};
+
+export const TANK_SPECIES: Record<string, TankSpecies> = {
+  akakurage: { shape: "nettle", deco: "stripes", size: 2, color: "#ff8a7a" },
+  asagaokurage: { shape: "stalked", deco: "", size: 0, color: "#c8d8a0" },
+  amakusakurage: { shape: "nettle", deco: "spots", size: 1, color: "#ffb3c7" },
+  andonkurage: { shape: "box", deco: "", size: 1, color: "#ffc09f" },
+  ibokurage: { shape: "root", deco: "spots", size: 2, color: "#a8a0ff" },
+  urashimakurage: { shape: "hydro", deco: "tall", size: 1, color: "#c9b8ff" },
+  urikurage: { shape: "comb", deco: "", size: 2, color: "#c9f2ff" },
+  echizenkurage: { shape: "root", deco: "", size: 3, color: "#f0c58a" },
+  okikurage: { shape: "nettle", deco: "", size: 2, color: "#d6a6ff" },
+  obikurage: { shape: "belt", deco: "", size: 3, color: "#b8f0e6" },
+  owankurage: { shape: "hydro", deco: "flat glow", size: 1, color: "#a8f0c8" },
+  kaginotekurage: { shape: "hydro", deco: "", size: 0, color: "#ffd38a" },
+  katsuonoeboshi: { shape: "float", deco: "", size: 2, color: "#8fb8ff" },
+  kabutokurage: { shape: "comb", deco: "lobes", size: 1, color: "#a8f0ff" },
+  kamikurage: { shape: "hydro", deco: "tall hair", size: 2, color: "#ffd6a5" },
+  colorjellyfish: { shape: "root", deco: "", size: 2, color: "#9fd0f0" },
+  karakasakurage: { shape: "hydro", deco: "", size: 0, color: "#cfe8f7" },
+  kitakabutokurage: { shape: "comb", deco: "lobes", size: 1, color: "#a8d8f0" },
+  kitamizukurage: {
+    shape: "moon",
+    deco: "rim-brown",
+    size: 2,
+    color: "#d8c4a8",
+  },
+  kitayuureikurage: {
+    shape: "nettle",
+    deco: "mane",
+    size: 3,
+    color: "#ff9f6e",
+  },
+  cannonballjelly: { shape: "root", deco: "", size: 2, color: "#d8b88f" },
+  giyamankurage: { shape: "hydro", deco: "flat", size: 1, color: "#d6f5ff" },
+  ginkakurage: { shape: "disc", deco: "", size: 1, color: "#9fd8ff" },
+  cotylorhiza: { shape: "root", deco: "yolk", size: 2, color: "#f2c94c" },
+  compassjellyfish: {
+    shape: "nettle",
+    deco: "stripes",
+    size: 2,
+    color: "#e8a87c",
+  },
+  sakasakurage: { shape: "upside", deco: "", size: 1, color: "#8fd0ff" },
+  samukurage: { shape: "nettle", deco: "yolk mane", size: 3, color: "#f5d76e" },
+  sarushiakurage: { shape: "hydro", deco: "tall", size: 0, color: "#bfe3ff" },
+  seawalnut: { shape: "comb", deco: "lobes", size: 1, color: "#bfe9d9" },
+  solida: { shape: "moon", deco: "", size: 2, color: "#e6d3f5" },
+  tamakurage: { shape: "hydro", deco: "", size: 0, color: "#ffe0b8" },
+  chichukaibenikurage: {
+    shape: "hydro",
+    deco: "core",
+    size: 0,
+    color: "#f07c8c",
+  },
+  choukurage: { shape: "comb", deco: "lobes", size: 2, color: "#e8c8ff" },
+  tsunokurage: { shape: "comb", deco: "horns", size: 1, color: "#d0f0f0" },
+  dofurainkurage: { shape: "hydro", deco: "cross", size: 0, color: "#ffc8a8" },
+  punctata: { shape: "root", deco: "spots", size: 2, color: "#c9a26b" },
+  purplestripedjelly: {
+    shape: "nettle",
+    deco: "stripes mane",
+    size: 3,
+    color: "#b48ae0",
+  },
+  hanagasakurage: { shape: "hydro", deco: "hair", size: 1, color: "#7ee8e0" },
+  habukurage: { shape: "box", deco: "many", size: 2, color: "#d9e6f2" },
+  pulmo: { shape: "root", deco: "rim-violet", size: 3, color: "#9db4e8" },
+  higasakurage: { shape: "stalked", deco: "", size: 0, color: "#e0c08a" },
+  hizenkurage: { shape: "root", deco: "", size: 3, color: "#e6c8a0" },
+  bizenkurage: { shape: "root", deco: "", size: 3, color: "#8ec5e8" },
+  hitodamakurage: { shape: "nettle", deco: "", size: 2, color: "#a8c8ff" },
+  plocamiaseanettle: {
+    shape: "nettle",
+    deco: "mane",
+    size: 3,
+    color: "#d9776b",
+  },
+  mamizukurage: { shape: "hydro", deco: "flat", size: 0, color: "#b8e6c8" },
+  mizukurage: { shape: "moon", deco: "", size: 2, color: "#ff9ecb" },
+  yanagikurage: { shape: "nettle", deco: "mane", size: 3, color: "#ffe08a" },
+};
