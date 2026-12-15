@@ -29,7 +29,7 @@ test("2匹選んで、ととのえて、ながめる。紹介カードが開き�
   await page.getByLabel("水槽の名前").fill("ゆらゆら水槽");
 
   await page.getByRole("button", { name: "この水槽をながめる" }).click();
-  await expect(page.locator(".tk-plate")).toHaveText("ゆらゆら水槽");
+  await expect(page.locator(".tk-watch-name")).toHaveText("ゆらゆら水槽");
 
   await page.getByRole("button", { name: "ミズクラゲの紹介を見る" }).first().click();
   const dialog = page.getByRole("dialog", { name: "ミズクラゲ" });
@@ -47,7 +47,7 @@ test("2匹選んで、ととのえて、ながめる。紹介カードが開き�
   await expect(card(page, "ミズクラゲ")).toHaveAttribute("aria-pressed", "true");
   await expect(card(page, "アカクラゲ")).toHaveAttribute("aria-pressed", "true");
   await steps(page).getByRole("button", { name: /ながめる/ }).click();
-  await expect(page.locator(".tk-plate")).toHaveText("ゆらゆら水槽");
+  await expect(page.locator(".tk-watch-name")).toHaveText("ゆらゆら水槽");
   await expect(page.locator(".tk-tank")).toHaveClass(/tk-round/);
 });
 
