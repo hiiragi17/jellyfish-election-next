@@ -44,13 +44,6 @@ describe("Tank", () => {
     expect(screen.getByText("まだクラゲがいません")).toBeInTheDocument();
   });
 
-  it("名前札は showPlate のときだけ。空なら既定の名前", () => {
-    const { rerender } = render(<Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} />);
-    expect(screen.queryByText("わたしのクラゲ水槽")).toBeNull();
-    rerender(<Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} showPlate />);
-    expect(screen.getByText("わたしのクラゲ水槽")).toBeInTheDocument();
-  });
-
   it("クラゲの名前札は設定で出し分ける", () => {
     const { container, rerender } = render(<Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} />);
     expect(container.querySelectorAll(".tk-name")).toHaveLength(0);

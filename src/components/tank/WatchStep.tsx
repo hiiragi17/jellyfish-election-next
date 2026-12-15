@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { TankConfig } from "@/lib/tank/config";
+import { tankTitle, type TankConfig } from "@/lib/tank/config";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import type { Picks } from "@/lib/tank/selection";
 import { DEFAULT_VOLUME, soundSupported, startTankSound, type TankSound } from "@/lib/tank/sound";
@@ -94,7 +94,9 @@ export function WatchStep({ jellyfishes, picks, config, onChange, onBack }: Prop
 
   return (
     <div className="tk-watch">
-      <Tank picks={picks} order={order} names={names} config={config} showPlate onSelectFish={open}>
+      {/* 水槽の名前は水槽の外(上)に出す。中に置くとクラゲが札の裏を泳いでしまう */}
+      <p className="tk-watch-name">{tankTitle(config.name)}</p>
+      <Tank picks={picks} order={order} names={names} config={config} onSelectFish={open}>
         {!outside && card}
       </Tank>
       {outside && card}
