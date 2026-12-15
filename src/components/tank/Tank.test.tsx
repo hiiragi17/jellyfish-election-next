@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_TANK_CONFIG, WATER_INFO } from "@/lib/tank/config";
 import { Tank } from "./Tank";
@@ -63,5 +63,21 @@ describe("Tank", () => {
     const { container } = render(<Tank picks={{ mizukurage: 1, sakasakurage: 1 }} order={order} names={names} config={DEFAULT_TANK_CONFIG} />);
     expect(container.querySelector('[data-slug="mizukurage"]')).toHaveClass("kg-swim");
     expect(container.querySelector('[data-slug="sakasakurage"]')).toHaveClass("kg-stay");
+  });
+});
+
+describe("Tank: 見えないあいだは止める", () => {
+  it("タブが裏になると tk-paused が付き、戻ると外れる", () => {
+    const { container } = render(<Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} />);
+    const tank = container.firstElementChild!;
+    expect(tank).not.toHaveClass("tk-paused");
+    const set = (v: DocumentVisibilityState) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => v });
+      act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    };
+    set("hidden");
+    expect(tank).toHaveClass("tk-paused");
+    set("visible");
+    expect(tank).not.toHaveClass("tk-paused");
   });
 });

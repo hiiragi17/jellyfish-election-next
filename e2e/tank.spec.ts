@@ -1,0 +1,109 @@
+import { expect, test, type Page } from "@playwright/test";
+import { THEMES, VIEWPORTS, expectAxeClean, expectNoOverflow, openWithTheme } from "./a11y-helpers";
+
+/** 水槽づくり(#93〜#97)。クラゲを選ぶ → ととのえる → ながめる → 紹介カード → 再読み込みで残る。 */
+
+const list = (page: Page) => page.getByRole("region", { name: "クラゲの一覧" });
+/** 一覧のカード。名前の先頭で選ぶ(「ミズクラゲ」が「キタミズクラゲ」に当たらないように)。 */
+const card = (page: Page, name: string) => list(page).getByRole("button", { name: new RegExp(`^${name}(\\s|$)`) });
+const steps = (page: Page) => page.getByRole("navigation", { name: "水槽づくりの手順" });
+
+async function openTank(page: Page) {
+  await page.goto("/tank");
+  await expect(page.getByRole("heading", { level: 1, name: "わたしのクラゲ水槽" })).toBeVisible();
+  await expect(card(page, "ミズクラゲ")).toBeVisible();
+}
+
+test("2匹選んで、ととのえて、ながめる。紹介カードが開き、再読み込みしても残る", async ({ page }) => {
+  await openTank(page);
+  await expect(steps(page).getByRole("button", { name: /ながめる/ })).toBeDisabled();
+
+  await card(page, "ミズクラゲ").click();
+  await card(page, "アカクラゲ").click();
+  await expect(card(page, "ミズクラゲ")).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByRole("complementary", { name: "えらんだクラゲ" }).getByRole("button", { name: "水槽をととのえる" }).click();
+  await page.getByRole("button", { name: "まるい水槽" }).click();
+  await page.getByRole("button", { name: "夕やけ" }).click();
+  await expect(page.locator(".tk-tank")).toHaveClass(/tk-round/);
+  await page.getByLabel("水槽の名前").fill("ゆらゆら水槽");
+
+  await page.getByRole("button", { name: "この水槽をながめる" }).click();
+  await expect(page.locator(".tk-plate")).toHaveText("ゆらゆら水槽");
+
+  await page.getByRole("button", { name: "ミズクラゲの紹介を見る" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "ミズクラゲ" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toBeFocused();
+  await expect(dialog.getByRole("link", { name: "このクラゲに投票する" })).toHaveAttribute("href", "/vote/mizukurage");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "ミズクラゲの紹介を見る" }).first()).toBeFocused();
+
+  // 保存は少し待ってから書かれる
+  await page.waitForFunction(() => localStorage.getItem("jellyfish-election:tank") !== null);
+  await page.waitForTimeout(500);
+  await page.reload();
+  await expect(card(page, "ミズクラゲ")).toHaveAttribute("aria-pressed", "true");
+  await expect(card(page, "アカクラゲ")).toHaveAttribute("aria-pressed", "true");
+  await steps(page).getByRole("button", { name: /ながめる/ }).click();
+  await expect(page.locator(".tk-plate")).toHaveText("ゆらゆら水槽");
+  await expect(page.locator(".tk-tank")).toHaveClass(/tk-round/);
+});
+
+test("12匹・5匹の上限が、ボタンの無効で出る", async ({ page }) => {
+  await openTank(page);
+  await card(page, "ミズクラゲ").click();
+  const plus = page.getByRole("button", { name: "ミズクラゲを1匹ふやす" });
+  for (let i = 0; i < 4; i++) await plus.click();
+  await expect(plus).toBeDisabled();
+  for (const n of ["アカクラゲ", "カブトクラゲ"]) {
+    await card(page, n).click();
+    const p = page.getByRole("button", { name: `${n}を1匹ふやす` });
+    for (let i = 0; i < 4 && (await p.isEnabled()); i++) await p.click();
+  }
+  await expect(page.getByText("水槽がいっぱいになりました。")).toBeVisible();
+  await expect(card(page, "アンドンクラゲ")).toBeDisabled();
+});
+
+test("壊れた保存があっても、落ちずに空から始まる", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("jellyfish-election:tank", "{こわれた"));
+  await openTank(page);
+  await expect(card(page, "ミズクラゲ")).toHaveAttribute("aria-pressed", "false");
+});
+
+for (const theme of THEMES) {
+  for (const vp of VIEWPORTS) {
+    test.describe(`水槽づくり ${theme} / ${vp.name}`, () => {
+      test.use({ viewport: { width: vp.width, height: vp.height } });
+
+      for (const step of ["クラゲをえらぶ", "水槽をととのえる", "ながめる"] as const) {
+        test(`${step}: axe の違反がなく、横にはみ出さない`, async ({ page }) => {
+          await openWithTheme(page, "/tank", theme);
+          await card(page, "ミズクラゲ").click();
+          await card(page, "カブトクラゲ").click();
+          if (step !== "クラゲをえらぶ") await steps(page).getByRole("button", { name: /水槽をととのえる/ }).click();
+          if (step === "ながめる") {
+            await page.getByRole("button", { name: "この水槽をながめる" }).click();
+            await page.getByRole("button", { name: "ミズクラゲの紹介を見る" }).first().click();
+            await expect(page.getByRole("dialog")).toBeVisible();
+          }
+          await expectNoOverflow(page);
+          await expectAxeClean(page, theme);
+        });
+      }
+
+      test("まるい水槽 × 昼の海でも、紹介カードの文字が読める(axe)", async ({ page }) => {
+        await openWithTheme(page, "/tank", theme);
+        await card(page, "ミズクラゲ").click();
+        await steps(page).getByRole("button", { name: /水槽をととのえる/ }).click();
+        await page.getByRole("button", { name: "まるい水槽" }).click();
+        await page.getByRole("button", { name: "昼の海" }).click();
+        await page.getByRole("button", { name: "この水槽をながめる" }).click();
+        await page.getByRole("button", { name: "ミズクラゲの紹介を見る" }).first().click();
+        await expectNoOverflow(page);
+        await expectAxeClean(page, theme);
+      });
+    });
+  }
+}
