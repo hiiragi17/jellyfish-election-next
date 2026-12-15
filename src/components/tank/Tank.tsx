@@ -62,7 +62,7 @@ export function Tank({ picks, order, names, config, showPlate = false, onSelectF
 
       {config.airStone && <div className="tk-stone" style={{ left: pct(deco.stoneLeft) }} aria-hidden="true" />}
 
-      {empty && <div className="tk-empty">まだクラゲがいません</div>}
+      {empty && <div className="tk-empty"><span>まだクラゲがいません</span></div>}
 
       {fish.map((f) => {
         const name = names[f.slug] ?? f.slug;
