@@ -49,12 +49,17 @@ export function PickStep({ jellyfishes, picks, onAdd, onRemove, onClear, onNext 
                   disabled={blocked}
                   onClick={() => (n > 0 ? onRemove(j.slug) : onAdd(j.slug))}
                 >
-                  {n > 0 && <span className="tk-badge">×{n}</span>}
+                  {n > 0 && (
+                    <span className="tk-badge" aria-hidden="true">
+                      ×{n}
+                    </span>
+                  )}
                   <span className="tk-icon">
                     <Kurage shape={look.shape} color={look.color} deco={look.deco.join(" ")} still />
                   </span>
                   <span className="tk-card-name">{j.name}</span>
                   <span className="tk-card-group">{groupLabel(j.taxClass)}</span>
+                  {n > 0 && <span className="sr-only">{n}匹えらんでいます</span>}
                 </button>
               </li>
             );
