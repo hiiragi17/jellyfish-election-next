@@ -33,12 +33,31 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
     setConfig(saved.config);
     restored.current = true;
   }, [slugKey]);
+  // まだ書いていない最新の状態。デバウンス中に画面を離れても取りこぼさないために持つ
+  const pending = useRef<{ picks: Picks; config: TankConfig } | null>(null);
   useEffect(() => {
     if (!restored.current) return;
+    pending.current = { picks, config };
     // 設定の連打で毎回書かないよう、少し待ってから保存する
-    const t = setTimeout(() => saveTank({ picks, config }), 300);
+    const t = setTimeout(() => {
+      saveTank({ picks, config });
+      pending.current = null;
+    }, 300);
     return () => clearTimeout(t);
   }, [picks, config]);
+  useEffect(() => {
+    const flush = () => {
+      if (!pending.current) return;
+      saveTank(pending.current);
+      pending.current = null;
+    };
+    // 別ページへの移動(アンマウント)と、タブを閉じる・戻るの両方で確定する
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
 
   const empty = totalOf(picks) === 0;
   // 0 匹になったら、手順1に戻す(2・3 は押せない)
