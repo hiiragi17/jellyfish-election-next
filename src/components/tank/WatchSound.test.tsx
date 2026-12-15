@@ -1,0 +1,125 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { TankJellyfish } from "@/lib/tank/page-data";
+import { TankMaker } from "./TankMaker";
+
+const LIST: TankJellyfish[] = [{ slug: "mizukurage", name: "ミズクラゲ", summary: "身近", taxClass: "鉢虫綱", scientificName: null }];
+
+const created: FakeContext[] = [];
+function node(): Record<string, unknown> {
+  const n: Record<string, unknown> = {
+    frequency: { value: 0, setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
+    gain: { value: 0, setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn(), setTargetAtTime: vi.fn() },
+    pan: { value: 0 },
+    start: vi.fn(),
+    stop: vi.fn(),
+  };
+  n.connect = (to: unknown) => to ?? n;
+  return n;
+}
+class FakeContext {
+  sampleRate = 100;
+  currentTime = 0;
+  state = "running";
+  destination = {};
+  master: Record<string, unknown> | null = null;
+  close = vi.fn(() => Promise.resolve());
+  suspend = vi.fn(() => Promise.resolve());
+  resume = vi.fn(() => Promise.resolve());
+  constructor() {
+    created.push(this);
+  }
+  createGain() {
+    const g = node();
+    this.master ??= g;
+    return g;
+  }
+  createBuffer() {
+    return { getChannelData: () => new Float32Array(400) };
+  }
+  createBufferSource = node;
+  createBiquadFilter = node;
+  createOscillator = node;
+  createStereoPanner = node;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  created.length = 0;
+  vi.stubGlobal("AudioContext", FakeContext);
+  window.AudioContext = FakeContext as unknown as typeof AudioContext;
+});
+afterEach(() => vi.unstubAllGlobals());
+
+function openWatch() {
+  const view = render(<TankMaker jellyfishes={LIST} />);
+  fireEvent.click(within(screen.getByRole("region", { name: "クラゲの一覧" })).getByRole("button", { name: /ミズクラゲ/ }));
+  fireEvent.click(within(screen.getByRole("navigation", { name: "水槽づくりの手順" })).getByRole("button", { name: /ながめる/ }));
+  return view;
+}
+
+describe("「ながめる」の音(#100)", () => {
+  it("最初は鳴らない。「音を出す」を押すと始まり、押すと止まる", () => {
+    openWatch();
+    expect(created).toHaveLength(0);
+    const btn = screen.getByRole("button", { name: "音を出す" });
+    expect(btn).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("slider", { name: "音量" })).toBeNull();
+
+    fireEvent.click(btn);
+    expect(created).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "音を止める" })).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "音を止める" }));
+    expect(created[0].close).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "音を出す" })).toBeInTheDocument();
+  });
+
+  it("音量スライダーは音を出しているときだけ。既定 60 で、変えると出力に反映される", () => {
+    openWatch();
+    fireEvent.click(screen.getByRole("button", { name: "音を出す" }));
+    const slider = screen.getByRole("slider", { name: "音量" });
+    expect(slider).toHaveValue("60");
+    fireEvent.change(slider, { target: { value: "20" } });
+    const gain = (created[0].master as { gain: { setTargetAtTime: ReturnType<typeof vi.fn> } }).gain;
+    expect(gain.setTargetAtTime).toHaveBeenCalledWith(expect.closeTo(0.14, 5), 0, 0.05);
+  });
+
+  it("手順を離れると、音が止まる", () => {
+    openWatch();
+    fireEvent.click(screen.getByRole("button", { name: "音を出す" }));
+    fireEvent.click(within(screen.getByRole("navigation", { name: "水槽づくりの手順" })).getByRole("button", { name: /水槽をととのえる/ }));
+    expect(created[0].close).toHaveBeenCalled();
+    // 戻ると、また音なしから
+    fireEvent.click(within(screen.getByRole("navigation", { name: "水槽づくりの手順" })).getByRole("button", { name: /ながめる/ }));
+    expect(screen.getByRole("button", { name: "音を出す" })).toBeInTheDocument();
+  });
+
+  it("ページを閉じる(アンマウント)でも止まる", () => {
+    const { unmount } = openWatch();
+    fireEvent.click(screen.getByRole("button", { name: "音を出す" }));
+    unmount();
+    expect(created[0].close).toHaveBeenCalled();
+  });
+
+  it("タブが裏になると止め、戻ると再開する", () => {
+    openWatch();
+    fireEvent.click(screen.getByRole("button", { name: "音を出す" }));
+    const set = (v: DocumentVisibilityState) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => v });
+      act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    };
+    set("hidden");
+    expect(created[0].suspend).toHaveBeenCalled();
+    set("visible");
+    expect(created[0].resume).toHaveBeenCalled();
+  });
+
+  it("Web Audio がない環境では、ボタンを出さない", () => {
+    vi.unstubAllGlobals();
+    // @ts-expect-error テスト用に消す
+    delete window.AudioContext;
+    openWatch();
+    expect(screen.queryByRole("button", { name: "音を出す" })).toBeNull();
+  });
+});
