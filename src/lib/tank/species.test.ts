@@ -26,5 +26,7 @@ describe("クラゲの見た目データ", () => {
   it("見た目データのない slug は既定の見た目になる", () => {
     expect(lookOf("mizukurage").shape).toBe("moon");
     expect(lookOf("unknown-slug")).toBe(FALLBACK_LOOK);
+    expect(lookOf("constructor")).toBe(FALLBACK_LOOK);
+    expect(lookOf("__proto__")).toBe(FALLBACK_LOOK);
   });
 });
