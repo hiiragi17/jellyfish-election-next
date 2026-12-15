@@ -51,6 +51,20 @@ test("2匹選んで、ととのえて、ながめる。紹介カードが開き�
   await expect(page.locator(".tk-tank")).toHaveClass(/tk-round/);
 });
 
+test("「ながめる」の音は最初は鳴らず、ボタンで出し入れできる。手順を離れると止まる", async ({ page }) => {
+  await openTank(page);
+  await card(page, "ミズクラゲ").click();
+  await steps(page).getByRole("button", { name: /ながめる/ }).click();
+  await expect(page.getByRole("button", { name: "音を出す" })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("slider", { name: "音量" })).toHaveCount(0);
+  await page.getByRole("button", { name: "音を出す" }).click();
+  await expect(page.getByRole("button", { name: "音を止める" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("slider", { name: "音量" })).toHaveValue("60");
+  await steps(page).getByRole("button", { name: /水槽をととのえる/ }).click();
+  await steps(page).getByRole("button", { name: /ながめる/ }).click();
+  await expect(page.getByRole("button", { name: "音を出す" })).toBeVisible();
+});
+
 test("12匹・5匹の上限が、ボタンの無効で出る", async ({ page }) => {
   await openTank(page);
   await card(page, "ミズクラゲ").click();

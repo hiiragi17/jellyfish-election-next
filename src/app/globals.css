@@ -2038,3 +2038,9 @@ div.tk-fish{cursor:default}
   .tk-focus-out{margin-top:14px}
 }
 .tk-paused,.tk-paused *{animation-play-state:paused!important}
+
+/* 水槽づくり: 音(#100) */
+.tk-vol{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700;font-size:.9375rem;color:var(--muted)}
+.tk-vol input{width:120px;accent-color:var(--accent)}
+.tk-vol input:focus-visible{outline:3px solid var(--accent-text);outline-offset:3px}
+.tk-sound svg{width:20px;height:20px;flex:none}

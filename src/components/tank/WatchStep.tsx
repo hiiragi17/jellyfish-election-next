@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { TankConfig } from "@/lib/tank/config";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import type { Picks } from "@/lib/tank/selection";
+import { DEFAULT_VOLUME, soundSupported, startTankSound, type TankSound } from "@/lib/tank/sound";
 import { lookOf } from "@/lib/tank/species";
 import { FocusCard } from "./FocusCard";
 import { Kurage } from "./Kurage";
@@ -21,6 +22,35 @@ type Props = {
 export function WatchStep({ jellyfishes, picks, config, onChange, onBack }: Props) {
   const [focus, setFocus] = useState<string | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
+
+  // 音(#100)。最初は鳴らさない。この画面を離れる・タブが裏になるときは止める
+  const [canSound] = useState(soundSupported);
+  const [soundOn, setSoundOn] = useState(false);
+  const [volume, setVolume] = useState(DEFAULT_VOLUME);
+  const sound = useRef<TankSound | null>(null);
+  const bubbleRef = useRef({ bubbles: config.bubbles, airStone: config.airStone });
+  useEffect(() => {
+    bubbleRef.current = { bubbles: config.bubbles, airStone: config.airStone };
+  }, [config.bubbles, config.airStone]);
+  const stopSound = useCallback(() => {
+    sound.current?.stop();
+    sound.current = null;
+    setSoundOn(false);
+  }, []);
+  const toggleSound = () => {
+    if (sound.current) return stopSound();
+    sound.current = startTankSound(() => bubbleRef.current, volume);
+    setSoundOn(sound.current !== null);
+  };
+  useEffect(() => {
+    const onVisibility = () => (document.visibilityState === "hidden" ? sound.current?.suspend() : sound.current?.resume());
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      sound.current?.stop();
+      sound.current = null;
+    };
+  }, []);
   const order = jellyfishes.map((j) => j.slug);
   const names = Object.fromEntries(jellyfishes.map((j) => [j.slug, j.name]));
   const picked = jellyfishes.filter((j) => picks[j.slug]);
@@ -69,6 +99,38 @@ export function WatchStep({ jellyfishes, picks, config, onChange, onBack }: Prop
         <button type="button" className={config.showNames ? "tk-chip tk-chip-on" : "tk-chip"} aria-pressed={config.showNames} onClick={() => onChange({ showNames: !config.showNames })}>
           名前を表示
         </button>
+        {canSound && (
+          <>
+            <button type="button" className={soundOn ? "tk-chip tk-chip-on tk-sound" : "tk-chip tk-sound"} aria-pressed={soundOn} onClick={toggleSound}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+                {soundOn ? (
+                  <path d="M16 8.5c1.2 1 1.8 2.2 1.8 3.5s-.6 2.5-1.8 3.5M18.6 6c2 1.6 3 3.6 3 6s-1 4.4-3 6" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" }} />
+                ) : (
+                  <path d="M16.5 9.5l5 5M21.5 9.5l-5 5" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" }} />
+                )}
+              </svg>
+              {soundOn ? "音を止める" : "音を出す"}
+            </button>
+            {soundOn && (
+              <label className="tk-vol">
+                音量
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={volume}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    setVolume(v);
+                    sound.current?.setVolume(v);
+                  }}
+                />
+              </label>
+            )}
+          </>
+        )}
         <span className="tk-watch-spacer" />
         <button type="button" className="btn btn-sub tk-watch-back" onClick={onBack}>
           水槽をととのえる
