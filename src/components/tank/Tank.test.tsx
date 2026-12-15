@@ -1,0 +1,67 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { DEFAULT_TANK_CONFIG, WATER_INFO } from "@/lib/tank/config";
+import { Tank } from "./Tank";
+
+const names = { mizukurage: "ミズクラゲ", akakurage: "アカクラゲ", sakasakurage: "サカサクラゲ" };
+const order = ["akakurage", "sakasakurage", "mizukurage"];
+const picks = { mizukurage: 2, akakurage: 1 };
+
+describe("Tank", () => {
+  it("形のクラスと水の色が付く", () => {
+    const { container } = render(<Tank picks={picks} order={order} names={names} config={{ ...DEFAULT_TANK_CONFIG, shape: "round", water: "night" }} />);
+    const tank = container.firstElementChild as HTMLElement;
+    expect(tank).toHaveClass("tk-tank", "tk-round");
+    expect(tank.style.background).toContain("linear-gradient");
+    expect(WATER_INFO.night.background).toContain("#14275a");
+  });
+
+  it("選んだ匹数ぶんクラゲを描く。ボタンの名前は「◯◯の紹介を見る」", () => {
+    const onSelect = vi.fn();
+    render(<Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} onSelectFish={onSelect} />);
+    expect(screen.getAllByRole("button", { name: "ミズクラゲの紹介を見る" })).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "アカクラゲの紹介を見る" }));
+    expect(onSelect).toHaveBeenCalledWith("akakurage");
+  });
+
+  it("onSelectFish がなければ、ボタンにしない", () => {
+    render(<Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} />);
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("0 匹のときは空の表示", () => {
+    render(<Tank picks={{}} order={order} names={names} config={DEFAULT_TANK_CONFIG} />);
+    expect(screen.getByText("まだクラゲがいません")).toBeInTheDocument();
+  });
+
+  it("名前札は showPlate のときだけ。空なら既定の名前", () => {
+    const { rerender } = render(<Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} />);
+    expect(screen.queryByText("わたしのクラゲ水槽")).toBeNull();
+    rerender(<Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} showPlate />);
+    expect(screen.getByText("わたしのクラゲ水槽")).toBeInTheDocument();
+  });
+
+  it("クラゲの名前札は設定で出し分ける", () => {
+    const { container, rerender } = render(<Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} />);
+    expect(container.querySelectorAll(".tk-name")).toHaveLength(0);
+    rerender(<Tank picks={picks} order={order} names={names} config={{ ...DEFAULT_TANK_CONFIG, showNames: true }} />);
+    expect(container.querySelectorAll(".tk-name")).toHaveLength(3);
+  });
+
+  it("飾りのオン/オフが DOM に出る。装飾は aria-hidden", () => {
+    const off = { ...DEFAULT_TANK_CONFIG, rays: false, sand: false, weed: false, bubbles: "none" as const };
+    const a = render(<Tank picks={picks} order={order} names={names} config={off} />).container;
+    for (const c of [".tk-rays", ".tk-sand", ".tk-weed", ".tk-bub", ".tk-coral", ".tk-snow", ".tk-stone"]) expect(a.querySelector(c), c).toBeNull();
+    const on = { ...DEFAULT_TANK_CONFIG, coral: true, snow: true, airStone: true, bubbles: "many" as const };
+    const b = render(<Tank picks={picks} order={order} names={names} config={on} />).container;
+    for (const c of [".tk-rays", ".tk-sand", ".tk-weed", ".tk-bub", ".tk-coral", ".tk-snow", ".tk-stone", ".tk-glass"]) {
+      expect(b.querySelector(c)!.closest("[aria-hidden=true]"), c).not.toBeNull();
+    }
+  });
+
+  it("泳ぐクラゲと、底・水面のクラゲでアニメーションのクラスが違う", () => {
+    const { container } = render(<Tank picks={{ mizukurage: 1, sakasakurage: 1 }} order={order} names={names} config={DEFAULT_TANK_CONFIG} />);
+    expect(container.querySelector('[data-slug="mizukurage"]')).toHaveClass("kg-swim");
+    expect(container.querySelector('[data-slug="sakasakurage"]')).toHaveClass("kg-stay");
+  });
+});
