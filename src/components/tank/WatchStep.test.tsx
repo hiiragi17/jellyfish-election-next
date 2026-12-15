@@ -24,7 +24,11 @@ beforeEach(() => localStorage.clear());
 describe("手順3「ながめる」と紹介カード", () => {
   it("水槽の名前の札と、泳ぎの速さ・名前表示の操作が出る", () => {
     const c = openWatch();
-    expect(screen.getByText("わたしのクラゲ水槽")).toBeInTheDocument();
+    const title = screen.getByText("わたしのクラゲ水槽");
+    expect(title).toBeInTheDocument();
+    // 水槽の中に置くとクラゲが札の裏を泳ぐので、水槽の外(上)にある
+    expect(title.closest(".tk-tank")).toBeNull();
+    expect(title.compareDocumentPosition(c.querySelector(".tk-tank")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("button", { name: "ふつう" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "ゆっくり" }));
     expect(screen.getByRole("button", { name: "ゆっくり" })).toHaveAttribute("aria-pressed", "true");

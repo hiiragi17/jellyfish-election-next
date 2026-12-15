@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { WATER_INFO, tankTitle, type TankConfig } from "@/lib/tank/config";
+import { WATER_INFO, type TankConfig } from "@/lib/tank/config";
 import { decorate, placeFish } from "@/lib/tank/layout";
 import type { Picks } from "@/lib/tank/selection";
 import { Kurage } from "./Kurage";
@@ -17,8 +17,6 @@ export type TankProps = {
   /** slug → クラゲの名前(ボタンの名前と名前札に使う)。 */
   names: Readonly<Record<string, string>>;
   config: TankConfig;
-  /** 水槽の名前の札を出す(「ながめる」のとき)。 */
-  showPlate?: boolean;
   /** 渡すと、クラゲが押せる `<button>` になる(押したボタンも渡す。閉じたときにフォーカスを戻すため)。渡さないときは飾りだけ。 */
   onSelectFish?: (slug: string, trigger: HTMLElement) => void;
   /** 水槽の中に重ねるもの(紹介カードなど)。 */
@@ -48,7 +46,7 @@ function useRunning<T extends Element>(ref: React.RefObject<T | null>) {
   return inView && tabVisible;
 }
 
-export function Tank({ picks, order, names, config, showPlate = false, onSelectFish, children }: TankProps) {
+export function Tank({ picks, order, names, config, onSelectFish, children }: TankProps) {
   const fish = placeFish(picks, order, config);
   const deco = decorate(config);
   const empty = fish.length === 0;
@@ -128,7 +126,6 @@ export function Tank({ picks, order, names, config, showPlate = false, onSelectF
       ))}
 
       <div className="tk-glass" aria-hidden="true" />
-      {showPlate && <div className="tk-plate">{tankTitle(config.name)}</div>}
       {children}
     </div>
   );
