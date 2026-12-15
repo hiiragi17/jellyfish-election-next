@@ -86,6 +86,44 @@ describe("配置(placeFish)", () => {
     a.forEach((x, i) => expect(b[i].duration).toBeGreaterThan(x.duration));
   });
 
+  it("普通はゆっくりより周期が短く、振れ幅が大きい。ゆっくりが今までの普通の動き", () => {
+    const normal = placeFish(picks, ORDER, { ...base, shape: "wide", slow: false });
+    const slow = placeFish(picks, ORDER, { ...base, shape: "wide", slow: true });
+    normal.forEach((x, i) => {
+      expect(x.duration).toBeLessThan(slow[i].duration);
+      expect(Math.abs(x.sx)).toBeGreaterThan(Math.abs(slow[i].sx));
+      expect(x.sy).toBeGreaterThan(slow[i].sy);
+    });
+    // ゆっくりの周期は、これまでの普通(34〜53秒)の範囲
+    slow.forEach((x) => {
+      expect(x.duration).toBeGreaterThanOrEqual(34);
+      expect(x.duration).toBeLessThanOrEqual(53);
+    });
+  });
+
+  it("泳ぐクラゲは、水面から底まで散らばり、上に固まらない(横長・たて長)", () => {
+    const many: Picks = { mizukurage: 6, akakurage: 6 };
+    for (const shape of ["wide", "tall"] as const) {
+      for (const sand of [true, false]) {
+        const tops = placeFish(many, ORDER, { ...base, sand, shape })
+          .filter((f) => f.motion === "swim")
+          .map((f) => f.top!);
+        expect(tops).toHaveLength(12);
+        const heightRatio = shape === "wide" ? 0.5 : 4 / 3;
+        const sorted = [...tops].sort((a, b) => a - b);
+        // 下の半分にも、同じくらい入る
+        const lowerHalf = tops.filter((t) => t > 40).length;
+        expect(lowerHalf).toBeGreaterThanOrEqual(4);
+        // 上端から下端までの幅が広い
+        expect(sorted[sorted.length - 1] - sorted[0]).toBeGreaterThan(45);
+        // 底(砂)に食い込まない
+        for (const f of placeFish(many, ORDER, { ...base, sand, shape }).filter((x) => x.motion === "swim")) {
+          expect(f.top! + (f.width * 1.4) / heightRatio).toBeLessThanOrEqual(100 - (sand ? 14 : 8) + 0.001);
+        }
+      }
+    }
+  });
+
   it("まるい水槽では、全クラゲが円の内側に入る(泳ぎの振れ幅を含めない位置で確かめる)", () => {
     const full: Picks = { obikurage: 5, echizenkurage: 5, kitayuureikurage: 2 };
     // 泳ぐ種を最大の12匹まで(いちばん大きい形を含める)
