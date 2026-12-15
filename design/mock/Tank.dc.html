@@ -54,7 +54,6 @@ a{color:inherit}
 .tk-coral{position:absolute;z-index:1;bottom:3%;pointer-events:none}
 .tk-snow{position:absolute;top:-2%;z-index:3;width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.75);pointer-events:none;animation:tkSnow 18s linear infinite}
 @keyframes tkSnow{0%{top:-2%;transform:translateX(0);opacity:0}10%{opacity:.9}50%{transform:translateX(14px)}100%{top:102%;transform:translateX(-8px);opacity:0}}
-.tk-focus-out{position:static;margin:18px auto 0;max-width:560px;transform:none}
 .tk-sand{position:absolute;left:-5%;right:-5%;bottom:-2%;height:12%;z-index:1;border-radius:50% 50% 0 0 / 40% 40% 0 0;background:linear-gradient(180deg,#e2cf9f,#a38a5f)}
 .tk-rock{position:absolute;z-index:1;border-radius:46% 54% 40% 60% / 60% 55% 45% 40%;background:radial-gradient(circle at 35% 30%,#8d97a8,#4a5263)}
 .tk-fish{position:absolute;z-index:2;display:block;padding:0;border:0;background:none;cursor:pointer;aspect-ratio:200 / 280;font-family:inherit}
@@ -64,6 +63,7 @@ a{color:inherit}
 .tk-focus{position:absolute;z-index:7;left:24px;bottom:24px;max-width:360px;padding:18px 20px;border-radius:22px;background:rgba(6,14,40,.82);color:#fff;border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(6px)}
 .tk-round .tk-plate{left:50%;transform:translateX(-50%);top:9%}
 .tk-round .tk-focus{left:50%;transform:translateX(-50%);bottom:8%;max-width:300px}
+.tk-focus.tk-focus-out,.tk-round .tk-focus.tk-focus-out{position:static;margin:18px auto 0;max-width:560px;transform:none}
 .tk-tall .tk-focus{left:16px;right:16px;bottom:16px}
 .tk-empty{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:rgba(255,255,255,.85)}
 @media (prefers-reduced-motion:reduce){.tk-rays,.tk-bub,.tk-weed,.tk-snow{animation:none!important}}
