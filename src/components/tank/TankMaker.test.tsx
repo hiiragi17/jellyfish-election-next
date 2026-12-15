@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import { TankMaker } from "./TankMaker";
@@ -101,6 +102,17 @@ describe("TankMaker の保存(#96)", () => {
     expect(card("アカクラゲ")).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("×2")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "アカクラゲを1匹ふやす" })).toBeInTheDocument();
+  });
+
+  it("開発時の Strict Mode(2回マウント)でも、保存した水槽が消えない", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 2 }, config: { shape: "tall" } }));
+    render(
+      <StrictMode>
+        <TankMaker jellyfishes={LIST} />
+      </StrictMode>,
+    );
+    expect(card("アカクラゲ")).toHaveAttribute("aria-pressed", "true");
+    expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!)).toMatchObject({ picks: { akakurage: 2 } });
   });
 
   it("壊れた保存でも落ちずに、空の状態から始まる", () => {
