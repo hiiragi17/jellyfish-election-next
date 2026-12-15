@@ -93,5 +93,6 @@ export const KURAGE_LOOKS: Readonly<Record<string, KurageLook>> = {
 export const FALLBACK_LOOK: KurageLook = { shape: "moon", deco: [], size: 2, color: "#a8c8ff" };
 
 export function lookOf(slug: string): KurageLook {
-  return KURAGE_LOOKS[slug] ?? FALLBACK_LOOK;
+  // slug は管理画面から入るので、"constructor" など継承されたキーを拾わない
+  return Object.hasOwn(KURAGE_LOOKS, slug) ? KURAGE_LOOKS[slug] : FALLBACK_LOOK;
 }
