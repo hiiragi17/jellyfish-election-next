@@ -28,6 +28,18 @@ export type FishPlacement = {
 };
 
 const ANCHORED = ["float", "disc", "stalked", "upside"];
+
+/** 水槽の高さ ÷ 幅(CSS の aspect-ratio と同じ)。クラゲの高さを、水槽の高さに対する % にするのに使う。 */
+const HEIGHT_RATIO = { wide: 0.5, round: 1, tall: 4 / 3 } as const;
+/** 泳ぐクラゲの上端の下限(%)と、底(砂あり・なし)に空けておく高さ(%)。 */
+const SWIM_TOP_MIN = 6;
+const SWIM_BOTTOM_GAP = { sand: 14, bare: 8 } as const;
+/** 黄金比。何匹でも上から下まで均等に散らす(乱数は使わない)。 */
+const GOLDEN = 0.6180339887;
+
+/** 「普通」の動き。「ゆっくり」は 1(周期も振れ幅も基準のまま)。 */
+const NORMAL_DURATION = 0.6;
+const NORMAL_SWAY = 1.4;
 const isAnchored = (look: KurageLook) => ANCHORED.includes(look.shape);
 
 /**
@@ -45,10 +57,13 @@ export function placeFish(
 
   const nSwim = slugs.reduce((n, s) => (isAnchored(lookOf(s)) ? n : n + picks[s]), 0);
   let swimIdx = 0;
+  let bandIdx = 0;
   let topIdx = 0;
   let botIdx = 0;
   let i = 0;
   const out: FishPlacement[] = [];
+  const sway = config.slow ? 1 : NORMAL_SWAY;
+  const speed = config.slow ? 1 : NORMAL_DURATION;
 
   for (const slug of slugs) {
     const look = lookOf(slug);
@@ -57,7 +72,6 @@ export function placeFish(
       if (look.shape === "belt") w *= round ? 1.15 : 1.6;
       if (round) w = Math.min(w, 15);
 
-      const ry = ((i * 53 + 29) % 100) / 100;
       const left = 6 + (((i * 37 + 11) % 100) / 100) * (88 - w);
       let sx = 40 + ((i * 17) % 60);
       let sy = 10 + ((i * 7) % 18);
@@ -88,7 +102,12 @@ export function placeFish(
         p.bottom = round ? bottom + 7 : bottom;
         p.motion = "stay";
       } else {
-        p.top = 10 + ry * (56 - 10);
+        // 水面から砂の手前まで、クラゲの高さを引いた範囲に、均等に散らす
+        const h = (w * 1.4) / HEIGHT_RATIO[config.shape];
+        const bottomGap = config.sand ? SWIM_BOTTOM_GAP.sand : SWIM_BOTTOM_GAP.bare;
+        const maxTop = Math.max(SWIM_TOP_MIN, 100 - bottomGap - h);
+        const ry = ((bandIdx++ + 0.5) * GOLDEN) % 1;
+        p.top = SWIM_TOP_MIN + ry * (maxTop - SWIM_TOP_MIN);
       }
 
       out.push({
@@ -96,9 +115,9 @@ export function placeFish(
         index: i,
         look,
         ...p,
-        sx: i % 2 ? -sx : sx,
-        sy,
-        duration: Math.round((34 + ((i * 13) % 20)) * (config.slow ? 1.6 : 1)),
+        sx: Math.round(i % 2 ? -sx * sway : sx * sway),
+        sy: Math.round(sy * sway),
+        duration: Math.round((34 + ((i * 13) % 20)) * speed),
         delay: -((i * 7) % 30),
         glow,
       });

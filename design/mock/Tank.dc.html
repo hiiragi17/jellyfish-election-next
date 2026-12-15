@@ -652,6 +652,9 @@ class Component extends DCLogic {
     const fish = [];
     let i = 0;
     const swimIdx = [0];
+    const bandIdx = [0];
+    const normal = !st.slow;
+    const sway = normal ? 1.4 : 1;
     const topIdx = [0];
     const botIdx = [0];
     const nSwim = order.reduce((n, k) => (['float', 'disc', 'stalked', 'upside'].indexOf(BY_SLUG[k][3]) >= 0 ? n : n + picks[k]), 0);
@@ -663,7 +666,6 @@ class Component extends DCLogic {
         if (t === 'belt') w *= st.shape === 'round' ? 1.15 : 1.6;
         if (st.shape === 'round') w = Math.min(w, 15);
         const rx = ((i * 37 + 11) % 100) / 100;
-        const ry = ((i * 53 + 29) % 100) / 100;
         const left = 6 + rx * (88 - w);
         let pos;
         let cls = 'tk-fish kg-swim';
@@ -691,17 +693,20 @@ class Component extends DCLogic {
           pos = 'left:' + l.toFixed(1) + '%;bottom:' + (round ? bottom + 7 : bottom) + '%;width:' + w.toFixed(1) + '%';
           cls = 'tk-fish kg-stay';
         } else {
-          const lo = 10;
-          const hi = 56;
+          // 水面から砂の手前まで、クラゲの高さを引いた範囲に、黄金比で均等に散らす
+          const lo = 6;
+          const heightRatio = st.shape === 'tall' ? 4 / 3 : 0.5;
+          const hi = Math.max(lo, 100 - (st.sand ? 14 : 8) - (w * 1.4) / heightRatio);
+          const ry = ((bandIdx[0]++ + 0.5) * 0.6180339887) % 1;
           pos = 'left:' + left.toFixed(1) + '%;top:' + (lo + ry * (hi - lo)).toFixed(1) + '%;width:' + w.toFixed(1) + '%';
         }
         const base = 34 + ((i * 13) % 20);
         fish.push({
           name: r[1], shape: t, deco: r[4], color: r[6], glow: water[3],
           cls, pos,
-          sx: (i % 2 ? '-' : '') + sx + '%',
-          sy: sy + '%',
-          dur: String(Math.round(base * (st.slow ? 1.6 : 1))),
+          sx: (i % 2 ? '-' : '') + Math.round(sx * sway) + '%',
+          sy: Math.round(sy * sway) + '%',
+          dur: String(Math.round(base * (normal ? 0.6 : 1))),
           delay: '-' + ((i * 7) % 30),
           label: r[1] + 'の紹介を見る',
           pick: () => this.setState({ focus: k }),
