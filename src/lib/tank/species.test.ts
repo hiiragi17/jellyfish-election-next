@@ -7,7 +7,7 @@ describe("クラゲの見た目データ", () => {
   const lookSlugs = Object.keys(KURAGE_LOOKS);
 
   it("DB(シード)にいる slug すべてに、見た目データがある", () => {
-    expect(seedSlugs.filter((s) => !(s in KURAGE_LOOKS))).toEqual([]);
+    expect(seedSlugs.filter((s) => !Object.hasOwn(KURAGE_LOOKS, s))).toEqual([]);
   });
 
   it("DB(シード)にいない slug の見た目データはない", () => {
