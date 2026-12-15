@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { TankConfig } from "@/lib/tank/config";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import type { Picks } from "@/lib/tank/selection";
@@ -8,6 +8,16 @@ import { lookOf } from "@/lib/tank/species";
 import { FocusCard } from "./FocusCard";
 import { Kurage } from "./Kurage";
 import { Tank } from "./Tank";
+
+const NARROW = "(max-width: 600px)";
+const subscribeNarrow = (cb: () => void) => {
+  const mq = window.matchMedia?.(NARROW);
+  mq?.addEventListener("change", cb);
+  return () => mq?.removeEventListener("change", cb);
+};
+const getNarrow = () => window.matchMedia?.(NARROW).matches ?? false;
+/** スマホ幅か。サーバー描画では false(紹介カードは操作後にしか出ないので食い違わない)。 */
+const useNarrow = () => useSyncExternalStore(subscribeNarrow, getNarrow, () => false);
 
 type Props = {
   jellyfishes: readonly TankJellyfish[];
@@ -25,8 +35,9 @@ export function WatchStep({ jellyfishes, picks, config, onChange, onBack }: Prop
   const names = Object.fromEntries(jellyfishes.map((j) => [j.slug, j.name]));
   const picked = jellyfishes.filter((j) => picks[j.slug]);
   const current = picked.find((j) => j.slug === focus) ?? null;
-  // まるい水槽は、水槽の外に出す(円の中では紹介カードがはみ出すため)
-  const outside = config.shape === "round";
+  // まるい水槽と、スマホ幅の水槽は、水槽の外に出す(円の中や低い水槽の中では紹介カードが切れるため)
+  const narrow = useNarrow();
+  const outside = config.shape === "round" || narrow;
 
   const open = useCallback((slug: string, el: HTMLElement) => {
     trigger.current = el;
