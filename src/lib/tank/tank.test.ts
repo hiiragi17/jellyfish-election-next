@@ -183,6 +183,13 @@ describe("設定", () => {
     expect(normalizeConfig({ shape: "square", water: 3, rays: "yes" })).toEqual(DEFAULT_TANK_CONFIG);
     expect(normalizeConfig({ shape: "round", water: "day", rays: false }).shape).toBe("round");
     expect(normalizeConfig({ name: "あ".repeat(50) }).name).toHaveLength(MAX_TANK_NAME_LENGTH);
+    // 絵文字(2単位)が20文字目で切れても、半端な文字を残さない
+    const split = normalizeConfig({ name: "あ".repeat(19) + "🪼" }).name;
+    expect(split).toBe("あ".repeat(19));
+    expect(split.isWellFormed()).toBe(true);
+    // ちょうど収まる・短い名前は、そのまま
+    expect(normalizeConfig({ name: "あ".repeat(18) + "🪼" }).name).toBe("あ".repeat(18) + "🪼");
+    expect(normalizeConfig({ name: "あ".repeat(20) }).name).toBe("あ".repeat(20));
   });
 
   it("名前が空なら既定の名前", () => {
