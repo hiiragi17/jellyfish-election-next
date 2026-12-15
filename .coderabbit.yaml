@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+reviews:
+  auto_review:
+    # 既定ではデフォルトブランチ(main)向けの PR だけレビューされる。
+    # 水槽づくりは PR を積み重ねている(行き先が前の PR のブランチ)ので、claude/ のブランチ向けも対象にする。
+    base_branches:
+      - "claude/.*"
