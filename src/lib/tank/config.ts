@@ -43,6 +43,14 @@ export const DEFAULT_TANK_CONFIG: TankConfig = {
 export const DEFAULT_TANK_NAME = "わたしのクラゲ水槽";
 export const MAX_TANK_NAME_LENGTH = 20;
 
+/** 20(UTF-16 の単位)で切る。サロゲートペア(絵文字など)の途中で切れたときは、半端な前半を落とす。 */
+export function truncateName(name: string): string {
+  const cut = name.slice(0, MAX_TANK_NAME_LENGTH);
+  const last = cut.charCodeAt(cut.length - 1);
+  const splitsPair = cut.length < name.length && last >= 0xd800 && last <= 0xdbff;
+  return splitsPair ? cut.slice(0, -1) : cut;
+}
+
 export function tankTitle(name: string): string {
   return name.trim() || DEFAULT_TANK_NAME;
 }
@@ -79,7 +87,7 @@ export function normalizeConfig(input: unknown): TankConfig {
     snow: bool(o.snow, d.snow),
     rays: bool(o.rays, d.rays),
     sand: bool(o.sand, d.sand),
-    name: typeof o.name === "string" ? o.name.slice(0, MAX_TANK_NAME_LENGTH) : d.name,
+    name: typeof o.name === "string" ? truncateName(o.name) : d.name,
     slow: bool(o.slow, d.slow),
     showNames: bool(o.showNames, d.showNames),
   };
