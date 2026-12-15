@@ -2466,3 +2466,85 @@ button.btn {
     padding: 20px;
   }
 }
+
+/* 水槽づくり(手順2: 水槽をととのえる) */
+.tk-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding: 26px;
+}
+.tk-set {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.tk-set-title {
+  display: block;
+  padding: 0;
+  font-size: 18px;
+  font-weight: 900;
+}
+.tk-set-row {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tk-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 96px;
+  padding: 12px 10px;
+  border-radius: 18px;
+  border: 2px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+.tk-opt-on {
+  border-color: var(--accent);
+  box-shadow: 0 0 18px var(--glow);
+}
+.tk-shape-icon {
+  display: block;
+  border: 3px solid currentColor;
+  box-sizing: border-box;
+}
+.tk-swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.tk-input {
+  margin-top: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+}
+.tk-opt:focus-visible,
+.tk-input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .tk-settings {
+    padding: 20px;
+  }
+}
