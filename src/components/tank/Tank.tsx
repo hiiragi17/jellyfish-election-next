@@ -17,8 +17,8 @@ export type TankProps = {
   config: TankConfig;
   /** 水槽の名前の札を出す(「ながめる」のとき)。 */
   showPlate?: boolean;
-  /** 渡すと、クラゲが押せる `<button>` になる。渡さないときは飾りだけ。 */
-  onSelectFish?: (slug: string) => void;
+  /** 渡すと、クラゲが押せる `<button>` になる(押したボタンも渡す。閉じたときにフォーカスを戻すため)。渡さないときは飾りだけ。 */
+  onSelectFish?: (slug: string, trigger: HTMLElement) => void;
   /** 水槽の中に重ねるもの(紹介カードなど)。 */
   children?: ReactNode;
 };
@@ -86,7 +86,7 @@ export function Tank({ picks, order, names, config, showPlate = false, onSelectF
           </>
         );
         return onSelectFish ? (
-          <button key={f.index} type="button" className={className} style={style} aria-label={`${name}の紹介を見る`} data-slug={f.slug} onClick={() => onSelectFish(f.slug)}>
+          <button key={f.index} type="button" className={className} style={style} aria-label={`${name}の紹介を見る`} data-slug={f.slug} onClick={(e) => onSelectFish(f.slug, e.currentTarget)}>
             {inner}
           </button>
         ) : (

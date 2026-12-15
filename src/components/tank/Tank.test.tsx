@@ -21,7 +21,7 @@ describe("Tank", () => {
     render(<Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} onSelectFish={onSelect} />);
     expect(screen.getAllByRole("button", { name: "ミズクラゲの紹介を見る" })).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "アカクラゲの紹介を見る" }));
-    expect(onSelect).toHaveBeenCalledWith("akakurage");
+    expect(onSelect).toHaveBeenCalledWith("akakurage", expect.any(HTMLElement));
   });
 
   it("onSelectFish がなければ、ボタンにしない", () => {

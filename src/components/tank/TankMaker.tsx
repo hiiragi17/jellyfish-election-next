@@ -6,7 +6,7 @@ import type { TankJellyfish } from "@/lib/tank/page-data";
 import { add, remove, totalOf, type Picks } from "@/lib/tank/selection";
 import { PickStep } from "./PickStep";
 import { SetupStep } from "./SetupStep";
-import { Tank } from "./Tank";
+import { WatchStep } from "./WatchStep";
 
 export type TankStep = "pick" | "tank" | "watch";
 
@@ -65,10 +65,13 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
           onBack={() => setStep("pick")}
         />
       ) : (
-        // 手順3 の画面は、このあと(#95)で作る。それまでは水槽だけ見える
-        <div className="tk-stage">
-          <Tank picks={picks} order={order} names={names} config={config} showPlate />
-        </div>
+        <WatchStep
+          jellyfishes={jellyfishes}
+          picks={picks}
+          config={config}
+          onChange={(patch) => setConfig((c) => ({ ...c, ...patch }))}
+          onBack={() => setStep("tank")}
+        />
       )}
     </>
   );

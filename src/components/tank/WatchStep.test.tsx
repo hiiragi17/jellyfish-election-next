@@ -1,0 +1,83 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import type { TankJellyfish } from "@/lib/tank/page-data";
+import { TankMaker } from "./TankMaker";
+
+const LIST: TankJellyfish[] = [
+  { slug: "mizukurage", name: "ミズクラゲ", summary: "いちばん身近なクラゲ。", taxClass: "鉢虫綱", scientificName: null },
+  { slug: "akakurage", name: "アカクラゲ", summary: "赤茶色のしま模様。", taxClass: "鉢虫綱", scientificName: null },
+];
+
+function openWatch() {
+  const { container } = render(<TankMaker jellyfishes={LIST} />);
+  const list = within(screen.getByRole("region", { name: "クラゲの一覧" }));
+  fireEvent.click(list.getByRole("button", { name: /ミズクラゲ/ }));
+  fireEvent.click(list.getByRole("button", { name: /アカクラゲ/ }));
+  const nav = screen.getByRole("navigation", { name: "水槽づくりの手順" });
+  fireEvent.click(within(nav).getByRole("button", { name: /ながめる/ }));
+  return container;
+}
+
+describe("手順3「ながめる」と紹介カード", () => {
+  it("水槽の名前の札と、泳ぎの速さ・名前表示の操作が出る", () => {
+    const c = openWatch();
+    expect(screen.getByText("わたしのクラゲ水槽")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ふつう" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "ゆっくり" }));
+    expect(screen.getByRole("button", { name: "ゆっくり" })).toHaveAttribute("aria-pressed", "true");
+    expect(c.querySelectorAll(".tk-name")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "名前を表示" }));
+    expect(c.querySelectorAll(".tk-name")).toHaveLength(2);
+  });
+
+  it("クラゲを押すと、DB の紹介文・投票ページへのリンクが出て、フォーカスが移る", () => {
+    openWatch();
+    const fish = screen.getByRole("button", { name: "ミズクラゲの紹介を見る" });
+    fish.focus();
+    fireEvent.click(fish);
+    const dialog = screen.getByRole("dialog", { name: "ミズクラゲ" });
+    expect(within(dialog).getByText("いちばん身近なクラゲ。")).toBeInTheDocument();
+    expect(within(dialog).getByText("鉢クラゲ")).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "このクラゲに投票する" })).toHaveAttribute("href", "/vote/mizukurage");
+    expect(dialog).toHaveFocus();
+  });
+
+  it("閉じるボタンと Esc で閉じ、フォーカスが押したクラゲに戻る", () => {
+    openWatch();
+    const fish = screen.getByRole("button", { name: "アカクラゲの紹介を見る" });
+    fireEvent.click(fish);
+    fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(fish).toHaveFocus();
+
+    fireEvent.click(fish);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    act(() => {
+      fireEvent.keyDown(document, { key: "Escape" });
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(fish).toHaveFocus();
+  });
+
+  it("下の一覧の名前からも紹介が開く", () => {
+    openWatch();
+    const list = within(screen.getByRole("region", { name: /^この水槽のクラゲ/ }));
+    fireEvent.click(list.getByRole("button", { name: /アカクラゲ/ }));
+    expect(screen.getByRole("dialog", { name: "アカクラゲ" })).toBeInTheDocument();
+  });
+
+  it("横長・たて長の水槽では、紹介カードが水槽の中にある。まるい水槽では外にある", () => {
+    const c = openWatch();
+    fireEvent.click(screen.getByRole("button", { name: "ミズクラゲの紹介を見る" }));
+    expect(c.querySelector(".tk-tank .tk-focus")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
+
+    const nav = screen.getByRole("navigation", { name: "水槽づくりの手順" });
+    fireEvent.click(within(nav).getByRole("button", { name: /水槽をととのえる/ }));
+    fireEvent.click(screen.getByRole("button", { name: "まるい水槽" }));
+    fireEvent.click(screen.getByRole("button", { name: "この水槽をながめる" }));
+    fireEvent.click(screen.getByRole("button", { name: "ミズクラゲの紹介を見る" }));
+    expect(c.querySelector(".tk-tank .tk-focus")).toBeNull();
+    expect(c.querySelector(".tk-focus-out")).not.toBeNull();
+  });
+});
