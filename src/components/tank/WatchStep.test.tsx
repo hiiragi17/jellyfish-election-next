@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import { TankMaker } from "./TankMaker";
 
@@ -17,6 +17,9 @@ function openWatch() {
   fireEvent.click(within(nav).getByRole("button", { name: /ながめる/ }));
   return container;
 }
+
+// 保存(#96)が次のテストに残らないようにする
+beforeEach(() => localStorage.clear());
 
 describe("手順3「ながめる」と紹介カード", () => {
   it("水槽の名前の札と、泳ぎの速さ・名前表示の操作が出る", () => {

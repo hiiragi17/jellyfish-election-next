@@ -1,0 +1,79 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_TANK_CONFIG } from "./config";
+import { EMPTY_TANK_STATE, TANK_STORAGE_KEY, loadTank, parseTank, saveTank, serializeTank } from "./storage";
+
+const SLUGS = ["mizukurage", "akakurage", "kabutokurage"];
+const state = { picks: { mizukurage: 2, akakurage: 1 }, config: { ...DEFAULT_TANK_CONFIG, shape: "round" as const, name: "ゆらゆら" } };
+
+beforeEach(() => localStorage.clear());
+
+describe("parseTank", () => {
+  it("保存した形をそのまま戻せる", () => {
+    expect(parseTank(serializeTank(state), SLUGS)).toEqual(state);
+  });
+
+  it("何も保存されていなければ既定", () => {
+    expect(parseTank(null, SLUGS)).toEqual(EMPTY_TANK_STATE);
+  });
+
+  it.each(["", "{", "null", "[]", "123", '"x"', '{"v":2,"picks":{"mizukurage":1}}', '{"picks":{}}'])("壊れた値・古い版(%s)は既定に戻す", (raw) => {
+    expect(parseTank(raw, SLUGS)).toEqual(EMPTY_TANK_STATE);
+  });
+
+  it("DB にいない slug だけを捨てる", () => {
+    const raw = JSON.stringify({ v: 1, picks: { mizukurage: 2, gone: 3 }, config: {} });
+    expect(parseTank(raw, SLUGS).picks).toEqual({ mizukurage: 2 });
+  });
+
+  it.each([
+    ["同じ種が5匹をこえる", { mizukurage: 6 }],
+    ["合計が12匹をこえる", { mizukurage: 5, akakurage: 5, kabutokurage: 3 }],
+    ["匹数が整数でない", { mizukurage: 1.5 }],
+    ["匹数が文字", { mizukurage: "2" }],
+    ["匹数が0以下", { mizukurage: 0 }],
+  ])("%s ときは、選んだクラゲを空に戻す(設定は残す)", (_, picks) => {
+    const raw = JSON.stringify({ v: 1, picks, config: { shape: "tall" } });
+    const r = parseTank(raw, SLUGS);
+    expect(r.picks).toEqual({});
+    expect(r.config.shape).toBe("tall");
+  });
+
+  it("picks が配列・文字列のときも落ちない", () => {
+    expect(parseTank('{"v":1,"picks":[1,2],"config":{}}', SLUGS).picks).toEqual({});
+    expect(parseTank('{"v":1,"picks":"x","config":{}}', SLUGS).picks).toEqual({});
+  });
+
+  it("設定の壊れた項目は既定に戻し、名前は20文字までに切る", () => {
+    const raw = JSON.stringify({ v: 1, picks: {}, config: { shape: "square", rays: 3, name: "あ".repeat(60) } });
+    const c = parseTank(raw, SLUGS).config;
+    expect(c.shape).toBe("wide");
+    expect(c.rays).toBe(true);
+    expect(c.name).toHaveLength(20);
+  });
+});
+
+describe("saveTank / loadTank", () => {
+  it("保存して読める", () => {
+    saveTank(state);
+    expect(loadTank(SLUGS)).toEqual(state);
+  });
+
+  it("0 匹のときは保存を消す", () => {
+    saveTank(state);
+    saveTank({ picks: {}, config: state.config });
+    expect(localStorage.getItem(TANK_STORAGE_KEY)).toBeNull();
+  });
+
+  it("localStorage が使えなくても落ちない", () => {
+    const spy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("denied");
+    });
+    const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("denied");
+    });
+    expect(loadTank(SLUGS)).toEqual(EMPTY_TANK_STATE);
+    expect(() => saveTank(state)).not.toThrow();
+    spy.mockRestore();
+    set.mockRestore();
+  });
+});

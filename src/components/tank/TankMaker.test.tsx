@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import { TankMaker } from "./TankMaker";
 
@@ -14,6 +14,9 @@ const LIST = [
 ];
 // 一覧のカードだけ(トレーの「◯◯を1匹ふやす」と区別する)
 const card = (name: string) => within(screen.getByRole("region", { name: "クラゲの一覧" })).getByRole("button", { name: new RegExp(name) });
+
+// 保存(#96)が次のテストに残らないようにする
+beforeEach(() => localStorage.clear());
 
 describe("TankMaker 手順1「クラゲをえらぶ」", () => {
   it("最初はクラゲが 0 匹で、手順 2・3 は押せない", () => {
@@ -88,5 +91,36 @@ describe("TankMaker 手順1「クラゲをえらぶ」", () => {
     expect(within(nav).getByRole("button", { name: /水槽をととのえる/ })).toHaveAttribute("aria-current", "step");
     fireEvent.click(within(nav).getByRole("button", { name: /クラゲをえらぶ/ }));
     expect(card("ミズクラゲ")).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("TankMaker の保存(#96)", () => {
+  it("保存した中身を、表示したあとで復元する", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 2, gone: 1 }, config: { shape: "tall" } }));
+    render(<TankMaker jellyfishes={LIST} />);
+    expect(card("アカクラゲ")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("×2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "アカクラゲを1匹ふやす" })).toBeInTheDocument();
+  });
+
+  it("壊れた保存でも落ちずに、空の状態から始まる", () => {
+    localStorage.setItem("jellyfish-election:tank", "{こわれた");
+    render(<TankMaker jellyfishes={LIST} />);
+    expect(card("ミズクラゲ")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("変更すると少しあとに保存され、「ぜんぶ外す」で消える", () => {
+    vi.useFakeTimers();
+    try {
+      render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(card("ミズクラゲ"));
+      act(() => void vi.advanceTimersByTime(400));
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!)).toMatchObject({ v: 1, picks: { mizukurage: 1 } });
+      fireEvent.click(screen.getByRole("button", { name: "ぜんぶ外す" }));
+      act(() => void vi.advanceTimersByTime(400));
+      expect(localStorage.getItem("jellyfish-election:tank")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

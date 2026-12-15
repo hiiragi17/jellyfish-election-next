@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DEFAULT_TANK_CONFIG, type TankConfig } from "@/lib/tank/config";
 import type { TankJellyfish } from "@/lib/tank/page-data";
+import { loadTank, saveTank } from "@/lib/tank/storage";
 import { add, remove, totalOf, type Picks } from "@/lib/tank/selection";
 import { PickStep } from "./PickStep";
 import { SetupStep } from "./SetupStep";
@@ -21,6 +22,24 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
   const [step, setStep] = useState<TankStep>("pick");
   const [picks, setPicks] = useState<Picks>({});
   const [config, setConfig] = useState<TankConfig>(DEFAULT_TANK_CONFIG);
+  // 保存した中身は、サーバー描画と食い違わないように、表示したあとで読む(読むまでは保存しない)
+  const restored = useRef(false);
+  const slugs = jellyfishes.map((j) => j.slug);
+  const slugKey = slugs.join(",");
+  useEffect(() => {
+    const saved = loadTank(slugKey ? slugKey.split(",") : []);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage は表示後にしか読めない
+    setPicks(saved.picks);
+    setConfig(saved.config);
+    restored.current = true;
+  }, [slugKey]);
+  useEffect(() => {
+    if (!restored.current) return;
+    // 設定の連打で毎回書かないよう、少し待ってから保存する
+    const t = setTimeout(() => saveTank({ picks, config }), 300);
+    return () => clearTimeout(t);
+  }, [picks, config]);
+
   const empty = totalOf(picks) === 0;
   // 0 匹になったら、手順1に戻す(2・3 は押せない)
   const current: TankStep = empty ? "pick" : step;
