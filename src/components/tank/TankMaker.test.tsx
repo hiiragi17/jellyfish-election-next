@@ -239,6 +239,21 @@ describe("TankMaker の保存(#96)", () => {
     }
   });
 
+  it("「ぜんぶ外す」で、図鑑に出ていない種も消える。すぐ選び直しても復活しない", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 2, shinshu: 1 }, config: {} }));
+    vi.useFakeTimers();
+    try {
+      render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(screen.getByRole("button", { name: "ぜんぶ外す" }));
+      // 空の状態の保存タイマーが動く前に選び直す(タイマーは取り消される)
+      fireEvent.click(card("ミズクラゲ"));
+      act(() => void vi.advanceTimersByTime(400));
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!).picks).toEqual({ mizukurage: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("タブを閉じる(pagehide)ときも確定する", () => {
     vi.useFakeTimers();
     try {

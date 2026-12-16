@@ -73,6 +73,8 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
   // 「ぜんぶ外す」は、選んだクラゲだけでなく、設定と水槽の名前も初期に戻す
   const clearAll = () => {
     touched.current = true;
+    // 図鑑に出ていない種も消す。すぐ選び直すと空の保存が走らず、古い hidden が新しい選択に混ざる
+    hidden.current = {};
     setPicks({});
     setConfig(DEFAULT_TANK_CONFIG);
   };
