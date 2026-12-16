@@ -321,6 +321,30 @@ describe("TankMaker のフォーカスと通知", () => {
     }
   });
 
+  it("最後の1匹を外しても名前と設定は残り、「ぜんぶ外す」で初期に戻せる", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    const nav = screen.getByRole("navigation", { name: "水槽づくりの手順" });
+    fireEvent.click(card("ミズクラゲ"));
+    fireEvent.click(within(nav).getByRole("button", { name: /水槽をととのえる/ }));
+    fireEvent.change(screen.getByLabelText("水槽の名前"), { target: { value: "ゆらゆら" } });
+    fireEvent.click(within(nav).getByRole("button", { name: /クラゲをえらぶ/ }));
+    fireEvent.click(card("ミズクラゲ"));
+    // 0 匹でも、名前が残っているあいだは押せる
+    const clear = screen.getByRole("button", { name: "ぜんぶ外す" });
+    expect(clear).toBeEnabled();
+    fireEvent.click(clear);
+    expect(screen.getByRole("button", { name: "ぜんぶ外す" })).toBeDisabled();
+    // 選び直すと、名前は初期に戻っている
+    fireEvent.click(card("ミズクラゲ"));
+    fireEvent.click(within(nav).getByRole("button", { name: /水槽をととのえる/ }));
+    expect(screen.getByLabelText("水槽の名前")).toHaveValue("");
+  });
+
+  it("名前も設定も初期のままで 0 匹なら、「ぜんぶ外す」は押せない", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    expect(screen.getByRole("button", { name: "ぜんぶ外す" })).toBeDisabled();
+  });
+
   it("「ぜんぶ外す」を押すと、フォーカスはトレーの見出しへ移る", () => {
     render(<TankMaker jellyfishes={LIST} />);
     fireEvent.click(card("ミズクラゲ"));
