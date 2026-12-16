@@ -90,3 +90,19 @@ describe("TankMaker 手順1「クラゲをえらぶ」", () => {
     expect(card("ミズクラゲ")).toHaveAttribute("aria-pressed", "true");
   });
 });
+
+describe("TankMaker の slug が Object.prototype のキーと同じとき", () => {
+  it("constructor という slug のクラゲは、選ぶまでトレーにも匹数にも出ない", () => {
+    render(<TankMaker jellyfishes={[J("constructor", "コンストラクタクラゲ", "鉢虫綱"), ...LIST]} />);
+    expect(screen.getByText("一覧のクラゲをタップすると、ここに入ります。")).toBeInTheDocument();
+    expect(card("コンストラクタクラゲ")).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("button", { name: "コンストラクタクラゲを1匹へらす" })).toBeNull();
+    fireEvent.click(card("コンストラクタクラゲ"));
+    expect(screen.getByText("×1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "コンストラクタクラゲを1匹へらす" })).toBeInTheDocument();
+    fireEvent.click(card("コンストラクタクラゲ"));
+    expect(screen.queryByRole("button", { name: "コンストラクタクラゲを1匹へらす" })).toBeNull();
+    expect(screen.queryByText("×1")).toBeNull();
+  });
+});
+
