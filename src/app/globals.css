@@ -165,6 +165,12 @@ body {
   box-shadow: 0 0 44px 10px rgba(150, 190, 255, 0.2);
   opacity: calc(var(--night-o) * 0.9);
 }
+/* スマホでは月が見出しや本文の後ろを通る。明るい月に淡い文字が溶けないよう、月を暗めにする */
+@media (max-width: 480px) {
+  .moon {
+    opacity: calc(var(--night-o) * 0.4);
+  }
+}
 .sun {
   width: 140px;
   height: 140px;
@@ -1934,6 +1940,10 @@ div.tk-fish{cursor:default}
 }
 
 /* 水槽づくり: ページ・手順・クラゲ選び(#93) */
+/* 見出し「わたしのクラゲ水槽」(9文字)は、スマホの本文幅(320px)で1文字だけ折り返さないよう、少し小さくする */
+.tk-page .vote-title{font-size:clamp(1.75rem,8.4vw,3.5rem);word-break:keep-all}
+/* 水槽の名前の途中(「…水 / 槽」)で折り返さない */
+.tk-nobr{white-space:nowrap}
 .tk-steps{margin-top:24px;display:flex;flex-wrap:wrap;gap:12px}
 .tk-step{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 20px 0 8px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--muted);font:inherit;font-weight:700;font-size:1rem;cursor:pointer}
 .tk-step b{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--border);color:var(--text);font-size:.9375rem}
