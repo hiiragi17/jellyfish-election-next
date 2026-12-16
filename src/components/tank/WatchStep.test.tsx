@@ -85,6 +85,20 @@ describe("手順3「ながめる」と紹介カード", () => {
     expect(c.querySelector(".tk-focus-out")).not.toBeNull();
   });
 
+  it("カードを開いたまま、同じクラゲをもう一度選んでも、フォーカスがカードに移る", () => {
+    openWatch();
+    fireEvent.click(screen.getByRole("button", { name: "ミズクラゲの紹介を見る" }));
+    const card = screen.getByRole("dialog", { name: "ミズクラゲ" });
+    expect(card).toHaveFocus();
+    // Tab で一覧へ動いたあと、同じクラゲを選ぶ
+    const list = within(screen.getByRole("region", { name: /^この水槽のクラゲ/ }));
+    const chip = list.getByRole("button", { name: /ミズクラゲ/ });
+    chip.focus();
+    expect(chip).toHaveFocus();
+    fireEvent.click(chip);
+    expect(screen.getByRole("dialog", { name: "ミズクラゲ" })).toHaveFocus();
+  });
+
   describe("スマホ幅", () => {
     afterEach(() => vi.unstubAllGlobals());
 
@@ -94,6 +108,18 @@ describe("手順3「ながめる」と紹介カード", () => {
       fireEvent.click(screen.getByRole("button", { name: "ミズクラゲの紹介を見る" }));
       expect(c.querySelector(".tk-tank .tk-focus")).toBeNull();
       expect(c.querySelector(".tk-focus-out")).not.toBeNull();
+    });
+
+    it("たて長の水槽は、スマホ幅でも紹介カードが水槽の中にある(高さがあるので切れない)", () => {
+      vi.stubGlobal("matchMedia", (q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} }));
+      const c = openWatch();
+      const nav = screen.getByRole("navigation", { name: "水槽づくりの手順" });
+      fireEvent.click(within(nav).getByRole("button", { name: /水槽をととのえる/ }));
+      fireEvent.click(screen.getByRole("button", { name: "たて長の水槽" }));
+      fireEvent.click(screen.getByRole("button", { name: "この水槽をながめる" }));
+      fireEvent.click(screen.getByRole("button", { name: "ミズクラゲの紹介を見る" }));
+      expect(c.querySelector(".tk-tank .tk-focus")).not.toBeNull();
+      expect(c.querySelector(".tk-focus-out")).toBeNull();
     });
   });
 });
