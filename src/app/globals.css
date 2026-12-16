@@ -2029,6 +2029,10 @@ body:has(.tk-page) .ambient-layer{display:none}
 .tk-watch-title{margin:0;font-size:1.625rem;font-weight:900}
 .tk-watch-count{margin-left:10px;font-size:1.125rem;color:var(--muted)}
 .tk-watch-chips{margin:16px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:10px}
+/* 長い名前でも 360px の幅からはみ出さないよう、項目とチップを幅に収め、名前だけを折り返す */
+.tk-watch-chips>li{max-width:100%;min-width:0}
+.tk-watch-chips .tk-chip{max-width:100%;padding-top:6px;padding-bottom:6px;text-align:left}
+.tk-chip-name{min-width:0;overflow-wrap:anywhere}
 .tk-mini-s{width:22px;height:31px}
 .tk-focus{position:absolute;z-index:7;left:24px;bottom:24px;max-width:360px;max-height:calc(100% - 48px);overflow-y:auto;overscroll-behavior:contain;padding:18px 20px;border-radius:22px;background:rgba(6,14,40,.88);color:#fff;border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(6px)}
 .tk-focus:focus-visible{outline:3px solid #fff;outline-offset:3px}

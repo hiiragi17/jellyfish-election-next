@@ -130,3 +130,21 @@ test("水槽づくりでは、背景の泡と小さなクラゲを出さない�
   // 画面に固定した層は、中身が子の絶対配置だけで「見える」とは数えられないので、display で確かめる。泡は動きを減らす設定だと元から出ないので、小さなクラゲで見る
   await expect(page.locator(".drift")).not.toHaveCSS("display", "none");
 });
+
+test("ながめるの一覧は、長い名前でもスマホの幅からはみ出さない", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/tank");
+  await page.getByRole("region", { name: "クラゲの一覧" }).getByRole("button", { name: /^アカクラゲ/ }).click();
+  const nav = page.getByRole("navigation", { name: "水槽づくりの手順" });
+  await nav.getByRole("button", { name: /水槽をととのえる/ }).click();
+  await nav.getByRole("button", { name: /ながめる/ }).click();
+  // 名前の長さは管理画面で決まる(40字まで)ので、幅の広い文字を並べて確かめる
+  await page.locator(".tk-chip-name").first().evaluate((el) => {
+    el.textContent = "W".repeat(40);
+  });
+  const chip = page.locator(".tk-watch-chips .tk-chip").first();
+  const box = await chip.boundingBox();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBe(0);
+});
