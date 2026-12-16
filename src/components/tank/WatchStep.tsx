@@ -10,14 +10,15 @@ import { FocusCard } from "./FocusCard";
 import { Kurage } from "./Kurage";
 import { Tank } from "./Tank";
 
-const NARROW = "(max-width: 600px)";
+// 横長の水槽は、この幅以下だと内側の高さが足りず、長い紹介カードが上で切れる(600〜700px で 280px 前後)
+const NARROW = "(max-width: 720px)";
 const subscribeNarrow = (cb: () => void) => {
   const mq = window.matchMedia?.(NARROW);
   mq?.addEventListener("change", cb);
   return () => mq?.removeEventListener("change", cb);
 };
 const getNarrow = () => window.matchMedia?.(NARROW).matches ?? false;
-/** スマホ幅か。サーバー描画では false(紹介カードは操作後にしか出ないので食い違わない)。 */
+/** 横長の水槽を狭く見ているか。サーバー描画では false(紹介カードは操作後にしか出ないので食い違わない)。 */
 const useNarrow = () => useSyncExternalStore(subscribeNarrow, getNarrow, () => false);
 
 type Props = {
@@ -30,7 +31,7 @@ type Props = {
 
 /** 手順3「ながめる」(#95)。水槽を大きく見せ、クラゲを押すと紹介カードが出る。 */
 export function WatchStep({ jellyfishes, picks, config, onChange, onBack }: Props) {
-  const [focus, setFocus] = useState<string | null>(null);
+  const [focus, setFocus] = useState<{ slug: string; n: number } | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
 
   // 音(#100)。最初は鳴らさない。この画面を離れる・タブが裏になるときは止める
@@ -64,14 +65,15 @@ export function WatchStep({ jellyfishes, picks, config, onChange, onBack }: Prop
   const order = jellyfishes.map((j) => j.slug);
   const names = Object.fromEntries(jellyfishes.map((j) => [j.slug, j.name]));
   const picked = jellyfishes.filter((j) => picks[j.slug]);
-  const current = picked.find((j) => j.slug === focus) ?? null;
-  // まるい水槽と、スマホ幅の水槽は、水槽の外に出す(円の中や低い水槽の中では紹介カードが切れるため)
+  const current = picked.find((j) => j.slug === focus?.slug) ?? null;
+  // まるい水槽と、幅が狭いときの横長の水槽は、水槽の外に出す(円の中や低い水槽の中では紹介カードが切れるため)。たて長は高さがあるので、幅によらず中に置く
   const narrow = useNarrow();
-  const outside = config.shape === "round" || narrow;
+  const outside = config.shape === "round" || (config.shape === "wide" && narrow);
 
   const open = useCallback((slug: string, el: HTMLElement) => {
     trigger.current = el;
-    setFocus(slug);
+    // 同じクラゲを選び直したときも、カードへフォーカスを移すため、押すたびに値を変える
+    setFocus((f) => ({ slug, n: (f?.n ?? 0) + 1 }));
   }, []);
 
   const close = useCallback(() => {
@@ -90,7 +92,7 @@ export function WatchStep({ jellyfishes, picks, config, onChange, onBack }: Prop
     return () => document.removeEventListener("keydown", onKey);
   }, [focus, close]);
 
-  const card = current && <FocusCard jellyfish={current} outside={outside} onClose={close} />;
+  const card = current && <FocusCard jellyfish={current} outside={outside} focusKey={focus?.n ?? 0} onClose={close} />;
 
   return (
     <div className="tk-watch">

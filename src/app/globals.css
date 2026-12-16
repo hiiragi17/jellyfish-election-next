@@ -2024,9 +2024,9 @@ div.tk-fish{cursor:default}
 .tk-tall .tk-focus{left:16px;right:16px;bottom:16px;max-width:none}
 .tk-focus-out{position:static;margin:18px auto 0;max-width:560px}
 .tk-focus-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.tk-focus-name{font-size:1.375rem;font-weight:900}
+.tk-focus-name{font-size:1.375rem;font-weight:900;min-width:0;overflow-wrap:anywhere}
 .tk-focus-group{font-size:.8125rem;font-weight:700;opacity:.85}
-.tk-focus-text{margin:8px 0 0;font-size:.9375rem;line-height:1.7}
+.tk-focus-text{margin:8px 0 0;font-size:.9375rem;line-height:1.7;overflow-wrap:anywhere}
 .tk-focus-actions{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px}
 .tk-focus-btn{min-height:44px;font-size:.9375rem;padding:0 18px;font-family:inherit;cursor:pointer}
 .tk-focus-close{background:rgba(255,255,255,.14);color:#fff}
