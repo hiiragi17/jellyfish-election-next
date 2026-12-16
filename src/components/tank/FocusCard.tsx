@@ -9,11 +9,11 @@ import type { TankJellyfish } from "@/lib/tank/page-data";
  * クラゲの紹介カード(#95)。開いたらフォーカスがここへ移る。閉じる処理(Esc・フォーカスを戻す)は呼び出し側。
  * 水槽の中に置くときは `.tk-focus`、まるい水槽では外に置くので `.tk-focus tk-focus-out`。
  */
-export function FocusCard({ jellyfish, outside, onClose }: { jellyfish: TankJellyfish; outside?: boolean; onClose: () => void }) {
+export function FocusCard({ jellyfish, outside, focusKey, onClose }: { jellyfish: TankJellyfish; outside?: boolean; focusKey: number; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.focus();
-  }, [jellyfish.slug]);
+  }, [jellyfish.slug, focusKey]);
 
   const group = groupLabel(jellyfish.taxClass);
   return (
