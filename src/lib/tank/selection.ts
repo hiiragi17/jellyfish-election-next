@@ -5,7 +5,7 @@ export const MAX_TOTAL = 12;
 export const MAX_EACH = 5;
 
 /** 自分のプロパティだけ数える。slug が constructor などでも、継承された関数を匹数にしない。 */
-function countOf(picks: Picks, slug: string): number {
+export function countOf(picks: Picks, slug: string): number {
   return Object.hasOwn(picks, slug) ? picks[slug] : 0;
 }
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { TANK_FILTERS, groupLabel, matchesFilter, type TankFilterKey } from "@/lib/tank/filters";
 import type { TankJellyfish } from "@/lib/tank/page-data";
-import { MAX_EACH, MAX_TOTAL, canAdd, totalOf, type Picks } from "@/lib/tank/selection";
+import { MAX_EACH, MAX_TOTAL, canAdd, countOf, totalOf, type Picks } from "@/lib/tank/selection";
 import { lookOf } from "@/lib/tank/species";
 import { Kurage } from "./Kurage";
 
@@ -22,7 +22,7 @@ export function PickStep({ jellyfishes, picks, onAdd, onRemove, onClear, onNext 
   const total = totalOf(picks);
   const full = total >= MAX_TOTAL;
   const shown = jellyfishes.filter((j) => matchesFilter(j, filter));
-  const picked = jellyfishes.filter((j) => picks[j.slug]);
+  const picked = jellyfishes.filter((j) => countOf(picks, j.slug) > 0);
 
   return (
     <div className="tk-pick">
@@ -37,7 +37,7 @@ export function PickStep({ jellyfishes, picks, onAdd, onRemove, onClear, onNext 
         </div>
         <ul className="tk-grid">
           {shown.map((j) => {
-            const n = picks[j.slug] ?? 0;
+            const n = countOf(picks, j.slug);
             const look = lookOf(j.slug);
             const blocked = n === 0 && !canAdd(picks, j.slug);
             return (
@@ -79,7 +79,7 @@ export function PickStep({ jellyfishes, picks, onAdd, onRemove, onClear, onNext 
         <ul className="tk-tray">
           {picked.map((j) => {
             const look = lookOf(j.slug);
-            const n = picks[j.slug];
+            const n = countOf(picks, j.slug);
             return (
               <li key={j.slug} className="tk-tray-row">
                 <span className="tk-mini">
