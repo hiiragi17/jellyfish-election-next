@@ -102,7 +102,7 @@ export function WatchStep({ jellyfishes, picks, config, onChange, onBack }: Prop
                   <span className="tk-mini tk-mini-s">
                     <Kurage shape={look.shape} color={look.color} deco={look.deco.join(" ")} still />
                   </span>
-                  {j.name}
+                  <span className="tk-chip-name">{j.name}</span>
                   <span className="tk-chip-count">×{countOf(picks, j.slug)}</span>
                 </button>
               </li>
