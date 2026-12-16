@@ -22,12 +22,20 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
   const empty = totalOf(picks) === 0;
   // 0 匹になったら、手順1に戻す(2・3 は押せない)
   const current: TankStep = empty ? "pick" : step;
+  // 手順を切り替えると、押していたボタンが画面ごと消える。キーボードのフォーカスを、手順の表示へ移す
+  const stepsNav = useRef<HTMLElement>(null);
+  const prevStep = useRef(current);
+  useEffect(() => {
+    if (prevStep.current === current) return;
+    prevStep.current = current;
+    stepsNav.current?.querySelector<HTMLElement>('[aria-current="step"]')?.focus();
+  }, [current]);
   const order = jellyfishes.map((j) => j.slug);
   const names = Object.fromEntries(jellyfishes.map((j) => [j.slug, j.name]));
 
   return (
     <>
-      <nav aria-label="水槽づくりの手順" className="tk-steps">
+      <nav aria-label="水槽づくりの手順" className="tk-steps" ref={stepsNav}>
         {STEPS.map((s, i) => (
           <button
             key={s.key}
