@@ -99,8 +99,10 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
       // 別タブの1回の保存で、水槽と世代の2つのイベントが続けて届く(順番や遅れは、あてにできない)。
       // すでに表示している水槽と同じなら、新しい保存ではなく、その保存の知らせの残り。読み直すと、その間に押した
       // 「ぜんぶ外す」を古い操作として捨ててしまう。世代だけ追いつかせる
+      // 世代を先に読む(水槽が同じと確かめられた読み取りに対応する世代だけを採る。あいだに別タブが保存しても、古い世代が残り、次の保存で衝突に気づける)
+      const gen = readGeneration();
       if (e.key !== null && readRaw() === loadedRaw.current) {
-        baseGen.current = Math.max(baseGen.current, readGeneration());
+        baseGen.current = Math.max(baseGen.current, gen);
         return;
       }
       rebase();
