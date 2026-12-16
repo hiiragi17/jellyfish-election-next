@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>クラゲ総選挙 水槽をつくる</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+<script src="./theme.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;font-weight:700;font-size:17px;text-decoration:none;border:0;cursor:pointer;font-family:inherit}
+.btn-main{background:var(--accent);color:var(--onAccent);box-shadow:0 0 24px var(--glow)}
+.btn-main:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
+.btn-sub{background:transparent;color:var(--text);border:2px solid var(--border)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:28px}
+.nav a{text-decoration:none;font-weight:700;padding:10px 14px;border-radius:999px}
+.nav a:hover{background:var(--card)}
+.chip{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text);font-family:inherit;font-weight:700;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip-on{background:var(--accent);color:var(--onAccent);border-color:var(--accent)}
+.step{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 20px 0 8px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-family:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.step b{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--border);color:var(--text);font-size:15px}
+.step-on{color:var(--text);border-color:var(--accent);box-shadow:0 0 18px var(--glow)}
+.step-on b{background:var(--accent);color:var(--onAccent)}
+.tk-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px 14px;border-radius:22px;border:2px solid var(--border);background:var(--card);color:var(--text);font-family:inherit;cursor:pointer;text-align:center}
+.tk-card:hover{border-color:var(--accent)}
+.tk-card.on{border-color:var(--accent);box-shadow:0 0 22px var(--glow)}
+.tk-badge{position:absolute;top:8px;right:8px;min-width:30px;height:30px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:var(--accent);color:var(--onAccent);font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center}
+.tk-icon{width:56px;height:78px}
+.tk-mini{width:30px;height:42px;flex:none}
+.tk-round-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--text);font-family:inherit;font-size:22px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.tk-round-btn:disabled{opacity:.35;cursor:not-allowed}
+.tk-opt{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:96px;padding:12px 10px;border-radius:18px;border:2px solid var(--border);background:var(--card);color:var(--text);font-family:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.tk-opt.on{border-color:var(--accent);box-shadow:0 0 18px var(--glow)}
+.tk-swatch{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.8);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.tk-tank{position:relative;overflow:hidden;isolation:isolate;border:10px solid rgba(16,24,44,.9);box-shadow:0 30px 60px rgba(0,10,40,.35),inset 0 0 80px rgba(0,0,0,.45);color:#fff;box-sizing:border-box}
+.tk-wide{aspect-ratio:16 / 8;border-radius:30px}
+.tk-round{aspect-ratio:1 / 1;border-radius:50%;max-width:880px;margin:0 auto}
+.tk-tall{aspect-ratio:3 / 4;border-radius:44px;max-width:520px;margin:0 auto}
+.tk-glass{position:absolute;inset:0;z-index:5;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 28%,rgba(255,255,255,0) 72%,rgba(255,255,255,.08) 100%)}
+.tk-rays{position:absolute;inset:-10% -20%;z-index:0;pointer-events:none;background:repeating-linear-gradient(100deg,rgba(255,255,255,.11) 0 26px,rgba(255,255,255,0) 26px 110px);-webkit-mask-image:linear-gradient(180deg,#000,transparent 70%);mask-image:linear-gradient(180deg,#000,transparent 70%);animation:tkRay 9s ease-in-out infinite alternate}
+@keyframes tkRay{from{opacity:.35;transform:translateX(-24px)}to{opacity:.9;transform:translateX(24px)}}
+.tk-bub{position:absolute;bottom:-4%;z-index:3;border-radius:50%;border:1px solid rgba(255,255,255,.75);background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.55) 0 18%,rgba(255,255,255,.1) 40%,rgba(255,255,255,.04) 70%);pointer-events:none;animation:tkUp 9s linear infinite}
+@keyframes tkUp{0%{bottom:-4%;transform:translateX(0);opacity:0}8%{opacity:1}35%{transform:translateX(8px)}65%{transform:translateX(-6px)}92%{opacity:.85}100%{bottom:104%;transform:translateX(4px);opacity:0}}
+.tk-stone{position:absolute;z-index:2;bottom:4%;width:5%;aspect-ratio:2.2;border-radius:50%;background:radial-gradient(circle at 40% 35%,#c9d3df,#6d7a8c)}
+.tk-weed{position:absolute;z-index:1;bottom:2%;transform-origin:50% 100%;animation:tkWeed 6s ease-in-out infinite alternate;pointer-events:none}
+@keyframes tkWeed{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.tk-coral{position:absolute;z-index:1;bottom:3%;pointer-events:none}
+.tk-snow{position:absolute;top:-2%;z-index:3;width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.75);pointer-events:none;animation:tkSnow 18s linear infinite}
+@keyframes tkSnow{0%{top:-2%;transform:translateX(0);opacity:0}10%{opacity:.9}50%{transform:translateX(14px)}100%{top:102%;transform:translateX(-8px);opacity:0}}
+.tk-sand{position:absolute;left:-5%;right:-5%;bottom:-2%;height:12%;z-index:1;border-radius:50% 50% 0 0 / 40% 40% 0 0;background:linear-gradient(180deg,#e2cf9f,#a38a5f)}
+.tk-rock{position:absolute;z-index:1;border-radius:46% 54% 40% 60% / 60% 55% 45% 40%;background:radial-gradient(circle at 35% 30%,#8d97a8,#4a5263)}
+.tk-fish{position:absolute;z-index:2;display:block;padding:0;border:0;background:none;cursor:pointer;aspect-ratio:200 / 280;font-family:inherit}
+.tk-fish:focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:12px}
+.tk-name{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;white-space:nowrap;padding:2px 10px;border-radius:999px;background:rgba(0,8,30,.6);color:#fff;font-size:12px;font-weight:700}
+.tk-plate{position:absolute;z-index:6;left:28px;top:24px;padding:8px 18px;border-radius:999px;background:rgba(0,8,30,.55);color:#fff;font-weight:900;font-size:18px}
+.tk-focus{position:absolute;z-index:7;left:24px;bottom:24px;max-width:360px;padding:18px 20px;border-radius:22px;background:rgba(6,14,40,.82);color:#fff;border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(6px)}
+.tk-round .tk-plate{left:50%;transform:translateX(-50%);top:9%}
+.tk-round .tk-focus{left:50%;transform:translateX(-50%);bottom:8%;max-width:300px}
+.tk-focus.tk-focus-out,.tk-round .tk-focus.tk-focus-out{position:static;margin:18px auto 0;max-width:560px;transform:none}
+.tk-tall .tk-focus{left:16px;right:16px;bottom:16px}
+.tk-empty{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:rgba(255,255,255,.85)}
+@media (prefers-reduced-motion:reduce){.tk-rays,.tk-bub,.tk-weed,.tk-snow{animation:none!important}}
+/* スマホ幅 */
+@media (max-width:600px){
+  .tk-head{padding:14px 14px!important}
+  .nav a{padding:8px 10px;font-size:14px}
+  .tk-main{padding:8px 12px 48px!important}
+  .tk-title{font-size:34px!important}
+  .tk-lead{font-size:16px!important}
+  .step{min-height:44px;padding:0 14px 0 6px;font-size:14px}
+  .step b{width:28px;height:28px}
+  .tk-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+  .tk-card{padding:10px 4px;border-radius:18px}
+  .tk-tank{border-width:6px}
+  .tk-wide{aspect-ratio:4 / 3;border-radius:22px}
+  .tk-round{margin:0 -6px;width:calc(100% + 12px);max-width:none}
+  .tk-tall{border-radius:30px}
+  .tk-plate{left:16px;top:14px;font-size:14px;padding:6px 14px}
+  .tk-round .tk-plate{top:8%}
+  .tk-focus{left:10px;right:10px;bottom:10px;max-width:none}
+  .tk-focus-out{margin-top:14px}
+  .tk-name{font-size:10px;padding:1px 6px}
+  .tk-side{padding:20px!important}
+}
+</style>
+</helmet>
+
+<div class="page">
+  <div class="sky" aria-hidden="true"><div class="dusk"></div><div class="stars"></div><div class="moon"></div><div class="sun"></div></div>
+
+  <header class="tk-head" style="position:relative;z-index:2;max-width:1200px;margin:0 auto;padding:20px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px">
+    <a href="Main.dc.html" style="display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:900;font-size:22px">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 18C4 9 10 4 17 4s13 5 13 14c-3 2-5 0-7 2-2 2-4 0-6 2-2-2-4 0-6-2-2-2-4 0-7-2z" style="fill:var(--accent2)"/><circle cx="12" cy="14" r="1.8" fill="#12305a"/><circle cx="22" cy="14" r="1.8" fill="#12305a"/></svg>
+      クラゲ総選挙
+    </a>
+    <nav class="nav" style="margin-left:auto;display:flex;flex-wrap:wrap;gap:4px">
+      <a href="Vote.dc.html">投票する</a>
+      <a href="Ranking.dc.html">開票結果</a>
+      <a href="Vote.dc.html">クラゲ図鑑</a>
+      <a href="Tank.dc.html" style="background:var(--card)">水槽をつくる</a>
+    </nav>
+  </header>
+
+  <main class="tk-main" style="position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:16px 24px 64px">
+    <div style="display:inline-block;padding:6px 16px;border-radius:999px;background:var(--card);border:1px solid var(--border);font-weight:700;color:var(--accentText)">新機能</div>
+    <h1 class="tk-title" style="margin:16px 0 0;font-size:52px;line-height:1.15;font-weight:900">わたしのクラゲ水槽</h1>
+    <p class="tk-lead" style="margin:10px 0 0;font-size:19px;line-height:1.7;color:var(--muted)">48種類のクラゲから好きな子を選んで、水槽に入れてながめよう。</p>
+
+    <nav aria-label="水槽づくりの手順" style="margin-top:28px;display:flex;flex-wrap:wrap;gap:12px">
+      <button class="{{stepPickCls}}" onClick="{{goPick}}"><b>1</b>クラゲをえらぶ</button>
+      <button class="{{stepTankCls}}" onClick="{{goTank}}" disabled="{{noPicks}}"><b>2</b>水槽をととのえる</button>
+      <button class="{{stepWatchCls}}" onClick="{{goWatch}}" disabled="{{noPicks}}"><b>3</b>ながめる</button>
+    </nav>
+
+    <!-- 1. クラゲをえらぶ -->
+    <sc-if value="{{isPick}}" hint-placeholder-val="{{ true }}">
+      <div style="margin-top:32px;display:flex;flex-wrap:wrap;align-items:flex-start;gap:28px">
+        <section aria-label="クラゲの一覧" style="flex:999 1 560px;min-width:0">
+          <div style="display:flex;flex-wrap:wrap;gap:10px">
+            <sc-for list="{{filters}}" as="ft" hint-placeholder-count="5">
+              <button class="{{ft.cls}}" aria-pressed="{{ft.pressed}}" onClick="{{ft.pick}}">{{ft.label}}<span style="font-size:13px;opacity:.75">{{ft.count}}</span></button>
+            </sc-for>
+          </div>
+          <div class="tk-grid" style="margin-top:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:14px">
+            <sc-for list="{{cards}}" as="cd" hint-placeholder-count="12">
+              <button class="{{cd.cls}}" aria-pressed="{{cd.pressed}}" onClick="{{cd.toggle}}">
+                <sc-if value="{{cd.selected}}" hint-placeholder-val="{{ false }}"><span class="tk-badge">×{{cd.count}}</span></sc-if>
+                <span class="tk-icon"><dc-import name="Kurage" shape="{{cd.shape}}" color="{{cd.color}}" deco="{{cd.deco}}" still="{{ true }}" hint-size="56px,78px"></dc-import></span>
+                <span style="font-size:15px;font-weight:900;line-height:1.35">{{cd.name}}</span>
+                <span style="font-size:13px;color:var(--muted);font-weight:700">{{cd.group}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </section>
+
+        <aside class="card tk-side" aria-label="えらんだクラゲ" style="flex:1 1 300px;padding:24px;box-sizing:border-box">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
+            <h2 style="margin:0;font-size:22px;font-weight:900">えらんだクラゲ</h2>
+            <span style="font-weight:700;color:var(--muted)"><strong style="font-size:28px;color:var(--accentText)">{{total}}</strong> / 12 匹</span>
+          </div>
+          <p style="margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--muted)">1種類につき5匹、水槽ぜんたいで12匹まで入れられます。</p>
+          <sc-if value="{{noPicks}}" hint-placeholder-val="{{ false }}">
+            <p style="margin:20px 0 0;font-size:16px;line-height:1.7">一覧のクラゲをタップすると、ここに入ります。</p>
+          </sc-if>
+          <div style="margin-top:16px;display:flex;flex-direction:column">
+            <sc-for list="{{tray}}" as="tr" hint-placeholder-count="4">
+              <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+                <span class="tk-mini"><dc-import name="Kurage" shape="{{tr.shape}}" color="{{tr.color}}" deco="{{tr.deco}}" still="{{ true }}" hint-size="30px,42px"></dc-import></span>
+                <span style="flex:1 1 auto;min-width:0;font-weight:700;font-size:15px">{{tr.name}}</span>
+                <button class="tk-round-btn" aria-label="{{tr.minusLabel}}" onClick="{{tr.minus}}">−</button>
+                <span style="width:24px;text-align:center;font-weight:900;font-size:18px">{{tr.count}}</span>
+                <button class="tk-round-btn" aria-label="{{tr.plusLabel}}" onClick="{{tr.plus}}" disabled="{{tr.plusOff}}">+</button>
+              </div>
+            </sc-for>
+          </div>
+          <sc-if value="{{isFull}}" hint-placeholder-val="{{ false }}">
+            <p style="margin:14px 0 0;font-weight:700;color:var(--accentText)">水槽がいっぱいになりました。</p>
+          </sc-if>
+          <div style="margin-top:20px;display:flex;flex-direction:column;gap:10px">
+            <button class="btn btn-main" onClick="{{goTank}}" disabled="{{noPicks}}">水槽をととのえる</button>
+            <button class="btn btn-sub" onClick="{{clearAll}}" disabled="{{noPicks}}">ぜんぶ外す</button>
+          </div>
+        </aside>
+      </div>
+    </sc-if>
+
+    <!-- 2. 水槽をととのえる / 3. ながめる -->
+    <sc-if value="{{showTank}}" hint-placeholder-val="{{ false }}">
+      <div style="margin-top:32px;display:flex;flex-wrap:wrap;align-items:flex-start;gap:32px">
+        <div style="flex:999 1 560px;min-width:0">
+          <div class="{{tankCls}}" style="background:{{waterBg}}">
+            <sc-if value="{{rays}}" hint-placeholder-val="{{ true }}"><div class="tk-rays" aria-hidden="true"></div></sc-if>
+            <sc-for list="{{corals}}" as="co" hint-placeholder-count="2">
+              <svg class="tk-coral" viewBox="0 0 100 90" style="left:{{co.left}}%;width:{{co.w}}%" aria-hidden="true">
+                <path d="M50 90 C48 70 46 60 36 48 C28 38 24 26 26 14 M47 66 C56 54 64 46 66 30 C67 22 72 14 78 10 M41 54 C34 50 22 50 14 40 M60 46 C70 44 80 46 88 38" style="fill:none;stroke:{{co.color}};stroke-width:9;stroke-linecap:round"/>
+                <circle cx="26" cy="14" r="6" style="fill:{{co.color}}"/><circle cx="78" cy="10" r="6" style="fill:{{co.color}}"/><circle cx="14" cy="40" r="5" style="fill:{{co.color}}"/><circle cx="88" cy="38" r="5" style="fill:{{co.color}}"/>
+              </svg>
+            </sc-for>
+            <sc-for list="{{weeds}}" as="wd" hint-placeholder-count="3">
+              <svg class="tk-weed" viewBox="0 0 60 180" style="left:{{wd.left}}%;width:{{wd.w}}%;animation-delay:-{{wd.delay}}s" aria-hidden="true">
+                <path d="M30 180 C22 140 38 112 28 80 C20 56 30 30 26 6 C34 30 40 56 34 82 C44 112 30 140 36 180 Z" style="fill:{{wd.c1}}"/>
+                <path d="M26 180 C14 150 8 128 12 100 C14 84 6 66 4 50 C14 66 22 84 20 102 C18 128 26 150 32 180 Z" style="fill:{{wd.c2}}"/>
+                <path d="M34 180 C44 156 52 134 48 112 C46 96 52 82 56 70 C58 86 56 100 56 114 C58 136 48 158 40 180 Z" style="fill:{{wd.c2}}"/>
+              </svg>
+            </sc-for>
+            <sc-if value="{{sand}}" hint-placeholder-val="{{ true }}">
+              <div aria-hidden="true">
+                <div class="tk-sand"></div>
+                <sc-for list="{{rocks}}" as="rk" hint-placeholder-count="3">
+                  <div class="tk-rock" style="left:{{rk.left}}%;bottom:{{rk.bottom}}%;width:{{rk.w}}%;aspect-ratio:{{rk.ar}}"></div>
+                </sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{airStone}}" hint-placeholder-val="{{ false }}"><div class="tk-stone" style="left:{{stoneLeft}}%" aria-hidden="true"></div></sc-if>
+            <sc-if value="{{noPicks}}" hint-placeholder-val="{{ false }}"><div class="tk-empty">まだクラゲがいません</div></sc-if>
+            <sc-for list="{{fish}}" as="f" hint-placeholder-count="6">
+              <button class="{{f.cls}}" style="position:absolute;{{f.pos}};--sx:{{f.sx}};--sy:{{f.sy}};animation-duration:{{f.dur}}s;animation-delay:{{f.delay}}s;filter:drop-shadow(0 0 {{f.glow}}px {{f.color}})" aria-label="{{f.label}}" onClick="{{f.pick}}">
+                <dc-import name="Kurage" shape="{{f.shape}}" color="{{f.color}}" deco="{{f.deco}}" hint-size="100%,100%"></dc-import>
+                <sc-if value="{{showNames}}" hint-placeholder-val="{{ false }}"><span class="tk-name">{{f.name}}</span></sc-if>
+              </button>
+            </sc-for>
+            <sc-for list="{{bubbleList}}" as="bb" hint-placeholder-count="8">
+              <div class="tk-bub" style="left:{{bb.left}}%;width:{{bb.size}}px;height:{{bb.size}}px;animation-duration:{{bb.dur}}s;animation-delay:-{{bb.delay}}s" aria-hidden="true"></div>
+            </sc-for>
+            <sc-for list="{{snowList}}" as="sn" hint-placeholder-count="10">
+              <div class="tk-snow" style="left:{{sn.left}}%;width:{{sn.size}}px;height:{{sn.size}}px;animation-duration:{{sn.dur}}s;animation-delay:-{{sn.delay}}s" aria-hidden="true"></div>
+            </sc-for>
+            <div class="tk-glass" aria-hidden="true"></div>
+            <sc-if value="{{isWatch}}" hint-placeholder-val="{{ false }}"><div class="tk-plate">{{tankTitle}}</div></sc-if>
+            <sc-if value="{{hasFocusIn}}" hint-placeholder-val="{{ false }}">
+              <div class="tk-focus" role="dialog" aria-label="{{focus.name}}">
+                <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+                  <strong style="font-size:22px;font-weight:900">{{focus.name}}</strong>
+                  <span style="font-size:13px;font-weight:700;opacity:.8">{{focus.group}}</span>
+                </div>
+                <p style="margin:8px 0 0;font-size:15px;line-height:1.7">{{focus.summary}}</p>
+                <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px">
+                  <a class="btn btn-main" href="Vote.dc.html" style="min-height:44px;font-size:15px;padding:0 18px">この子に投票する</a>
+                  <button class="btn" onClick="{{closeFocus}}" style="min-height:44px;font-size:15px;padding:0 18px;background:rgba(255,255,255,.14);color:#fff">閉じる</button>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+          <sc-if value="{{hasFocusOut}}" hint-placeholder-val="{{ false }}">
+            <div class="tk-focus tk-focus-out" role="dialog" aria-label="{{focus.name}}">
+              <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+                <strong style="font-size:22px;font-weight:900">{{focus.name}}</strong>
+                <span style="font-size:13px;font-weight:700;opacity:.8">{{focus.group}}</span>
+              </div>
+              <p style="margin:8px 0 0;font-size:15px;line-height:1.7">{{focus.summary}}</p>
+              <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px">
+                <a class="btn btn-main" href="Vote.dc.html" style="min-height:44px;font-size:15px;padding:0 18px">この子に投票する</a>
+                <button class="btn" onClick="{{closeFocus}}" style="min-height:44px;font-size:15px;padding:0 18px;background:rgba(255,255,255,.14);color:#fff">閉じる</button>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{isWatch}}" hint-placeholder-val="{{ false }}">
+            <div style="margin-top:24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+              <span style="font-weight:700;color:var(--muted)">泳ぐ速さ</span>
+              <button class="{{slowCls}}" aria-pressed="{{slowPressed}}" onClick="{{setSlow}}">ゆっくり</button>
+              <button class="{{normalCls}}" aria-pressed="{{normalPressed}}" onClick="{{setNormal}}">ふつう</button>
+              <button class="{{namesCls}}" aria-pressed="{{namesPressed}}" onClick="{{toggleNames}}" style="margin-left:8px">名前を表示</button>
+              <span style="flex:1 1 auto"></span>
+              <button class="btn btn-sub" onClick="{{goTank}}">水槽をととのえる</button>
+              <button class="btn btn-sub">画像で保存</button>
+              <button class="btn btn-main">水槽をシェア</button>
+            </div>
+            <section aria-label="この水槽のクラゲ" style="margin-top:32px">
+              <h2 style="margin:0;font-size:26px;font-weight:900">この水槽のクラゲ<span style="margin-left:10px;font-size:18px;color:var(--muted)">{{total}} 匹</span></h2>
+              <p style="margin:6px 0 0;color:var(--muted);font-size:16px">名前か、水槽の中のクラゲをタップすると紹介が出ます。</p>
+              <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px">
+                <sc-for list="{{tray}}" as="tr" hint-placeholder-count="5">
+                  <button class="chip" onClick="{{tr.show}}">
+                    <span class="tk-mini" style="width:22px;height:31px"><dc-import name="Kurage" shape="{{tr.shape}}" color="{{tr.color}}" deco="{{tr.deco}}" still="{{ true }}" hint-size="22px,31px"></dc-import></span>
+                    {{tr.name}}<span style="opacity:.75">×{{tr.count}}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </section>
+          </sc-if>
+        </div>
+
+        <sc-if value="{{isSetup}}" hint-placeholder-val="{{ false }}">
+          <aside class="card tk-side" aria-label="水槽の設定" style="flex:1 1 320px;padding:26px;box-sizing:border-box;display:flex;flex-direction:column;gap:26px">
+            <div>
+              <h2 style="margin:0;font-size:18px;font-weight:900">水槽のかたち</h2>
+              <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:10px">
+                <sc-for list="{{shapes}}" as="sh" hint-placeholder-count="3">
+                  <button class="{{sh.cls}}" aria-pressed="{{sh.pressed}}" onClick="{{sh.pick}}">
+                    <span style="display:block;{{sh.icon}};border:3px solid currentColor;box-sizing:border-box"></span>{{sh.label}}
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+            <div>
+              <h2 style="margin:0;font-size:18px;font-weight:900">水の色</h2>
+              <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:10px">
+                <sc-for list="{{waters}}" as="wt" hint-placeholder-count="5">
+                  <button class="{{wt.cls}}" aria-pressed="{{wt.pressed}}" onClick="{{wt.pick}}" style="min-width:84px">
+                    <span class="tk-swatch" style="background:{{wt.bg}}"></span>{{wt.label}}
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+            <div>
+              <h2 style="margin:0;font-size:18px;font-weight:900">泡</h2>
+              <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:10px">
+                <sc-for list="{{bubbleOpts}}" as="bo" hint-placeholder-count="3">
+                  <button class="{{bo.cls}}" aria-pressed="{{bo.pressed}}" onClick="{{bo.pick}}">{{bo.label}}</button>
+                </sc-for>
+                <button class="{{stoneCls}}" aria-pressed="{{stonePressed}}" onClick="{{toggleStone}}">エアストーン</button>
+              </div>
+            </div>
+            <div>
+              <h2 style="margin:0;font-size:18px;font-weight:900">飾り</h2>
+              <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:10px">
+                <button class="{{weedCls}}" aria-pressed="{{weedPressed}}" onClick="{{toggleWeed}}">水草</button>
+                <button class="{{coralCls}}" aria-pressed="{{coralPressed}}" onClick="{{toggleCoral}}">サンゴ</button>
+                <button class="{{sandCls}}" aria-pressed="{{sandPressed}}" onClick="{{toggleSand}}">砂と岩</button>
+                <button class="{{rayCls}}" aria-pressed="{{rayPressed}}" onClick="{{toggleRays}}">光の筋</button>
+                <button class="{{snowCls}}" aria-pressed="{{snowPressed}}" onClick="{{toggleSnow}}">マリンスノー</button>
+              </div>
+            </div>
+            <div>
+              <label for="tank-name" style="display:block;font-size:18px;font-weight:900">水槽の名前</label>
+              <input id="tank-name" type="text" maxlength="20" value="{{tankName}}" onChange="{{onName}}" placeholder="わたしのクラゲ水槽" style="margin-top:12px;width:100%;box-sizing:border-box;min-height:48px;padding:0 16px;border-radius:14px;border:2px solid var(--border);background:var(--card);color:var(--text);font-family:inherit;font-size:16px;font-weight:700">
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <button class="btn btn-main" onClick="{{goWatch}}">この水槽をながめる</button>
+              <button class="btn btn-sub" onClick="{{goPick}}">クラゲをえらびなおす</button>
+            </div>
+          </aside>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <p style="margin:40px 0 0;color:var(--muted);font-size:15px;line-height:1.7">※ クラゲの絵は、それぞれのなかまの形をまねたイラストです。保存・シェアのボタンはモックです。</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startStep":{"editor":"enum","options":["pick","tank","watch"],"default":"pick"},"startShape":{"editor":"enum","options":["wide","round","tall"],"default":"wide"},"sample":{"editor":"enum","options":["basic","full"],"default":"basic"},"$preview":{"width":1280,"height":1900}}'>
+const SPECIES = [
+  ["akakurage", "アカクラゲ", "鉢クラゲ", "nettle", "stripes", 2, "#ff8a7a", "赤茶色のしま模様の傘と、長くのびる触手。くしゃみの逸話で知られるクラゲ。"],
+  ["asagaokurage", "アサガオクラゲ", "十文字クラゲ", "stalked", "", 0, "#c8d8a0", "海藻にくっついて暮らす、色とりどりの十文字クラゲ。"],
+  ["amakusakurage", "アマクサクラゲ", "鉢クラゲ", "nettle", "spots", 1, "#ffb3c7", "つぶつぶの突起がならぶ傘。熊本の天草にちなんだ名前のクラゲ。"],
+  ["andonkurage", "アンドンクラゲ", "箱クラゲ", "box", "", 1, "#ffc09f", "四角い傘が行灯みたい。ちいさくて元気。"],
+  ["ibokurage", "イボクラゲ", "鉢クラゲ", "root", "spots", 2, "#a8a0ff", "いぼのような突起がならぶ、紫がかった青い大きなクラゲ。"],
+  ["urashimakurage", "ウラシマクラゲ", "ヒドロクラゲ", "hydro", "tall", 1, "#c9b8ff", "皮をむいたブドウのような傘。つぶつぶの触手が4本。"],
+  ["urikurage", "ウリクラゲ", "クシクラゲ", "comb", "", 2, "#c9f2ff", "瓜のような形をした、触手をもたないクシクラゲの仲間。"],
+  ["echizenkurage", "エチゼンクラゲ", "鉢クラゲ", "root", "", 3, "#f0c58a", "傘の直径が1mをこえることもある、とても大きなクラゲ。"],
+  ["okikurage", "オキクラゲ", "鉢クラゲ", "nettle", "", 2, "#d6a6ff", "刺激を受けると光る、ポリプの時期をもたないクラゲ。"],
+  ["obikurage", "オビクラゲ", "クシクラゲ", "belt", "", 3, "#b8f0e6", "1mをこえる帯のような体をくねらせて泳ぐクシクラゲ。"],
+  ["owankurage", "オワンクラゲ", "ヒドロクラゲ", "hydro", "flat glow", 1, "#a8f0c8", "刺激や紫外線で、傘のふちが緑色に光るお椀形のクラゲ。"],
+  ["kaginotekurage", "カギノテクラゲ", "ヒドロクラゲ", "hydro", "", 0, "#ffd38a", "触手の先がかぎ形に曲がった、小さいけれど毒の強いクラゲ。"],
+  ["katsuonoeboshi", "カツオノエボシ", "ヒドロクラゲ", "float", "", 2, "#8fb8ff", "浮き袋で海面に浮かぶ群体。毒が強く「電気クラゲ」とも。"],
+  ["kabutokurage", "カブトクラゲ", "クシクラゲ", "comb", "lobes", 1, "#a8f0ff", "虹色に光る8本の列でゆらゆら泳ぐ、兜のかたちのクシクラゲ。"],
+  ["kamikurage", "カミクラゲ", "ヒドロクラゲ", "hydro", "tall hair", 2, "#ffd6a5", "髪の毛のような触手がふさふさ。春先にあらわれる日本のクラゲ。"],
+  ["colorjellyfish", "カラージェリーフィッシュ", "鉢クラゲ", "root", "", 2, "#9fd0f0", "野生では色とりどり。水槽育ちはうすい水色になるクラゲ。"],
+  ["karakasakurage", "カラカサクラゲ", "ヒドロクラゲ", "hydro", "", 0, "#cfe8f7", "唐傘のような形の小さなクラゲ。一生を海にただよって過ごす。"],
+  ["kitakabutokurage", "キタカブトクラゲ", "クシクラゲ", "comb", "lobes", 1, "#a8d8f0", "北の海に多いクシクラゲ。くねくね曲がった水管が見分けるポイント。"],
+  ["kitamizukurage", "キタミズクラゲ", "鉢クラゲ", "moon", "rim-brown", 2, "#d8c4a8", "北の海にすむミズクラゲの仲間。育つと傘のふちが茶色に。"],
+  ["kitayuureikurage", "キタユウレイクラゲ", "鉢クラゲ", "nettle", "mane", 3, "#ff9f6e", "ライオンのたてがみのような触手。世界でも最大級のクラゲ。"],
+  ["cannonballjelly", "キャノンボールジェリー", "鉢クラゲ", "root", "", 2, "#d8b88f", "食用クラゲとして広く出回っている、根口クラゲのなかま。"],
+  ["giyamankurage", "ギヤマンクラゲ", "ヒドロクラゲ", "hydro", "flat", 1, "#d6f5ff", "ガラス細工のように透きとおった、繊細なクラゲ。"],
+  ["ginkakurage", "ギンカクラゲ", "ヒドロクラゲ", "disc", "", 1, "#9fd8ff", "銀貨のような円盤で海面に浮かぶ、ポリプの群体。"],
+  ["cotylorhiza", "コティロリーザ・ツベルクラータ", "鉢クラゲ", "root", "yolk", 2, "#f2c94c", "見た目から「目玉焼きクラゲ」と呼ばれる、すみれ色の飾りをもつクラゲ。"],
+  ["compassjellyfish", "コンパスジェリー", "鉢クラゲ", "nettle", "stripes", 2, "#e8a87c", "傘に方位磁針のような模様が入る、ヨーロッパの海のクラゲ。"],
+  ["sakasakurage", "サカサクラゲ", "鉢クラゲ", "upside", "", 1, "#8fd0ff", "さかさまで暮らす、ちょっと変わり者。"],
+  ["samukurage", "サムクラゲ", "鉢クラゲ", "nettle", "yolk mane", 3, "#f5d76e", "黄色い傘の真ん中が卵の黄身のよう。ほかのクラゲを食べる大型種。"],
+  ["sarushiakurage", "サルシアクラゲ", "ヒドロクラゲ", "hydro", "tall", 0, "#bfe3ff", "のびちぢみする口と4本の触手をもつ、冷たい海の小さなクラゲ。"],
+  ["seawalnut", "シーウォルナッツ", "クシクラゲ", "comb", "lobes", 1, "#bfe9d9", "増える力がとても強いクシクラゲ。日本では侵入を防ぐべき外来種。"],
+  ["solida", "ソリダ", "鉢クラゲ", "moon", "", 2, "#e6d3f5", "日本のミズクラゲそっくりだけれど、遺伝子を調べると別の種類。"],
+  ["tamakurage", "タマクラゲ", "ヒドロクラゲ", "hydro", "", 0, "#ffe0b8", "3mmほどの玉のような傘。巻き貝と助け合って暮らす。"],
+  ["chichukaibenikurage", "チチュウカイベニクラゲ", "ヒドロクラゲ", "hydro", "core", 0, "#f07c8c", "クラゲからポリプにもどることがある、高さ数mmの小さなクラゲ。"],
+  ["choukurage", "チョウクラゲ", "クシクラゲ", "comb", "lobes", 2, "#e8c8ff", "大きなそでをひらひらさせて、蝶のように泳ぐクシクラゲ。"],
+  ["tsunokurage", "ツノクラゲ", "クシクラゲ", "comb", "horns", 1, "#d0f0f0", "体のまわりに角のような突起がたくさんある、とてもやわらかいクシクラゲ。"],
+  ["dofurainkurage", "ドフラインクラゲ", "ヒドロクラゲ", "hydro", "cross", 0, "#ffc8a8", "上から見ると×印の模様。春を知らせるクラゲ。"],
+  ["punctata", "ナンヨウタコクラゲ", "鉢クラゲ", "root", "spots", 2, "#c9a26b", "タコクラゲより斑点が多い、南の海のクラゲ。プンクタータとも呼ばれる。"],
+  ["purplestripedjelly", "パープルストライプトジェリー", "鉢クラゲ", "nettle", "stripes mane", 3, "#b48ae0", "育つと傘に紫のしま模様が広がる、傘の直径1mにもなる大型種。"],
+  ["hanagasakurage", "ハナガサクラゲ", "ヒドロクラゲ", "hydro", "hair", 1, "#7ee8e0", "花がさのような傘と、きらきら光る触手。"],
+  ["habukurage", "ハブクラゲ", "箱クラゲ", "box", "many", 2, "#d9e6f2", "沖縄の海にすむ、とても強い毒をもつ箱形のクラゲ。"],
+  ["pulmo", "パルモ", "鉢クラゲ", "root", "rim-violet", 3, "#9db4e8", "傘のふちがすみれ色に染まる、たるのような形の大きなクラゲ。"],
+  ["higasakurage", "ヒガサクラゲ", "十文字クラゲ", "stalked", "", 0, "#e0c08a", "泳がずに海藻にくっついて暮らす、十文字クラゲの仲間。"],
+  ["hizenkurage", "ヒゼンクラゲ", "鉢クラゲ", "root", "", 3, "#e6c8a0", "かたくざらざらした大きな傘。東南アジアでは食用にも。"],
+  ["bizenkurage", "ビゼンクラゲ", "鉢クラゲ", "root", "", 3, "#8ec5e8", "青みがかった大きな傘。夕方に群れで現れることもある。"],
+  ["hitodamakurage", "ヒトダマクラゲ", "鉢クラゲ", "nettle", "", 2, "#a8c8ff", "体全体が青白い、ヨーロッパの海のクラゲ。"],
+  ["plocamiaseanettle", "プロカミアシーネットル", "鉢クラゲ", "nettle", "mane", 3, "#d9776b", "南米の海にあらわれる、傘の直径1mの記録もある大型のシーネットル。"],
+  ["mamizukurage", "マミズクラゲ", "ヒドロクラゲ", "hydro", "flat", 0, "#b8e6c8", "海ではなく、湖や池の真水にすむめずらしいクラゲ。"],
+  ["mizukurage", "ミズクラゲ", "鉢クラゲ", "moon", "", 2, "#ff9ecb", "いちばん身近なクラゲ。四つ葉のクローバー模様がチャームポイント。"],
+  ["yanagikurage", "ヤナギクラゲ", "鉢クラゲ", "nettle", "mane", 3, "#ffe08a", "黄色い傘と赤茶色の触手をもつ、大型のクラゲ。"]
+];
+const MAX_TOTAL = 12;
+const MAX_EACH = 5;
+const FILTERS = [
+  ['all', 'すべて', null],
+  ['hachi', '鉢クラゲ', ['鉢クラゲ']],
+  ['hydro', 'ヒドロクラゲ', ['ヒドロクラゲ']],
+  ['kushi', 'クシクラゲ', ['クシクラゲ']],
+  ['hako', '箱・十文字', ['箱クラゲ', '十文字クラゲ']],
+];
+const WATERS = [
+  ['deep', '深い青', 'linear-gradient(180deg,#1d6fa8 0%,#0b3a6e 55%,#06213f 100%)', 3],
+  ['night', '夜の海', 'linear-gradient(180deg,#14275a 0%,#08112e 60%,#03071a 100%)', 7],
+  ['sunset', '夕やけ', 'linear-gradient(180deg,#f59a7a 0%,#a8547e 45%,#2b2459 100%)', 3],
+  ['black', 'ブラックライト', 'radial-gradient(ellipse at 50% 30%,#3b1e80 0%,#170a3d 60%,#07031a 100%)', 12],
+  ['day', '昼の海', 'linear-gradient(180deg,#86d9f0 0%,#3aa5d4 50%,#17608f 100%)', 2],
+];
+const SHAPES = [
+  ['wide', '横長の大水槽', 'width:36px;height:20px;border-radius:6px', 7],
+  ['round', 'まるい水槽', 'width:28px;height:28px;border-radius:50%', 11],
+  ['tall', 'たて長の水槽', 'width:22px;height:30px;border-radius:8px', 14],
+];
+const SIZE_K = [0.55, 0.75, 1, 1.35];
+const BY_SLUG = {};
+SPECIES.forEach((r) => { BY_SLUG[r[0]] = r; });
+
+class Component extends DCLogic {
+  state = {
+    step: this.props.startStep === 'tank' || this.props.startStep === 'watch' ? this.props.startStep : 'pick',
+    filter: 'all',
+    picks: this.props.sample === 'full'
+      ? { mizukurage: 2, akakurage: 1, purplestripedjelly: 1, kabutokurage: 1, hanagasakurage: 1, sakasakurage: 1, katsuonoeboshi: 1, andonkurage: 1, ginkakurage: 1, obikurage: 1, asagaokurage: 1 }
+      : { mizukurage: 3, akakurage: 1, purplestripedjelly: 1, kabutokurage: 2, hanagasakurage: 1, sakasakurage: 1 },
+    shape: this.props.startShape === 'round' || this.props.startShape === 'tall' ? this.props.startShape : 'wide',
+    water: 'deep',
+    bubbles: this.props.sample === 'full' ? 'many' : 'some',
+    airStone: this.props.sample === 'full',
+    weed: true,
+    coral: this.props.sample === 'full',
+    snow: this.props.sample === 'full',
+    rays: true,
+    sand: true,
+    tankName: 'わたしのクラゲ水槽',
+    slow: false,
+    showNames: false,
+    focus: '',
+  };
+
+  total(picks) {
+    return Object.keys(picks).reduce((n, k) => n + picks[k], 0);
+  }
+
+  add(slug) {
+    const picks = Object.assign({}, this.state.picks);
+    const now = picks[slug] || 0;
+    if (now >= MAX_EACH || this.total(picks) >= MAX_TOTAL) return;
+    picks[slug] = now + 1;
+    this.setState({ picks });
+  }
+
+  remove(slug) {
+    const picks = Object.assign({}, this.state.picks);
+    if (!picks[slug]) return;
+    if (picks[slug] <= 1) delete picks[slug]; else picks[slug] -= 1;
+    const patch = { picks };
+    if (this.state.focus === slug && !picks[slug]) patch.focus = '';
+    this.setState(patch);
+  }
+
+  // 泡・水草・サンゴ・岩・マリンスノーの位置。丸い水槽は底が狭いので、まん中寄りに置く
+  decorations(st) {
+    const round = st.shape === 'round';
+    const span = (a, b) => (t) => (round ? 26 + t * 48 : a + t * (b - a));
+    const x = span(3, 92);
+    const out = { bubbles: [], snow: [], weeds: [], corals: [], rocks: [], stoneLeft: round ? 46 : 60 };
+    const nb = st.bubbles === 'many' ? 22 : st.bubbles === 'some' ? 9 : 0;
+    for (let i = 0; i < nb; i++) {
+      out.bubbles.push({
+        left: (round ? 18 + ((i * 41 + 7) % 64) : 4 + ((i * 41 + 7) % 92)).toFixed(0),
+        size: String(6 + ((i * 5) % 11)),
+        dur: String(8 + ((i * 3) % 7)),
+        delay: String((i * 1.7).toFixed(1)),
+      });
+    }
+    if (st.airStone) {
+      for (let i = 0; i < 12; i++) {
+        out.bubbles.push({
+          left: (out.stoneLeft + 1.5 + ((i * 7) % 3) * 0.6).toFixed(1),
+          size: String(5 + ((i * 3) % 6)),
+          dur: String(5 + (i % 3)),
+          delay: String((i * 0.45).toFixed(2)),
+        });
+      }
+    }
+    if (st.snow) {
+      for (let i = 0; i < 18; i++) {
+        out.snow.push({
+          left: (round ? 14 + ((i * 29 + 5) % 72) : 2 + ((i * 29 + 5) % 96)).toFixed(0),
+          size: String(2 + (i % 3)),
+          dur: String(14 + ((i * 5) % 12)),
+          delay: (i * 1.3).toFixed(1),
+        });
+      }
+    }
+    const k = round ? 1.1 : st.shape === 'tall' ? 1.6 : 1;
+    if (st.weed) {
+      [[0.02, 6, '#3f9c6b', '#2c7a55'], [0.3, 4.5, '#57b27a', '#3a8c5f'], [0.86, 7, '#3f9c6b', '#2c7a55'], [0.97, 5, '#6cc08a', '#3f9c6b']]
+        .slice(0, round ? 3 : 4)
+        .forEach(([t, w, c1, c2], i) => out.weeds.push({ left: x(round ? [0.05, 0.5, 0.9][i] : t).toFixed(1), w: (w * k).toFixed(1), c1, c2, delay: (i * 1.4).toFixed(1) }));
+    }
+    if (st.coral) {
+      [[0.18, 8, '#ff7f8f'], [0.66, 6.5, '#ffa36c']].forEach(([t, w, color]) => out.corals.push({ left: x(round ? (t < 0.5 ? 0.2 : 0.68) : t).toFixed(1), w: (w * k).toFixed(1), color }));
+    }
+    if (st.sand) {
+      [[0.12, 4, 11, '1.6'], [0.2, 3, 6, '1.3'], [0.78, 4, 9, '1.5']].forEach(([t, b, w, ar]) => out.rocks.push({ left: x(round ? t * 0.9 + 0.05 : t).toFixed(1), bottom: String(round ? b + 7 : b), w: (w * (round ? 0.8 : k)).toFixed(1), ar }));
+    }
+    return out;
+  }
+
+  renderVals() {
+    const st = this.state;
+    const picks = st.picks;
+    const total = this.total(picks);
+    const noPicks = total === 0;
+    const step = noPicks ? 'pick' : st.step;
+    const full = total >= MAX_TOTAL;
+
+    const filters = FILTERS.map(([key, label, groups]) => ({
+      label,
+      count: String(groups ? SPECIES.filter((r) => groups.indexOf(r[2]) >= 0).length : SPECIES.length),
+      cls: st.filter === key ? 'chip chip-on' : 'chip',
+      pressed: st.filter === key ? 'true' : 'false',
+      pick: () => this.setState({ filter: key }),
+    }));
+    const groups = (FILTERS.find((f) => f[0] === st.filter) || FILTERS[0])[2];
+    const cards = SPECIES.filter((r) => !groups || groups.indexOf(r[2]) >= 0).map((r) => {
+      const n = picks[r[0]] || 0;
+      return {
+        name: r[1], group: r[2], shape: r[3], deco: r[4], color: r[6],
+        count: n, selected: n > 0,
+        cls: n > 0 ? 'tk-card on' : 'tk-card',
+        pressed: n > 0 ? 'true' : 'false',
+        toggle: () => (n > 0 ? this.remove(r[0]) : this.add(r[0])),
+      };
+    });
+
+    const order = SPECIES.map((r) => r[0]).filter((k) => picks[k]);
+    const tray = order.map((k) => {
+      const r = BY_SLUG[k];
+      return {
+        name: r[1], shape: r[3], deco: r[4], color: r[6], count: picks[k],
+        minus: () => this.remove(k),
+        plus: () => this.add(k),
+        plusOff: full || picks[k] >= MAX_EACH,
+        minusLabel: r[1] + 'を1匹へらす',
+        plusLabel: r[1] + 'を1匹ふやす',
+        show: () => this.setState({ focus: k }),
+      };
+    });
+
+    const water = WATERS.find((w) => w[0] === st.water) || WATERS[0];
+    const shape = SHAPES.find((s) => s[0] === st.shape) || SHAPES[0];
+
+    // 1匹ずつに分けて、水槽の中の位置を決める(毎回同じ並びになるように計算で決める)
+    const fish = [];
+    let i = 0;
+    const swimIdx = [0];
+    const topIdx = [0];
+    const botIdx = [0];
+    const nSwim = order.reduce((n, k) => (['float', 'disc', 'stalked', 'upside'].indexOf(BY_SLUG[k][3]) >= 0 ? n : n + picks[k]), 0);
+    order.forEach((k) => {
+      const r = BY_SLUG[k];
+      for (let j = 0; j < picks[k]; j++, i++) {
+        const t = r[3];
+        let w = shape[3] * SIZE_K[r[5]];
+        if (t === 'belt') w *= st.shape === 'round' ? 1.15 : 1.6;
+        if (st.shape === 'round') w = Math.min(w, 15);
+        const rx = ((i * 37 + 11) % 100) / 100;
+        const ry = ((i * 53 + 29) % 100) / 100;
+        const left = 6 + rx * (88 - w);
+        let pos;
+        let cls = 'tk-fish kg-swim';
+        let sx = 40 + ((i * 17) % 60);
+        let sy = 10 + ((i * 7) % 18);
+        const round = st.shape === 'round';
+        const anchored = t === 'float' || t === 'disc' || t === 'stalked' || t === 'upside';
+        if (round && !anchored) {
+          // 丸い水槽は、中心からひまわりの種のように散らして円の内側に収める
+          const k = swimIdx[0]++;
+          const ang = k * 2.39996;
+          const rad = Math.sqrt((k + 0.5) / Math.max(nSwim, 1)) * 26;
+          const cx = 50 + rad * Math.cos(ang) - w / 2;
+          const cy = 46 + rad * Math.sin(ang) * 0.85 - (w * 1.4) / 2;
+          pos = 'left:' + cx.toFixed(1) + '%;top:' + cy.toFixed(1) + '%;width:' + w.toFixed(1) + '%';
+          sx = 18 + ((i * 17) % 30);
+          sy = 6 + ((i * 7) % 10);
+        } else if (t === 'float' || t === 'disc') {
+          const l = round ? 30 + (topIdx[0]++ % 3) * 14 : left;
+          pos = 'left:' + l.toFixed(1) + '%;top:' + (round ? 11 : 2) + '%;width:' + w.toFixed(1) + '%';
+          cls = 'tk-fish kg-stay';
+        } else if (t === 'stalked' || t === 'upside') {
+          const bottom = st.sand ? 6 : 3;
+          const l = round ? 26 + (botIdx[0]++ % 4) * 12 : left;
+          pos = 'left:' + l.toFixed(1) + '%;bottom:' + (round ? bottom + 7 : bottom) + '%;width:' + w.toFixed(1) + '%';
+          cls = 'tk-fish kg-stay';
+        } else {
+          const lo = 10;
+          const hi = 56;
+          pos = 'left:' + left.toFixed(1) + '%;top:' + (lo + ry * (hi - lo)).toFixed(1) + '%;width:' + w.toFixed(1) + '%';
+        }
+        const base = 34 + ((i * 13) % 20);
+        fish.push({
+          name: r[1], shape: t, deco: r[4], color: r[6], glow: water[3],
+          cls, pos,
+          sx: (i % 2 ? '-' : '') + sx + '%',
+          sy: sy + '%',
+          dur: String(Math.round(base * (st.slow ? 1.6 : 1))),
+          delay: '-' + ((i * 7) % 30),
+          label: r[1] + 'の紹介を見る',
+          pick: () => this.setState({ focus: k }),
+        });
+      }
+    });
+
+    const f = BY_SLUG[st.focus];
+    const deco = this.decorations(st);
+    const on = (b) => (b ? 'chip chip-on' : 'chip');
+
+    return {
+      isPick: step === 'pick',
+      showTank: step !== 'pick',
+      isSetup: step === 'tank',
+      isWatch: step === 'watch',
+      stepPickCls: step === 'pick' ? 'step step-on' : 'step',
+      stepTankCls: step === 'tank' ? 'step step-on' : 'step',
+      stepWatchCls: step === 'watch' ? 'step step-on' : 'step',
+      goPick: () => this.setState({ step: 'pick', focus: '' }),
+      goTank: () => this.setState({ step: 'tank', focus: '' }),
+      goWatch: () => this.setState({ step: 'watch' }),
+      noPicks, isFull: full, total: String(total),
+      filters, cards, tray, fish,
+      clearAll: () => this.setState({ picks: {}, focus: '' }),
+      tankCls: 'tk-tank tk-' + shape[0],
+      waterBg: water[2],
+      rays: st.rays, sand: st.sand, airStone: st.airStone, stoneLeft: deco.stoneLeft,
+      bubbleList: deco.bubbles, snowList: deco.snow, weeds: deco.weeds, corals: deco.corals, rocks: deco.rocks,
+      showNames: st.showNames,
+      tankName: st.tankName,
+      tankTitle: (st.tankName || '').trim() || 'わたしのクラゲ水槽',
+      onName: (e) => this.setState({ tankName: e && e.target ? e.target.value : '' }),
+      shapes: SHAPES.map((s) => ({
+        label: s[1], icon: s[2],
+        cls: st.shape === s[0] ? 'tk-opt on' : 'tk-opt',
+        pressed: st.shape === s[0] ? 'true' : 'false',
+        pick: () => this.setState({ shape: s[0] }),
+      })),
+      waters: WATERS.map((w) => ({
+        label: w[1], bg: w[2],
+        cls: st.water === w[0] ? 'tk-opt on' : 'tk-opt',
+        pressed: st.water === w[0] ? 'true' : 'false',
+        pick: () => this.setState({ water: w[0] }),
+      })),
+      bubbleOpts: [['none', 'なし'], ['some', 'すこし'], ['many', 'たくさん']].map(([k, label]) => ({
+        label, cls: on(st.bubbles === k), pressed: st.bubbles === k ? 'true' : 'false',
+        pick: () => this.setState({ bubbles: k }),
+      })),
+      stoneCls: on(st.airStone), stonePressed: st.airStone ? 'true' : 'false', toggleStone: () => this.setState({ airStone: !st.airStone }),
+      weedCls: on(st.weed), weedPressed: st.weed ? 'true' : 'false', toggleWeed: () => this.setState({ weed: !st.weed }),
+      coralCls: on(st.coral), coralPressed: st.coral ? 'true' : 'false', toggleCoral: () => this.setState({ coral: !st.coral }),
+      snowCls: on(st.snow), snowPressed: st.snow ? 'true' : 'false', toggleSnow: () => this.setState({ snow: !st.snow }),
+      rayCls: on(st.rays), rayPressed: st.rays ? 'true' : 'false', toggleRays: () => this.setState({ rays: !st.rays }),
+      sandCls: on(st.sand), sandPressed: st.sand ? 'true' : 'false', toggleSand: () => this.setState({ sand: !st.sand }),
+      slowCls: on(st.slow), slowPressed: st.slow ? 'true' : 'false', setSlow: () => this.setState({ slow: true }),
+      normalCls: on(!st.slow), normalPressed: !st.slow ? 'true' : 'false', setNormal: () => this.setState({ slow: false }),
+      namesCls: on(st.showNames), namesPressed: st.showNames ? 'true' : 'false', toggleNames: () => this.setState({ showNames: !st.showNames }),
+      hasFocusIn: !!f && step === 'watch' && st.shape !== 'round',
+      hasFocusOut: !!f && step === 'watch' && st.shape === 'round',
+      focus: f ? { name: f[1], group: f[2], summary: f[7] } : { name: '', group: '', summary: '' },
+      closeFocus: () => this.setState({ focus: '' }),
+    };
+  }
+}
+</script>
+</body>
+</html>
