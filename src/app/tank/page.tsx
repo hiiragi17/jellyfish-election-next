@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { TankMaker } from "@/components/tank/TankMaker";
+import { DEFAULT_TANK_NAME } from "@/lib/tank/config";
 import { getTankPageData } from "@/lib/cache/loaders";
 
 export const metadata: Metadata = {
@@ -16,16 +17,16 @@ export default async function TankPage() {
 
   return (
     <main className="vote-page tk-page">
-      <h1 className="vote-title">わたしのクラゲ水槽</h1>
       {data.status === "unavailable" ? (
-        <p className="vote-lead" role="status">
-          ただいま読み込めませんでした。少し待ってから、もう一度開いてね。
-        </p>
-      ) : (
         <>
-          <p className="vote-lead">{data.jellyfishes.length}種類のクラゲから好きな子を選んで、水槽に入れてながめよう。</p>
-          <TankMaker jellyfishes={data.jellyfishes} />
+          <h1 className="vote-title">{DEFAULT_TANK_NAME}</h1>
+          <p className="vote-lead" role="status">
+            ただいま読み込めませんでした。少し待ってから、もう一度開いてね。
+          </p>
         </>
+      ) : (
+        // 見出しは、つけた名前に変わるので TankMaker の中に置く
+        <TankMaker jellyfishes={data.jellyfishes} />
       )}
     </main>
   );

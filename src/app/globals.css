@@ -1941,7 +1941,7 @@ div.tk-fish{cursor:default}
 
 /* 水槽づくり: ページ・手順・クラゲ選び(#93) */
 /* 見出し「わたしのクラゲ水槽」(9文字)は、スマホの本文幅(320px)で1文字だけ折り返さないよう、少し小さくする */
-.tk-page .vote-title{font-size:clamp(1.75rem,8.4vw,3.5rem);word-break:keep-all}
+.tk-page .vote-title{font-size:clamp(1.75rem,8.4vw,3.5rem);word-break:keep-all;overflow-wrap:anywhere}
 /* 水槽の名前の途中(「…水 / 槽」)で折り返さない */
 .tk-nobr{white-space:nowrap}
 .tk-steps{margin-top:24px;display:flex;flex-wrap:wrap;gap:12px}
@@ -2018,7 +2018,6 @@ div.tk-fish{cursor:default}
 
 /* 水槽づくり: 手順3「ながめる」と紹介カード(#95) */
 .tk-watch{margin-top:32px}
-.tk-watch-name{margin:0 0 12px;text-align:center;font-weight:900;font-size:1.25rem;overflow-wrap:anywhere}
 .tk-watch-bar{margin-top:24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .tk-watch-label{font-weight:700;color:var(--muted)}
 .tk-watch-spacer{flex:1 1 auto}

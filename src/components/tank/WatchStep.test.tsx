@@ -22,10 +22,11 @@ function openWatch() {
 beforeEach(() => localStorage.clear());
 
 describe("手順3「ながめる」と紹介カード", () => {
-  it("水槽の名前の札と、泳ぎの速さ・名前表示の操作が出る", () => {
+  it("水槽の名前(見出し)と、泳ぎの速さ・名前表示の操作が出る", () => {
     const c = openWatch();
-    const title = screen.getByText("わたしのクラゲ水槽");
-    expect(title).toBeInTheDocument();
+    const title = screen.getByRole("heading", { level: 1, name: "わたしのクラゲ水槽" });
+    // 名前の行を別に並べず、見出しだけにする
+    expect(screen.getAllByText("わたしのクラゲ水槽")).toHaveLength(1);
     // 水槽の中に置くとクラゲが札の裏を泳ぐので、水槽の外(上)にある
     expect(title.closest(".tk-tank")).toBeNull();
     expect(title.compareDocumentPosition(c.querySelector(".tk-tank")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -35,6 +36,19 @@ describe("手順3「ながめる」と紹介カード", () => {
     expect(c.querySelectorAll(".tk-name")).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "名前を表示" }));
     expect(c.querySelectorAll(".tk-name")).toHaveLength(2);
+  });
+
+  it("名前をつけたら、その名前が見出しになり、既定の名前は出ない。手順1・2では既定の見出し", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    const list = within(screen.getByRole("region", { name: "クラゲの一覧" }));
+    fireEvent.click(list.getByRole("button", { name: /ミズクラゲ/ }));
+    const nav = screen.getByRole("navigation", { name: "水槽づくりの手順" });
+    fireEvent.click(within(nav).getByRole("button", { name: /水槽をととのえる/ }));
+    fireEvent.change(screen.getByLabelText("水槽の名前"), { target: { value: "ゆらゆら" } });
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("わたしのクラゲ水槽");
+    fireEvent.click(within(nav).getByRole("button", { name: /ながめる/ }));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("ゆらゆら");
+    expect(screen.queryByText("わたしのクラゲ水槽")).toBeNull();
   });
 
   it("クラゲを押すと、DB の紹介文・投票ページへのリンクが出て、フォーカスが移る", () => {
