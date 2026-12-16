@@ -83,4 +83,14 @@ describe("Tank: 見えないあいだは止める", () => {
     set("visible");
     expect(tank).not.toHaveClass("tk-paused");
   });
+
+  it("タブが裏のまま表示されても、最初から tk-paused が付く", () => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    try {
+      const { container } = render(<Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} />);
+      expect(container.firstElementChild).toHaveClass("tk-paused");
+    } finally {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+    }
+  });
 });

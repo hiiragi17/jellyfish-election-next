@@ -41,6 +41,8 @@ function useRunning<T extends Element>(ref: React.RefObject<T | null>) {
   useEffect(() => {
     const onChange = () => setTabVisible(document.visibilityState !== "hidden");
     document.addEventListener("visibilitychange", onChange);
+    // 裏のタブで表示されたとき(別タブの変更で作り直されたときなど)、次の切り替えを待たずに合わせる
+    onChange();
     return () => document.removeEventListener("visibilitychange", onChange);
   }, []);
   return inView && tabVisible;
