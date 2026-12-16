@@ -2019,10 +2019,11 @@ div.tk-fish{cursor:default}
 .tk-watch-count{margin-left:10px;font-size:1.125rem;color:var(--muted)}
 .tk-watch-chips{margin:16px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:10px}
 .tk-mini-s{width:22px;height:31px}
-.tk-focus{position:absolute;z-index:7;left:24px;bottom:24px;max-width:360px;padding:18px 20px;border-radius:22px;background:rgba(6,14,40,.88);color:#fff;border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(6px)}
+.tk-focus{position:absolute;z-index:7;left:24px;bottom:24px;max-width:360px;max-height:calc(100% - 48px);overflow-y:auto;overscroll-behavior:contain;padding:18px 20px;border-radius:22px;background:rgba(6,14,40,.88);color:#fff;border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(6px)}
 .tk-focus:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.tk-tall .tk-focus{left:16px;right:16px;bottom:16px;max-width:none}
-.tk-focus-out{position:static;margin:18px auto 0;max-width:560px}
+.tk-tall .tk-focus{left:16px;right:16px;bottom:16px;max-width:none;max-height:calc(100% - 32px)}
+/* 水槽の外に出したカードは高さを縛らない(中に置いたときだけ、水槽からはみ出さないよう縛る) */
+.tk-focus-out{position:static;margin:18px auto 0;max-width:560px;max-height:none;overflow:visible}
 .tk-focus-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .tk-focus-name{font-size:1.375rem;font-weight:900;min-width:0;overflow-wrap:anywhere}
 .tk-focus-group{font-size:.8125rem;font-weight:700;opacity:.85}
@@ -2032,8 +2033,8 @@ div.tk-fish{cursor:default}
 .tk-focus-close{background:rgba(255,255,255,.14);color:#fff}
 .tk-focus .btn:focus-visible{outline-color:#fff}
 @media (max-width:600px){
-  .tk-focus{left:10px;right:10px;bottom:10px;max-width:none}
-  .tk-focus-out{margin-top:14px}
+  .tk-focus{left:10px;right:10px;bottom:10px;max-width:none;max-height:calc(100% - 20px)}
+  .tk-focus-out{margin-top:14px;max-height:none}
 }
 .tk-paused,.tk-paused *{animation-play-state:paused!important}
 
