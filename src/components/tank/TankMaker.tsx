@@ -34,6 +34,13 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
   const touched = useRef(false);
   // まだ書いていない最新の状態。デバウンス中に画面を離れても取りこぼさないために持つ
   const pending = useRef<{ picks: Picks; config: TankConfig } | null>(null);
+  // 図鑑に出ていない種(読み込んだ保存にだけある)。画面には出さず、保存するときに残す
+  const hidden = useRef<Picks>({});
+  // 保存して、0 匹なら(保存が消えるので)見えない種の記憶も捨てる
+  const persist = (state: { picks: Picks; config: TankConfig }) => {
+    saveTank(state, hidden.current);
+    if (totalOf(state.picks) === 0) hidden.current = {};
+  };
   useEffect(() => {
     const known = slugKey ? slugKey.split(",") : [];
     const apply = () => {
@@ -41,6 +48,7 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
       // 保存から読み直した値は、書き戻さない
       touched.current = false;
       pending.current = null;
+      hidden.current = saved.hidden;
       setPicks(saved.picks);
       setConfig(saved.config);
     };
@@ -62,12 +70,21 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
     touched.current = true;
     setConfig((c) => ({ ...c, ...patch }));
   };
+  // 「ぜんぶ外す」は、選んだクラゲだけでなく、設定と水槽の名前も初期に戻す
+  const clearAll = () => {
+    touched.current = true;
+    setPicks({});
+    setConfig(DEFAULT_TANK_CONFIG);
+  };
   useEffect(() => {
     if (!restored || !touched.current) return;
-    pending.current = { picks, config };
+    const snapshot = { picks, config };
+    pending.current = snapshot;
     // 設定の連打で毎回書かないよう、少し待ってから保存する
     const t = setTimeout(() => {
-      saveTank({ picks, config });
+      // 別タブの変更を読み込み直した(pending を捨てた)あとは、古い状態を書き戻さない
+      if (pending.current !== snapshot) return;
+      persist(snapshot);
       pending.current = null;
     }, 300);
     return () => clearTimeout(t);
@@ -75,7 +92,7 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
   useEffect(() => {
     const flush = () => {
       if (!pending.current) return;
-      saveTank(pending.current);
+      persist(pending.current);
       pending.current = null;
     };
     // 別ページへの移動(アンマウント)と、タブを閉じる・戻るの両方で確定する
@@ -124,7 +141,7 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
           picks={picks}
           onAdd={(slug) => editPicks((p) => add(p, slug))}
           onRemove={(slug) => editPicks((p) => remove(p, slug))}
-          onClear={() => editPicks(() => ({}))}
+          onClear={clearAll}
           onNext={() => setStep("tank")}
         />
       ) : current === "tank" ? (

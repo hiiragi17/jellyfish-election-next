@@ -193,6 +193,52 @@ describe("TankMaker の保存(#96)", () => {
     }
   });
 
+  it("別のタブで消された直後に、動き出していた保存タイマーが古い中身を書き戻さない", () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(card("ミズクラゲ"));
+      // 別のタブが消した。画面への反映(commit)より先に、タイマーが満了する順番を作る
+      act(() => {
+        localStorage.removeItem("jellyfish-election:tank");
+        window.dispatchEvent(new StorageEvent("storage", { key: "jellyfish-election:tank", newValue: null }));
+        vi.advanceTimersByTime(400);
+      });
+      expect(localStorage.getItem("jellyfish-election:tank")).toBeNull();
+      unmount();
+      expect(localStorage.getItem("jellyfish-election:tank")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("図鑑に出ていない種は、操作して保存し直しても消えない", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 2, shinshu: 1 }, config: {} }));
+    vi.useFakeTimers();
+    try {
+      render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(card("ミズクラゲ"));
+      act(() => void vi.advanceTimersByTime(400));
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!).picks).toEqual({ akakurage: 2, shinshu: 1, mizukurage: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("「ぜんぶ外す」をしたら、設定と水槽の名前も初期に戻り、次に選んでも古い名前は保存されない", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 2 }, config: { shape: "round", name: "ゆらゆら" } }));
+    vi.useFakeTimers();
+    try {
+      render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(screen.getByRole("button", { name: "ぜんぶ外す" }));
+      fireEvent.click(card("ミズクラゲ"));
+      act(() => void vi.advanceTimersByTime(400));
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!)).toMatchObject({ picks: { mizukurage: 1 }, config: { name: "", shape: "wide" } });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("タブを閉じる(pagehide)ときも確定する", () => {
     vi.useFakeTimers();
     try {

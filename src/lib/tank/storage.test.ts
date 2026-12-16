@@ -9,15 +9,15 @@ beforeEach(() => localStorage.clear());
 
 describe("parseTank", () => {
   it("保存した形をそのまま戻せる", () => {
-    expect(parseTank(serializeTank(state), SLUGS)).toEqual(state);
+    expect(parseTank(serializeTank(state), SLUGS)).toEqual({ ...state, hidden: {} });
   });
 
   it("何も保存されていなければ既定", () => {
-    expect(parseTank(null, SLUGS)).toEqual(EMPTY_TANK_STATE);
+    expect(parseTank(null, SLUGS)).toEqual({ ...EMPTY_TANK_STATE, hidden: {} });
   });
 
   it.each(["", "{", "null", "[]", "123", '"x"', '{"v":2,"picks":{"mizukurage":1}}', '{"picks":{}}'])("壊れた値・古い版(%s)は既定に戻す", (raw) => {
-    expect(parseTank(raw, SLUGS)).toEqual(EMPTY_TANK_STATE);
+    expect(parseTank(raw, SLUGS)).toEqual({ ...EMPTY_TANK_STATE, hidden: {} });
   });
 
   it("DB にいない slug だけを捨てる", () => {
@@ -38,6 +38,13 @@ describe("parseTank", () => {
     expect(r.config.shape).toBe("tall");
   });
 
+  it("図鑑に出ていない種は hidden に分けて持つ(picks には入れない)", () => {
+    const raw = serializeTank({ ...state, picks: { mizukurage: 2, kieta: 3 } });
+    const r = parseTank(raw, SLUGS);
+    expect(r.picks).toEqual({ mizukurage: 2 });
+    expect(r.hidden).toEqual({ kieta: 3 });
+  });
+
   it("picks が配列・文字列のときも落ちない", () => {
     expect(parseTank('{"v":1,"picks":[1,2],"config":{}}', SLUGS).picks).toEqual({});
     expect(parseTank('{"v":1,"picks":"x","config":{}}', SLUGS).picks).toEqual({});
@@ -55,7 +62,19 @@ describe("parseTank", () => {
 describe("saveTank / loadTank", () => {
   it("保存して読める", () => {
     saveTank(state);
-    expect(loadTank(SLUGS)).toEqual(state);
+    expect(loadTank(SLUGS)).toEqual({ ...state, hidden: {} });
+  });
+
+  it("見えない種(hidden)も、保存し直すときに残す", () => {
+    saveTank({ ...state, picks: { mizukurage: 1 } }, { kieta: 3 });
+    const raw = JSON.parse(window.localStorage.getItem(TANK_STORAGE_KEY) ?? "{}");
+    expect(raw.picks).toEqual({ kieta: 3, mizukurage: 1 });
+  });
+
+  it("見えない種を足すと合計が上限を超えるときは、見えている分だけ保存する", () => {
+    saveTank({ ...state, picks: { mizukurage: 5, akakurage: 5 } }, { kieta: 3 });
+    const raw = JSON.parse(window.localStorage.getItem(TANK_STORAGE_KEY) ?? "{}");
+    expect(raw.picks).toEqual({ mizukurage: 5, akakurage: 5 });
   });
 
   it("0 匹のときは保存を消す", () => {
@@ -71,7 +90,7 @@ describe("saveTank / loadTank", () => {
     const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("denied");
     });
-    expect(loadTank(SLUGS)).toEqual(EMPTY_TANK_STATE);
+    expect(loadTank(SLUGS)).toEqual({ ...EMPTY_TANK_STATE, hidden: {} });
     expect(() => saveTank(state)).not.toThrow();
     spy.mockRestore();
     set.mockRestore();
