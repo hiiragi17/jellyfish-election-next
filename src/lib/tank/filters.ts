@@ -23,7 +23,9 @@ const GROUP_LABEL: Readonly<Record<string, string>> = {
 
 /** カードに出す、なかまの呼び名。分類が分からなければ空。 */
 export function groupLabel(taxClass: string | null): string {
-  return (taxClass && GROUP_LABEL[taxClass.trim()]) || "";
+  // taxClass は管理画面の自由入力。"__proto__" などの継承されたキーを拾わない
+  const key = taxClass?.trim() ?? "";
+  return Object.hasOwn(GROUP_LABEL, key) ? GROUP_LABEL[key] : "";
 }
 
 export function matchesFilter<T extends { taxClass: string | null }>(item: T, key: TankFilterKey): boolean {

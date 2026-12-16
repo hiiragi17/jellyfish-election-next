@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { TANK_FILTERS, groupLabel, matchesFilter, type TankFilterKey } from "@/lib/tank/filters";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import { MAX_EACH, MAX_TOTAL, canAdd, countOf, totalOf, type Picks } from "@/lib/tank/selection";
@@ -23,6 +23,19 @@ export function PickStep({ jellyfishes, picks, onAdd, onRemove, onClear, onNext 
   const full = total >= MAX_TOTAL;
   const shown = jellyfishes.filter((j) => matchesFilter(j, filter));
   const picked = jellyfishes.filter((j) => countOf(picks, j.slug) > 0);
+  // 操作した行やボタンが消えるとき、キーボードのフォーカスが失われないよう移す先
+  const cards = useRef(new Map<string, HTMLButtonElement>());
+  const sideTitle = useRef<HTMLHeadingElement>(null);
+  const removeFromTray = (slug: string, n: number) => {
+    // 最後の1匹を外すと、その行(いま押しているボタン)が消える。一覧の同じクラゲのカードへ移す
+    if (n === 1) (cards.current.get(slug) ?? sideTitle.current)?.focus();
+    onRemove(slug);
+  };
+  const clearAll = () => {
+    // 「ぜんぶ外す」は 0 匹になると押せなくなるので、トレーの見出しへ移す
+    sideTitle.current?.focus();
+    onClear();
+  };
 
   return (
     <div className="tk-pick">
@@ -44,6 +57,10 @@ export function PickStep({ jellyfishes, picks, onAdd, onRemove, onClear, onNext 
               <li key={j.slug}>
                 <button
                   type="button"
+                  ref={(el) => {
+                    if (el) cards.current.set(j.slug, el);
+                    else cards.current.delete(j.slug);
+                  }}
                   className={n > 0 ? "tk-card on" : "tk-card"}
                   aria-pressed={n > 0}
                   disabled={blocked}
@@ -69,8 +86,10 @@ export function PickStep({ jellyfishes, picks, onAdd, onRemove, onClear, onNext 
 
       <aside className="card tk-side" aria-label="えらんだクラゲ">
         <div className="tk-side-head">
-          <h2 className="tk-side-title">えらんだクラゲ</h2>
-          <span className="tk-side-total">
+          <h2 className="tk-side-title" ref={sideTitle} tabIndex={-1}>
+            えらんだクラゲ
+          </h2>
+          <span className="tk-side-total" role="status">
             <strong aria-label={`${total}匹`}>{total}</strong> / {MAX_TOTAL} 匹
           </span>
         </div>
@@ -86,7 +105,7 @@ export function PickStep({ jellyfishes, picks, onAdd, onRemove, onClear, onNext 
                   <Kurage shape={look.shape} color={look.color} deco={look.deco.join(" ")} still />
                 </span>
                 <span className="tk-tray-name">{j.name}</span>
-                <button type="button" className="tk-round-btn" aria-label={`${j.name}を1匹へらす`} onClick={() => onRemove(j.slug)}>
+                <button type="button" className="tk-round-btn" aria-label={`${j.name}を1匹へらす`} onClick={() => removeFromTray(j.slug, n)}>
                   −
                 </button>
                 <span className="tk-tray-count" aria-live="polite">{n}</span>
@@ -106,7 +125,7 @@ export function PickStep({ jellyfishes, picks, onAdd, onRemove, onClear, onNext 
           <button type="button" className="btn btn-main" disabled={total === 0} onClick={onNext}>
             水槽をととのえる
           </button>
-          <button type="button" className="btn btn-sub" disabled={total === 0} onClick={onClear}>
+          <button type="button" className="btn btn-sub" disabled={total === 0} onClick={clearAll}>
             ぜんぶ外す
           </button>
         </div>
