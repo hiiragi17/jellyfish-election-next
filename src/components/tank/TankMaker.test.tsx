@@ -193,7 +193,7 @@ describe("TankMaker の保存(#96)", () => {
     }
   });
 
-  it("別のタブで消された直後に、動き出していた保存タイマーが古い中身を書き戻さない", () => {
+  it("別のタブで消された直後に、動き出していた保存タイマーがあっても、消えた保存を復活させない(自分の追加だけが残る)", () => {
     vi.useFakeTimers();
     try {
       const { unmount } = render(<TankMaker jellyfishes={LIST} />);
@@ -201,12 +201,99 @@ describe("TankMaker の保存(#96)", () => {
       // 別のタブが消した。画面への反映(commit)より先に、タイマーが満了する順番を作る
       act(() => {
         localStorage.removeItem("jellyfish-election:tank");
+        localStorage.setItem("jellyfish-election:tank:gen", "1");
         window.dispatchEvent(new StorageEvent("storage", { key: "jellyfish-election:tank", newValue: null }));
         vi.advanceTimersByTime(400);
       });
-      expect(localStorage.getItem("jellyfish-election:tank")).toBeNull();
+      // 読み直した上に、このタブで押した「ミズクラゲ」だけを重ねて、もう一度保存する
+      act(() => void vi.advanceTimersByTime(400));
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!).picks).toEqual({ mizukurage: 1 });
       unmount();
-      expect(localStorage.getItem("jellyfish-election:tank")).toBeNull();
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!).picks).toEqual({ mizukurage: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("遅れて動いた古い「ぜんぶ外す」は、別のタブの新しい保存を消さない(#112)", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 2 }, config: {} }));
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(screen.getByRole("button", { name: "ぜんぶ外す" }));
+      // 別のタブが、新しい水槽を保存した。storage イベントは、このタブのタイマーより後に届く
+      act(() => {
+        localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { mizukurage: 3 }, config: {} }));
+        localStorage.setItem("jellyfish-election:tank:gen", "5");
+        vi.advanceTimersByTime(400);
+      });
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!).picks).toEqual({ mizukurage: 3 });
+      expect(localStorage.getItem("jellyfish-election:tank:gen")).toBe("5");
+      // 画面も、別のタブの水槽に追いつく
+      expect(card("ミズクラゲ")).toHaveAttribute("aria-pressed", "true");
+      expect(card("アカクラゲ")).toHaveAttribute("aria-pressed", "false");
+      // ページを離れる確定でも、消さない
+      unmount();
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!).picks).toEqual({ mizukurage: 3 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ページを離れる確定(pagehide)で衝突しても、古い「ぜんぶ外す」は別のタブの保存を消さない(#112)", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 2 }, config: {} }));
+    vi.useFakeTimers();
+    try {
+      render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(screen.getByRole("button", { name: "ぜんぶ外す" }));
+      localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { mizukurage: 3 }, config: {} }));
+      localStorage.setItem("jellyfish-election:tank:gen", "5");
+      act(() => void window.dispatchEvent(new Event("pagehide")));
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!).picks).toEqual({ mizukurage: 3 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("このタブで匹数を足している間に、別のタブが名前を変えても、両方が残る(#112)", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 1 }, config: {} }));
+    vi.useFakeTimers();
+    try {
+      render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(card("ミズクラゲ"));
+      act(() => {
+        localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 1 }, config: { name: "べつのタブ" } }));
+        localStorage.setItem("jellyfish-election:tank:gen", "2");
+        window.dispatchEvent(new StorageEvent("storage", { key: "jellyfish-election:tank:gen", newValue: "2" }));
+        vi.advanceTimersByTime(400);
+      });
+      act(() => void vi.advanceTimersByTime(400));
+      const saved = JSON.parse(localStorage.getItem("jellyfish-election:tank")!);
+      expect(saved.picks).toEqual({ akakurage: 1, mizukurage: 1 });
+      expect(saved.config.name).toBe("べつのタブ");
+      expect(Number(localStorage.getItem("jellyfish-election:tank:gen"))).toBeGreaterThan(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("このタブで名前を変えている間に、別のタブが匹数を足しても、両方が残る(#112)", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 1 }, config: {} }));
+    vi.useFakeTimers();
+    try {
+      render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(within(screen.getByRole("navigation", { name: "水槽づくりの手順" })).getByRole("button", { name: /水槽をととのえる/ }));
+      fireEvent.change(screen.getByLabelText("水槽の名前"), { target: { value: "このタブ" } });
+      // storage イベントより先にタイマーが動く順番(保存の衝突)
+      act(() => {
+        localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 1, kabutokurage: 2 }, config: {} }));
+        localStorage.setItem("jellyfish-election:tank:gen", "2");
+        vi.advanceTimersByTime(400);
+      });
+      act(() => void vi.advanceTimersByTime(400));
+      const saved = JSON.parse(localStorage.getItem("jellyfish-election:tank")!);
+      expect(saved.picks).toEqual({ akakurage: 1, kabutokurage: 2 });
+      expect(saved.config.name).toBe("このタブ");
     } finally {
       vi.useRealTimers();
     }
