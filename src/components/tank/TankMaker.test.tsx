@@ -278,6 +278,30 @@ describe("TankMaker の保存(#96)", () => {
     }
   });
 
+  it("少し待ってからの保存が失敗しても、保存待ちは残り、書けるようになってからページを離れるときに保存する(#112)", () => {
+    vi.useFakeTimers();
+    const setItem = Storage.prototype.setItem;
+    let broken = true;
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+      if (broken) throw new DOMException("full", "QuotaExceededError");
+      setItem.call(this, key, value);
+    });
+    try {
+      render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(card("アカクラゲ"));
+      act(() => void vi.advanceTimersByTime(400));
+      expect(localStorage.getItem("jellyfish-election:tank")).toBeNull();
+      // 書けるようになった。次の編集の前に、ページを離れる
+      broken = false;
+      act(() => void window.dispatchEvent(new Event("pagehide")));
+      const saved = JSON.parse(localStorage.getItem("jellyfish-election:tank") ?? "{}");
+      expect(saved.picks?.akakurage).toBe(1);
+    } finally {
+      spy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it("すでに表示している保存の水槽イベントが遅れて届いても、そのあとに押した「ぜんぶ外す」を捨てない(#112)", () => {
     // 開いたときに、もう最新の保存を読み込んでいる。その保存の知らせ(storage イベント)が、あとから届く
     localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { mizukurage: 2 }, config: {} }));

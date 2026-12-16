@@ -142,11 +142,13 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
       // 別タブの変更を読み込み直した(pending を捨てた)あとは、古い状態を書き戻さない
       if (pending.current !== snapshot) return;
       // 別タブが先に保存していたら、書かずに読み直す(やり直す操作があれば、状態が変わって、またここへ来る)
-      if (persist(snapshot) === "conflict") {
+      const result = persist(snapshot);
+      if (result === "conflict") {
         rebase();
         return;
       }
-      pending.current = null;
+      // 保存できなかったときは、保存待ちを残す(書けるようになってから、ページを離れるときに保存できる)
+      if (result === "saved") pending.current = null;
     }, 300);
     return () => clearTimeout(t);
   }, [picks, config, restored]);
