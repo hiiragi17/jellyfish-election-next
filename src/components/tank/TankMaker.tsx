@@ -36,10 +36,15 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
   const pending = useRef<{ picks: Picks; config: TankConfig } | null>(null);
   // 図鑑に出ていない種(読み込んだ保存にだけある)。画面には出さず、保存するときに残す
   const hidden = useRef<Picks>({});
+  // 図鑑に出ていない種が保存に残っているか(表示用。0 匹でも「ぜんぶ外す」で保存を消せるようにする)
+  const [leftover, setLeftover] = useState(false);
   // 保存して、0 匹なら(保存が消えるので)見えない種の記憶も捨てる
   const persist = (state: { picks: Picks; config: TankConfig }) => {
     saveTank(state, hidden.current);
-    if (totalOf(state.picks) === 0) hidden.current = {};
+    if (totalOf(state.picks) === 0) {
+      hidden.current = {};
+      setLeftover(false);
+    }
   };
   useEffect(() => {
     const known = slugKey ? slugKey.split(",") : [];
@@ -49,6 +54,7 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
       touched.current = false;
       pending.current = null;
       hidden.current = saved.hidden;
+      setLeftover(Object.keys(saved.hidden).length > 0);
       setPicks(saved.picks);
       setConfig(saved.config);
     };
@@ -75,6 +81,7 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
     touched.current = true;
     // 図鑑に出ていない種も消す。すぐ選び直すと空の保存が走らず、古い hidden が新しい選択に混ざる
     hidden.current = {};
+    setLeftover(false);
     setPicks({});
     setConfig(DEFAULT_TANK_CONFIG);
   };
@@ -147,6 +154,7 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
           onAdd={(slug) => editPicks((p) => add(p, slug))}
           onRemove={(slug) => editPicks((p) => remove(p, slug))}
           onClear={clearAll}
+          canClear={!empty || leftover}
           onNext={() => setStep("tank")}
         />
       ) : current === "tank" ? (
