@@ -123,23 +123,30 @@ export function saveTank(state: TankState, hidden: Picks = {}, baseGen?: number)
   const current = readGeneration();
   if (baseGen !== undefined && current > baseGen) return { ok: false, reason: "conflict" };
   const before = readRaw();
+  // 水槽を書き換えたあとだけ、失敗したときに元へ戻す(書いていないのに戻すと、別タブの保存を古い値で上書きしてしまう)
+  let wrote = false;
   try {
     const gen = current + 1;
     let raw: string | null = null;
-    if (totalOf(state.picks) === 0) window.localStorage.removeItem(TANK_STORAGE_KEY);
-    else {
+    if (totalOf(state.picks) === 0) {
+      window.localStorage.removeItem(TANK_STORAGE_KEY);
+      wrote = true;
+    } else {
       const keep = totalOf(state.picks) + totalOf(hidden) <= MAX_TOTAL;
       const picks = keep ? { ...hidden, ...state.picks } : state.picks;
       raw = serializeTank({ ...state, picks });
       window.localStorage.setItem(TANK_STORAGE_KEY, raw);
+      wrote = true;
     }
     window.localStorage.setItem(TANK_GENERATION_KEY, String(gen));
     return { ok: true, gen, raw };
   } catch {
     // 水槽だけ書けて世代が書けなかった、という中途半端な状態を残さない(他のタブから、世代のない保存に見えてしまう)
     try {
-      if (before === null) window.localStorage.removeItem(TANK_STORAGE_KEY);
-      else window.localStorage.setItem(TANK_STORAGE_KEY, before);
+      if (wrote) {
+        if (before === null) window.localStorage.removeItem(TANK_STORAGE_KEY);
+        else window.localStorage.setItem(TANK_STORAGE_KEY, before);
+      }
     } catch {
       // 元に戻せないときは、どうしようもない
     }

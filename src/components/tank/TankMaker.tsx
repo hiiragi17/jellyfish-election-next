@@ -14,6 +14,9 @@ export type TankStep = "pick" | "tank" | "watch";
 /** まだ保存していない操作。別タブが先に保存していたとき、新しい保存の上でやり直すために覚えておく(#112) */
 type Op = { kind: "picks"; fn: (p: Picks) => Picks } | { kind: "config"; patch: Partial<TankConfig> } | { kind: "clear" };
 
+// ページを離れるときの保存で、別タブとの衝突をやり直す最大の回数
+const FLUSH_RETRIES = 3;
+
 const STEPS: readonly { key: TankStep; label: string }[] = [
   { key: "pick", label: "クラゲをえらぶ" },
   { key: "tank", label: "水槽をととのえる" },
@@ -150,12 +153,18 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
   useEffect(() => {
     const flush = () => {
       if (!pending.current) return;
-      if (persist(pending.current) === "conflict") {
-        // 画面を離れるので、待たずにやり直した状態をすぐ保存する
+      let result = persist(pending.current);
+      // 画面を離れるので、待たずにやり直した状態をすぐ保存する。やり直しの間にも別タブが保存したら、限られた回数だけ重ねてやり直す
+      for (let i = 0; i < FLUSH_RETRIES && result === "conflict"; i++) {
         const next = rebase();
-        if (next.redo) persist(next);
+        if (!next.redo) {
+          result = "saved";
+          break;
+        }
+        result = persist(next);
       }
-      pending.current = null;
+      // 保存できなかった操作は、保存待ちに残す(画面が残る場合は、次のタイマーや離脱で、もう一度書ける)
+      if (result === "saved") pending.current = null;
     };
     // 別ページへの移動(アンマウント)と、タブを閉じる・戻るの両方で確定する
     window.addEventListener("pagehide", flush);

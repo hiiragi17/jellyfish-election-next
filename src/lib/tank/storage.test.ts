@@ -158,6 +158,28 @@ describe("保存の世代(#112)", () => {
     expect(readGeneration()).toBe(1);
   });
 
+  it("水槽そのものが書けなかったときは、元に戻す書き込みをしない(別タブが書いた水槽を、古い値で上書きしない)", () => {
+    saveTank(state, {}, 0);
+    const real = Storage.prototype.setItem;
+    const remote = JSON.stringify({ v: 1, picks: { mizukurage: 3 }, config: {} });
+    let failed = false;
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === TANK_STORAGE_KEY && !failed) {
+        // 書こうとする間に、別タブが保存を終え、こちらの書き込みは失敗する(1回だけ)
+        failed = true;
+        real.call(this, TANK_STORAGE_KEY, remote);
+        throw new Error("quota");
+      }
+      return real.call(this, key, value);
+    });
+    try {
+      expect(saveTank({ picks: { akakurage: 4 }, config: state.config }, {}, 1)).toEqual({ ok: false, reason: "unavailable" });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(localStorage.getItem(TANK_STORAGE_KEY)).toBe(remote);
+  });
+
   it("保存が何もなかったところに、世代だけ書けずに失敗しても、水槽は残らない", () => {
     const real = Storage.prototype.setItem;
     const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
