@@ -55,13 +55,18 @@ export function WatchStep({ jellyfishes, picks, config, onChange, onBack }: Prop
   };
   useEffect(() => {
     const onVisibility = () => (document.visibilityState === "hidden" ? sound.current?.suspend() : sound.current?.resume());
+    // ページを離れる(戻るで BFCache に入る場合を含む)ときは、止めるだけでなく「音なし」の表示に戻す。
+    // 戻ってきたときに、操作なしで鳴り出さないため
+    const onPageHide = () => stopSound();
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onPageHide);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onPageHide);
       sound.current?.stop();
       sound.current = null;
     };
-  }, []);
+  }, [stopSound]);
   const order = jellyfishes.map((j) => j.slug);
   const names = Object.fromEntries(jellyfishes.map((j) => [j.slug, j.name]));
   const picked = jellyfishes.filter((j) => picks[j.slug]);

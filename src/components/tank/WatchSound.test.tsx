@@ -115,6 +115,18 @@ describe("「ながめる」の音(#100)", () => {
     expect(created[0].resume).toHaveBeenCalled();
   });
 
+  it("ページを離れる(pagehide)と止まり、戻っても操作なしでは鳴らない(BFCache)", () => {
+    openWatch();
+    fireEvent.click(screen.getByRole("button", { name: "音を出す" }));
+    act(() => void window.dispatchEvent(new Event("pagehide")));
+    expect(created[0].close).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "音を出す" })).toBeInTheDocument();
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(created[0].resume).not.toHaveBeenCalled();
+    expect(created).toHaveLength(1);
+  });
+
   it("Web Audio がない環境では、ボタンを出さない", () => {
     vi.unstubAllGlobals();
     // @ts-expect-error テスト用に消す
