@@ -22,6 +22,20 @@ function openWatch() {
 beforeEach(() => localStorage.clear());
 
 describe("手順3「ながめる」と紹介カード", () => {
+  it("slug が constructor のクラゲを選んでいなくても、ながめるの一覧や匹数に混ざらない", () => {
+    const list2: TankJellyfish[] = [
+      ...LIST,
+      { slug: "constructor", name: "コンストラクタ", summary: "検査用。", taxClass: null, scientificName: null },
+    ];
+    render(<TankMaker jellyfishes={list2} />);
+    const pick = within(screen.getByRole("region", { name: "クラゲの一覧" }));
+    fireEvent.click(pick.getByRole("button", { name: /ミズクラゲ/ }));
+    const nav = screen.getByRole("navigation", { name: "水槽づくりの手順" });
+    fireEvent.click(within(nav).getByRole("button", { name: /ながめる/ }));
+    expect(screen.getByText(/^1 匹$/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /コンストラクタ/ })).toBeNull();
+  });
+
   it("水槽の名前(見出し)と、泳ぎの速さ・名前表示の操作が出る", () => {
     const c = openWatch();
     const title = screen.getByRole("heading", { level: 1, name: "わたしのクラゲ水槽" });

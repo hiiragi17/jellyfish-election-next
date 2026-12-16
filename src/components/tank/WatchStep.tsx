@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { TankConfig } from "@/lib/tank/config";
 import type { TankJellyfish } from "@/lib/tank/page-data";
-import type { Picks } from "@/lib/tank/selection";
+import { countOf, type Picks } from "@/lib/tank/selection";
 import { DEFAULT_VOLUME, soundSupported, startTankSound, type TankSound } from "@/lib/tank/sound";
 import { lookOf } from "@/lib/tank/species";
 import { FocusCard } from "./FocusCard";
@@ -69,7 +69,7 @@ export function WatchStep({ jellyfishes, picks, config, onChange, onBack }: Prop
   }, [stopSound]);
   const order = jellyfishes.map((j) => j.slug);
   const names = Object.fromEntries(jellyfishes.map((j) => [j.slug, j.name]));
-  const picked = jellyfishes.filter((j) => picks[j.slug]);
+  const picked = jellyfishes.filter((j) => countOf(picks, j.slug) > 0);
   const current = picked.find((j) => j.slug === focus?.slug) ?? null;
   // まるい水槽と、幅が狭いときの横長の水槽は、水槽の外に出す(円の中や低い水槽の中では紹介カードが切れるため)。たて長は高さがあるので、幅によらず中に置く
   const narrow = useNarrow();
@@ -157,7 +157,7 @@ export function WatchStep({ jellyfishes, picks, config, onChange, onBack }: Prop
 
       <section aria-labelledby="tk-watch-list" className="tk-watch-list">
         <h2 id="tk-watch-list" className="tk-watch-title">
-          この水槽のクラゲ<span className="tk-watch-count">{picked.reduce((n, j) => n + picks[j.slug], 0)} 匹</span>
+          この水槽のクラゲ<span className="tk-watch-count">{picked.reduce((n, j) => n + countOf(picks, j.slug), 0)} 匹</span>
         </h2>
         <p className="tk-hint">名前か、水槽の中のクラゲを押すと紹介が出ます。</p>
         <ul className="tk-watch-chips">
@@ -170,7 +170,7 @@ export function WatchStep({ jellyfishes, picks, config, onChange, onBack }: Prop
                     <Kurage shape={look.shape} color={look.color} deco={look.deco.join(" ")} still />
                   </span>
                   {j.name}
-                  <span className="tk-chip-count">×{picks[j.slug]}</span>
+                  <span className="tk-chip-count">×{countOf(picks, j.slug)}</span>
                 </button>
               </li>
             );
