@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_TANK_CONFIG, type TankConfig } from "@/lib/tank/config";
 import type { TankJellyfish } from "@/lib/tank/page-data";
-import { loadTank, saveTank } from "@/lib/tank/storage";
+import { loadTank, saveTank, TANK_STORAGE_KEY } from "@/lib/tank/storage";
 import { add, remove, totalOf, type Picks } from "@/lib/tank/selection";
 import { PickStep } from "./PickStep";
 import { SetupStep } from "./SetupStep";
@@ -28,17 +28,42 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
   const [restored, setRestored] = useState(false);
   const slugs = jellyfishes.map((j) => j.slug);
   const slugKey = slugs.join(",");
-  useEffect(() => {
-    const saved = loadTank(slugKey ? slugKey.split(",") : []);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage は表示後にしか読めない
-    setPicks(saved.picks);
-    setConfig(saved.config);
-    setRestored(true);
-  }, [slugKey]);
+  // 利用者が操作したあとだけ保存する。復元しただけでは書き戻さない。
+  // (古いカタログで開いたときに、見えなかった種を保存から消してしまうのと、
+  //  別タブで消した保存を、操作していないタブが書き戻すのを防ぐ)
+  const touched = useRef(false);
   // まだ書いていない最新の状態。デバウンス中に画面を離れても取りこぼさないために持つ
   const pending = useRef<{ picks: Picks; config: TankConfig } | null>(null);
   useEffect(() => {
-    if (!restored) return;
+    const known = slugKey ? slugKey.split(",") : [];
+    const apply = () => {
+      const saved = loadTank(known);
+      // 保存から読み直した値は、書き戻さない
+      touched.current = false;
+      pending.current = null;
+      setPicks(saved.picks);
+      setConfig(saved.config);
+    };
+    apply();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage は表示後にしか読めない
+    setRestored(true);
+    // 別のタブで保存が変わった(「ぜんぶ外す」を含む)ら、このタブの中身も追いつかせる
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === TANK_STORAGE_KEY) apply();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [slugKey]);
+  const editPicks = (fn: (p: Picks) => Picks) => {
+    touched.current = true;
+    setPicks(fn);
+  };
+  const editConfig = (patch: Partial<TankConfig>) => {
+    touched.current = true;
+    setConfig((c) => ({ ...c, ...patch }));
+  };
+  useEffect(() => {
+    if (!restored || !touched.current) return;
     pending.current = { picks, config };
     // 設定の連打で毎回書かないよう、少し待ってから保存する
     const t = setTimeout(() => {
@@ -97,9 +122,9 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
         <PickStep
           jellyfishes={jellyfishes}
           picks={picks}
-          onAdd={(slug) => setPicks((p) => add(p, slug))}
-          onRemove={(slug) => setPicks((p) => remove(p, slug))}
-          onClear={() => setPicks({})}
+          onAdd={(slug) => editPicks((p) => add(p, slug))}
+          onRemove={(slug) => editPicks((p) => remove(p, slug))}
+          onClear={() => editPicks(() => ({}))}
           onNext={() => setStep("tank")}
         />
       ) : current === "tank" ? (
@@ -108,7 +133,7 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
           order={order}
           names={names}
           config={config}
-          onChange={(patch) => setConfig((c) => ({ ...c, ...patch }))}
+          onChange={editConfig}
           onWatch={() => setStep("watch")}
           onBack={() => setStep("pick")}
         />
@@ -117,7 +142,7 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
           jellyfishes={jellyfishes}
           picks={picks}
           config={config}
-          onChange={(patch) => setConfig((c) => ({ ...c, ...patch }))}
+          onChange={editConfig}
           onBack={() => setStep("tank")}
         />
       )}

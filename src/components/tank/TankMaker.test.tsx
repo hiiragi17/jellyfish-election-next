@@ -161,6 +161,38 @@ describe("TankMaker の保存(#96)", () => {
     }
   });
 
+  it("操作していなければ、復元しただけでは保存を書き換えない(古いカタログで開いても、見えない種が消えない)", () => {
+    const raw = JSON.stringify({ v: 1, picks: { akakurage: 2, shinshu: 1 }, config: { shape: "tall" } });
+    localStorage.setItem("jellyfish-election:tank", raw);
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(<TankMaker jellyfishes={LIST} />);
+      act(() => void vi.advanceTimersByTime(400));
+      unmount();
+      expect(localStorage.getItem("jellyfish-election:tank")).toBe(raw);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("別のタブで「ぜんぶ外す」をしたら、このタブも空になり、設定を変えても古い中身を書き戻さない", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 2 }, config: {} }));
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(<TankMaker jellyfishes={LIST} />);
+      expect(card("アカクラゲ")).toHaveAttribute("aria-pressed", "true");
+      // 別のタブが保存を消した
+      localStorage.removeItem("jellyfish-election:tank");
+      act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "jellyfish-election:tank", newValue: null })));
+      expect(card("アカクラゲ")).toHaveAttribute("aria-pressed", "false");
+      act(() => void vi.advanceTimersByTime(400));
+      unmount();
+      expect(localStorage.getItem("jellyfish-election:tank")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("タブを閉じる(pagehide)ときも確定する", () => {
     vi.useFakeTimers();
     try {
