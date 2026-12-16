@@ -109,7 +109,7 @@ export function SetupStep({ picks, order, names, config, onChange, onWatch, onBa
             placeholder={DEFAULT_TANK_NAME}
             onChange={(e) => onChange({ name: e.target.value })}
           />
-          <p className="tk-hint">{MAX_TANK_NAME_LENGTH}文字まで。空のときは「{DEFAULT_TANK_NAME}」になります。</p>
+          <p className="tk-hint">{MAX_TANK_NAME_LENGTH}文字まで。空のときは<span className="tk-nobr">「{DEFAULT_TANK_NAME}」</span>になります。</p>
         </div>
 
         <div className="tk-side-actions">
