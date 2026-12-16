@@ -1940,6 +1940,8 @@ div.tk-fish{cursor:default}
 }
 
 /* 水槽づくり: ページ・手順・クラゲ選び(#93) */
+/* このページでは、動くのは水槽の中のクラゲだけにする。背景の泡と小さなクラゲ(全ページ共通の Ambient)は、ここだけ消す */
+body:has(.tk-page) .ambient-layer{display:none}
 /* 見出し「わたしのクラゲ水槽」(9文字)は、スマホの本文幅(320px)で1文字だけ折り返さないよう、少し小さくする */
 .tk-page .vote-title{font-size:clamp(1.75rem,8.4vw,3.5rem);word-break:keep-all;overflow-wrap:anywhere}
 /* 水槽の名前の途中(「…水 / 槽」)で折り返さない */

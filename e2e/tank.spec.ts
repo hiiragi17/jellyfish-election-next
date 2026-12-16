@@ -121,3 +121,12 @@ for (const theme of THEMES) {
     });
   }
 }
+
+test("水槽づくりでは、背景の泡と小さなクラゲを出さない。ほかのページには出る", async ({ page }) => {
+  await openTank(page);
+  await expect(page.locator(".drift")).toHaveCSS("display", "none");
+  await page.goto("/vote");
+  await expect(page.locator(".ambient-layer").first()).toBeAttached();
+  // 画面に固定した層は、中身が子の絶対配置だけで「見える」とは数えられないので、display で確かめる。泡は動きを減らす設定だと元から出ないので、小さなクラゲで見る
+  await expect(page.locator(".drift")).not.toHaveCSS("display", "none");
+});
