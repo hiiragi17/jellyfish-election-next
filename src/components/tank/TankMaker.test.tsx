@@ -305,6 +305,22 @@ describe("TankMaker のフォーカスと通知", () => {
     expect(minus).toHaveFocus();
   });
 
+  it("保存の種がすべて図鑑になくても、「ぜんぶ外す」で保存を消せる", () => {
+    vi.useFakeTimers();
+    try {
+      localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { gone: 2 }, config: { name: "ゆらゆら" } }));
+      render(<TankMaker jellyfishes={LIST} />);
+      const clear = screen.getByRole("button", { name: "ぜんぶ外す" });
+      expect(clear).toBeEnabled();
+      fireEvent.click(clear);
+      act(() => void vi.advanceTimersByTime(400));
+      expect(localStorage.getItem("jellyfish-election:tank")).toBeNull();
+      expect(screen.getByRole("button", { name: "ぜんぶ外す" })).toBeDisabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("「ぜんぶ外す」を押すと、フォーカスはトレーの見出しへ移る", () => {
     render(<TankMaker jellyfishes={LIST} />);
     fireEvent.click(card("ミズクラゲ"));

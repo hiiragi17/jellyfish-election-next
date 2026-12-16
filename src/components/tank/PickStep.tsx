@@ -13,11 +13,13 @@ type Props = {
   onAdd: (slug: string) => void;
   onRemove: (slug: string) => void;
   onClear: () => void;
+  /** 表示中のクラゲが 0 匹でも、保存に図鑑にない種が残っているときは押せる */
+  canClear: boolean;
   onNext: () => void;
 };
 
 /** 手順1「クラゲをえらぶ」(#93)。一覧のカードで追加・削除し、右(スマホでは下)のトレーで匹数を変える。 */
-export function PickStep({ jellyfishes, picks, onAdd, onRemove, onClear, onNext }: Props) {
+export function PickStep({ jellyfishes, picks, onAdd, onRemove, onClear, canClear, onNext }: Props) {
   const [filter, setFilter] = useState<TankFilterKey>("all");
   const total = totalOf(picks);
   const full = total >= MAX_TOTAL;
@@ -125,7 +127,7 @@ export function PickStep({ jellyfishes, picks, onAdd, onRemove, onClear, onNext 
           <button type="button" className="btn btn-main" disabled={total === 0} onClick={onNext}>
             水槽をととのえる
           </button>
-          <button type="button" className="btn btn-sub" disabled={total === 0} onClick={clearAll}>
+          <button type="button" className="btn btn-sub" disabled={!canClear} onClick={clearAll}>
             ぜんぶ外す
           </button>
         </div>
