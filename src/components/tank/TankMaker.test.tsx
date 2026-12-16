@@ -255,6 +255,29 @@ describe("TankMaker の保存(#96)", () => {
     }
   });
 
+  it("別のタブの1回の保存で届く2つの storage イベントの間に「ぜんぶ外す」を押しても、その操作は捨てられない(#112)", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 1 }, config: {} }));
+    vi.useFakeTimers();
+    try {
+      render(<TankMaker jellyfishes={LIST} />);
+      // 別のタブが保存した(水槽 → 世代の順に書く)。ブラウザは、2つのイベントを続けて届ける
+      localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { mizukurage: 2 }, config: {} }));
+      localStorage.setItem("jellyfish-election:tank:gen", "3");
+      act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "jellyfish-election:tank" })));
+      expect(card("ミズクラゲ")).toHaveAttribute("aria-pressed", "true");
+      // 追いついたあとに、利用者が「ぜんぶ外す」を押す
+      fireEvent.click(screen.getByRole("button", { name: "ぜんぶ外す" }));
+      expect(card("ミズクラゲ")).toHaveAttribute("aria-pressed", "false");
+      // 2つ目のイベント(世代)が届いても、もう追いついているので、水槽を復活させない
+      act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "jellyfish-election:tank:gen", newValue: "3" })));
+      expect(card("ミズクラゲ")).toHaveAttribute("aria-pressed", "false");
+      act(() => void vi.advanceTimersByTime(400));
+      expect(localStorage.getItem("jellyfish-election:tank")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("このタブで匹数を足している間に、別のタブが名前を変えても、両方が残る(#112)", () => {
     localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 1 }, config: {} }));
     vi.useFakeTimers();

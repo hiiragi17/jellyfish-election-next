@@ -90,6 +90,9 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
     setRestored(true);
     // 別のタブで保存が変わった(「ぜんぶ外す」を含む)ら、このタブの中身も追いつかせる
     const onStorage = (e: StorageEvent) => {
+      // 別タブの1回の保存で、水槽と世代の2つのイベントが続けて届く。先の1つで追いついたあとに、世代のイベントでもう一度読み直すと、
+      // その間に押した「ぜんぶ外す」を、古い操作として捨ててしまう。世代が進んでいなければ(追いついたあとなら)読み直さない
+      if (e.key === TANK_GENERATION_KEY && readGeneration() <= baseGen.current) return;
       if (e.key === null || e.key === TANK_STORAGE_KEY || e.key === TANK_GENERATION_KEY) rebase();
     };
     window.addEventListener("storage", onStorage);
