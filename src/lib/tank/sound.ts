@@ -52,12 +52,31 @@ export function startTankSound(getBubbles: () => BubbleSettings, volume: number)
   if (!AC) return null;
   const session = audioSession();
   const sessionBefore = session?.type;
+  const restoreSession = () => {
+    try {
+      if (session && sessionBefore !== undefined) session.type = sessionBefore;
+    } catch {
+      // 戻せないときは、そのまま
+    }
+  };
   try {
     if (session) session.type = "playback";
   } catch {
     // 対応していない値のときは、そのまま続ける
   }
-  const ctx = new AC();
+  let ctx: AudioContext | undefined;
+  try {
+    ctx = new AC();
+    return buildSound(ctx, getBubbles, volume, restoreSession);
+  } catch (e) {
+    // 始められなかったときは、呼び出し側に止める手段が渡らない。ここで、音の設定と作りかけの context を元に戻す
+    restoreSession();
+    void ctx?.close().catch(() => undefined);
+    throw e;
+  }
+}
+
+function buildSound(ctx: AudioContext, getBubbles: () => BubbleSettings, volume: number, restoreSession: () => void): TankSound {
   // 作った直後に suspended や interrupted のままだと無音になる。ボタンを押した操作の中で、明示して動かす
   void ctx.resume?.().catch(() => undefined);
   const master = ctx.createGain();
@@ -157,11 +176,7 @@ export function startTankSound(getBubbles: () => BubbleSettings, volume: number)
       stopped = true;
       clearTimeout(timer);
       void ctx.close().catch(() => undefined);
-      try {
-        if (session && sessionBefore !== undefined) session.type = sessionBefore;
-      } catch {
-        // 戻せないときは、そのまま
-      }
+      restoreSession();
     },
   };
 }
