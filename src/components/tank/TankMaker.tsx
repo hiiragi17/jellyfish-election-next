@@ -55,7 +55,7 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
     const result = saveTank(state, hidden.current, baseGen.current);
     if (!result.ok) return result.reason;
     baseGen.current = result.gen;
-    loadedRaw.current = readRaw();
+    loadedRaw.current = result.raw;
     ops.current = [];
     if (totalOf(state.picks) === 0) {
       hidden.current = {};

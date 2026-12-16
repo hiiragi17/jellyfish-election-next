@@ -105,8 +105,8 @@ describe("保存の世代(#112)", () => {
   });
 
   it("保存するたびに世代が 1 ずつ増え、保存後の世代を返す", () => {
-    expect(saveTank(state, {}, 0)).toEqual({ ok: true, gen: 1 });
-    expect(saveTank(state, {}, 1)).toEqual({ ok: true, gen: 2 });
+    expect(saveTank(state, {}, 0)).toMatchObject({ ok: true, gen: 1 });
+    expect(saveTank(state, {}, 1)).toMatchObject({ ok: true, gen: 2 });
     expect(readGeneration()).toBe(2);
   });
 
@@ -131,7 +131,7 @@ describe("保存の世代(#112)", () => {
 
   it("世代を渡さないときは、衝突させない", () => {
     saveTank(state, {}, 0);
-    expect(saveTank(state)).toEqual({ ok: true, gen: 2 });
+    expect(saveTank(state)).toMatchObject({ ok: true, gen: 2 });
   });
 
   it("壊れた世代は 0 として扱う", () => {

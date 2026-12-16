@@ -350,6 +350,37 @@ describe("TankMaker の保存(#96)", () => {
     }
   });
 
+  it("保存が終わった直後に別タブが保存しても、その水槽を表示済みとは見なさず、通知で読み直す(#112)", () => {
+    vi.useFakeTimers();
+    const setItem = Storage.prototype.setItem;
+    let armed = false;
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+      setItem.call(this, key, value);
+      if (armed && key === "jellyfish-election:tank:gen") {
+        // このタブの保存が終わった直後に、別タブが保存を終える
+        armed = false;
+        setItem.call(this, "jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 4 }, config: {} }));
+        setItem.call(this, "jellyfish-election:tank:gen", "99");
+      }
+    });
+    try {
+      render(<TankMaker jellyfishes={LIST} />);
+      armed = true;
+      fireEvent.click(card("ミズクラゲ"));
+      act(() => void vi.advanceTimersByTime(400));
+      // 別タブの保存の通知が届く。表示していない水槽なので、読み直す
+      act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "jellyfish-election:tank" })));
+      expect(card("アカクラゲ")).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(card("ミズクラゲ"));
+      act(() => void vi.advanceTimersByTime(400));
+      const saved = JSON.parse(localStorage.getItem("jellyfish-election:tank") ?? "{}");
+      expect(saved.picks.akakurage).toBe(4);
+    } finally {
+      spy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it("読み直した直後、画面に反映される前にページを離れても、やり直した操作を保存する(#112)", () => {
     localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 1 }, config: {} }));
     vi.useFakeTimers();

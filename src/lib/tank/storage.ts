@@ -104,11 +104,11 @@ export function readSnapshot(knownSlugs: readonly string[]): { tank: LoadedTank;
 }
 
 /**
- * saved: 保存した(gen は保存後の世代)。
+ * saved: 保存した(gen は保存後の世代、raw は実際に書いた水槽の文字列。消したときは null。保存後に読み直すと、その間に別タブが書いた値を取り違える)。
  * conflict: 読んでから別のタブが先に保存していたので、何も書かなかった。
  * unavailable: 容量いっぱい・保存禁止などで、保存できなかった(途中まで書けたものは、元に戻す)。
  */
-export type SaveResult = { ok: true; gen: number } | { ok: false; reason: "conflict" | "unavailable" };
+export type SaveResult = { ok: true; gen: number; raw: string | null } | { ok: false; reason: "conflict" | "unavailable" };
 
 /**
  * 保存する。baseGen は、このタブが最後に読んだか書いた世代。
@@ -125,14 +125,16 @@ export function saveTank(state: TankState, hidden: Picks = {}, baseGen?: number)
   const before = readRaw();
   try {
     const gen = current + 1;
+    let raw: string | null = null;
     if (totalOf(state.picks) === 0) window.localStorage.removeItem(TANK_STORAGE_KEY);
     else {
       const keep = totalOf(state.picks) + totalOf(hidden) <= MAX_TOTAL;
       const picks = keep ? { ...hidden, ...state.picks } : state.picks;
-      window.localStorage.setItem(TANK_STORAGE_KEY, serializeTank({ ...state, picks }));
+      raw = serializeTank({ ...state, picks });
+      window.localStorage.setItem(TANK_STORAGE_KEY, raw);
     }
     window.localStorage.setItem(TANK_GENERATION_KEY, String(gen));
-    return { ok: true, gen };
+    return { ok: true, gen, raw };
   } catch {
     // 水槽だけ書けて世代が書けなかった、という中途半端な状態を残さない(他のタブから、世代のない保存に見えてしまう)
     try {
