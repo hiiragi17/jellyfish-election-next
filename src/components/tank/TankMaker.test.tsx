@@ -189,3 +189,52 @@ describe("TankMaker の slug が Object.prototype のキーと同じとき", () 
   });
 });
 
+describe("TankMaker のフォーカスと通知", () => {
+  const nav = () => screen.getByRole("navigation", { name: "水槽づくりの手順" });
+
+  it("トレーで最後の1匹を外すと、フォーカスは一覧の同じクラゲのカードへ移る", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    fireEvent.click(card("ミズクラゲ"));
+    const minus = screen.getByRole("button", { name: "ミズクラゲを1匹へらす" });
+    minus.focus();
+    fireEvent.click(minus);
+    expect(screen.queryByRole("button", { name: "ミズクラゲを1匹へらす" })).toBeNull();
+    expect(card("ミズクラゲ")).toHaveFocus();
+  });
+
+  it("2匹から1匹へ減らすときは、押したボタンのまま", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    fireEvent.click(card("ミズクラゲ"));
+    fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを1匹ふやす" }));
+    const minus = screen.getByRole("button", { name: "ミズクラゲを1匹へらす" });
+    minus.focus();
+    fireEvent.click(minus);
+    expect(minus).toHaveFocus();
+  });
+
+  it("「ぜんぶ外す」を押すと、フォーカスはトレーの見出しへ移る", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    fireEvent.click(card("ミズクラゲ"));
+    const clear = screen.getByRole("button", { name: "ぜんぶ外す" });
+    clear.focus();
+    fireEvent.click(clear);
+    expect(screen.getByRole("heading", { name: "えらんだクラゲ" })).toHaveFocus();
+  });
+
+  it("合計の匹数は、変わったことを通知する領域(status)に入っている", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    fireEvent.click(card("ミズクラゲ"));
+    expect(screen.getByRole("status")).toHaveTextContent("1 / 12 匹");
+    fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを1匹ふやす" }));
+    expect(screen.getByRole("status")).toHaveTextContent("2 / 12 匹");
+  });
+
+  it("手順を切り替えると、フォーカスは手順の表示(いまの手順)へ移る", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    fireEvent.click(card("ミズクラゲ"));
+    const side = screen.getByRole("complementary", { name: "えらんだクラゲ" });
+    fireEvent.click(within(side).getByRole("button", { name: "水槽をととのえる" }));
+    expect(within(nav()).getByRole("button", { name: /水槽をととのえる/ })).toHaveFocus();
+  });
+});
+
