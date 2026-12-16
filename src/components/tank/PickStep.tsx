@@ -13,7 +13,7 @@ type Props = {
   onAdd: (slug: string) => void;
   onRemove: (slug: string) => void;
   onClear: () => void;
-  /** 表示中のクラゲが 0 匹でも、保存に図鑑にない種が残っているときは押せる */
+  /** 表示中のクラゲが 0 匹でも、図鑑にない保存の種や、初期でない名前・設定が残っているときは押せる */
   canClear: boolean;
   onNext: () => void;
 };

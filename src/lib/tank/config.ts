@@ -40,6 +40,11 @@ export const DEFAULT_TANK_CONFIG: TankConfig = {
   showNames: false,
 };
 
+/** 名前も設定も、初期のままか。 */
+export function isDefaultConfig(c: TankConfig): boolean {
+  return (Object.keys(DEFAULT_TANK_CONFIG) as (keyof TankConfig)[]).every((k) => c[k] === DEFAULT_TANK_CONFIG[k]);
+}
+
 export const DEFAULT_TANK_NAME = "わたしのクラゲ水槽";
 export const MAX_TANK_NAME_LENGTH = 20;
 
