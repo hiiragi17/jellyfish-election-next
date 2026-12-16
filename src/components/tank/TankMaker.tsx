@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { DEFAULT_TANK_CONFIG, DEFAULT_TANK_NAME, tankTitle, type TankConfig } from "@/lib/tank/config";
+import { DEFAULT_TANK_CONFIG, DEFAULT_TANK_NAME, isDefaultConfig, tankTitle, type TankConfig } from "@/lib/tank/config";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import { loadTank, saveTank, TANK_STORAGE_KEY } from "@/lib/tank/storage";
 import { add, remove, totalOf, type Picks } from "@/lib/tank/selection";
@@ -154,7 +154,7 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
           onAdd={(slug) => editPicks((p) => add(p, slug))}
           onRemove={(slug) => editPicks((p) => remove(p, slug))}
           onClear={clearAll}
-          canClear={!empty || leftover}
+          canClear={!empty || leftover || !isDefaultConfig(config)}
           onNext={() => setStep("tank")}
         />
       ) : current === "tank" ? (
