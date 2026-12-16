@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_TANK_CONFIG, DEFAULT_TANK_NAME, isDefaultConfig, tankTitle, type TankConfig } from "@/lib/tank/config";
 import type { TankJellyfish } from "@/lib/tank/page-data";
-import { loadTank, readGeneration, saveTank, TANK_GENERATION_KEY, TANK_STORAGE_KEY } from "@/lib/tank/storage";
+import { readGeneration, readRaw, readSnapshot, saveTank, TANK_GENERATION_KEY, TANK_STORAGE_KEY } from "@/lib/tank/storage";
 import { add, remove, totalOf, type Picks } from "@/lib/tank/selection";
 import { PickStep } from "./PickStep";
 import { SetupStep } from "./SetupStep";
@@ -47,24 +47,29 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
   const known = useRef<string[]>([]);
   // 保存していない操作(保存できたら空にする)
   const ops = useRef<Op[]>([]);
-  // 保存して、0 匹なら(保存が消えるので)見えない種の記憶も捨てる。別タブが先に保存していて書けなかったときは false
-  const persist = (state: { picks: Picks; config: TankConfig }): boolean => {
+  // このタブが読み込んだか書いた水槽の文字列。storage イベントが、すでに表示している保存の知らせかどうかを見分けるのに使う
+  const loadedRaw = useRef<string | null>(null);
+  // 保存して、0 匹なら(保存が消えるので)見えない種の記憶も捨てる。
+  // conflict: 別タブが先に保存していて書けなかった。unavailable: 保存できなかった(操作の記録は、まだ捨てない)
+  const persist = (state: { picks: Picks; config: TankConfig }): "saved" | "conflict" | "unavailable" => {
     const result = saveTank(state, hidden.current, baseGen.current);
-    if (!result.ok) return false;
+    if (!result.ok) return result.reason;
     baseGen.current = result.gen;
+    loadedRaw.current = readRaw();
     ops.current = [];
     if (totalOf(state.picks) === 0) {
       hidden.current = {};
       setLeftover(false);
     }
-    return true;
+    return "saved";
   };
   // 保存を読み直し、まだ保存していない操作を、その上でやり直す。
   // 別タブの保存が新しいとき(保存の衝突、storage イベント)に使う。
   // 古い「ぜんぶ外す」は、別タブの新しい水槽を消さないよう捨てる。名前の変更や匹数の追加は、新しい状態に重ねる。
   const rebase = () => {
-    const saved = loadTank(known.current);
-    baseGen.current = readGeneration();
+    const { tank: saved, gen, raw } = readSnapshot(known.current);
+    baseGen.current = gen;
+    loadedRaw.current = raw;
     hidden.current = saved.hidden;
     setLeftover(Object.keys(saved.hidden).length > 0);
     const lastClear = ops.current.map((o) => o.kind).lastIndexOf("clear");
@@ -76,9 +81,9 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
       else if (o.kind === "config") nextConfig = { ...nextConfig, ...o.patch };
     }
     ops.current = redo;
-    // やり直す操作がなければ、読み直した値は書き戻さない
+    // やり直す操作がなければ、読み直した値は書き戻さない。あれば、画面に反映される前にページを離れても書けるよう、すぐ保存待ちにする
     touched.current = redo.length > 0;
-    pending.current = null;
+    pending.current = redo.length > 0 ? { picks: nextPicks, config: nextConfig } : null;
     setPicks(nextPicks);
     setConfig(nextConfig);
     return { picks: nextPicks, config: nextConfig, redo: redo.length > 0 };
@@ -90,10 +95,15 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
     setRestored(true);
     // 別のタブで保存が変わった(「ぜんぶ外す」を含む)ら、このタブの中身も追いつかせる
     const onStorage = (e: StorageEvent) => {
-      // 別タブの1回の保存で、水槽と世代の2つのイベントが続けて届く。先の1つで追いついたあとに、世代のイベントでもう一度読み直すと、
-      // その間に押した「ぜんぶ外す」を、古い操作として捨ててしまう。世代が進んでいなければ(追いついたあとなら)読み直さない
-      if (e.key === TANK_GENERATION_KEY && readGeneration() <= baseGen.current) return;
-      if (e.key === null || e.key === TANK_STORAGE_KEY || e.key === TANK_GENERATION_KEY) rebase();
+      if (e.key !== null && e.key !== TANK_STORAGE_KEY && e.key !== TANK_GENERATION_KEY) return;
+      // 別タブの1回の保存で、水槽と世代の2つのイベントが続けて届く(順番や遅れは、あてにできない)。
+      // すでに表示している水槽と同じなら、新しい保存ではなく、その保存の知らせの残り。読み直すと、その間に押した
+      // 「ぜんぶ外す」を古い操作として捨ててしまう。世代だけ追いつかせる
+      if (e.key !== null && readRaw() === loadedRaw.current) {
+        baseGen.current = Math.max(baseGen.current, readGeneration());
+        return;
+      }
+      rebase();
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
@@ -127,7 +137,7 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
       // 別タブの変更を読み込み直した(pending を捨てた)あとは、古い状態を書き戻さない
       if (pending.current !== snapshot) return;
       // 別タブが先に保存していたら、書かずに読み直す(やり直す操作があれば、状態が変わって、またここへ来る)
-      if (!persist(snapshot)) {
+      if (persist(snapshot) === "conflict") {
         rebase();
         return;
       }
@@ -138,7 +148,7 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
   useEffect(() => {
     const flush = () => {
       if (!pending.current) return;
-      if (!persist(pending.current)) {
+      if (persist(pending.current) === "conflict") {
         // 画面を離れるので、待たずにやり直した状態をすぐ保存する
         const next = rebase();
         if (next.redo) persist(next);

@@ -84,8 +84,31 @@ export function readGeneration(): number {
   }
 }
 
-/** ok: 保存した(gen は保存後の世代)。conflict: 読んでから別のタブが先に保存していたので、何も書かなかった。 */
-export type SaveResult = { ok: true; gen: number } | { ok: false };
+/** 保存されている水槽の文字列(まだ読み込んでいない生の値)。使えないときは null。 */
+export function readRaw(): string | null {
+  try {
+    return window.localStorage.getItem(TANK_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * いまの保存を、世代と一緒に読む。世代を先に読む: あいだに別のタブが保存しても、手元の世代は水槽より古いまま残り、
+ * 次の保存で衝突として気づける(逆の順だと、古い水槽に新しい世代が付き、別タブの保存を上書きしてしまう)。
+ */
+export function readSnapshot(knownSlugs: readonly string[]): { tank: LoadedTank; gen: number; raw: string | null } {
+  const gen = readGeneration();
+  const raw = readRaw();
+  return { tank: parseTank(raw, knownSlugs), gen, raw };
+}
+
+/**
+ * saved: 保存した(gen は保存後の世代)。
+ * conflict: 読んでから別のタブが先に保存していたので、何も書かなかった。
+ * unavailable: 容量いっぱい・保存禁止などで、保存できなかった(途中まで書けたものは、元に戻す)。
+ */
+export type SaveResult = { ok: true; gen: number } | { ok: false; reason: "conflict" | "unavailable" };
 
 /**
  * 保存する。baseGen は、このタブが最後に読んだか書いた世代。
@@ -97,9 +120,10 @@ export type SaveResult = { ok: true; gen: number } | { ok: false };
  * 収まらないまま残すと、次に開いたとき全部が無効になって空に戻るため。
  */
 export function saveTank(state: TankState, hidden: Picks = {}, baseGen?: number): SaveResult {
+  const current = readGeneration();
+  if (baseGen !== undefined && current > baseGen) return { ok: false, reason: "conflict" };
+  const before = readRaw();
   try {
-    const current = readGeneration();
-    if (baseGen !== undefined && current > baseGen) return { ok: false };
     const gen = current + 1;
     if (totalOf(state.picks) === 0) window.localStorage.removeItem(TANK_STORAGE_KEY);
     else {
@@ -110,7 +134,13 @@ export function saveTank(state: TankState, hidden: Picks = {}, baseGen?: number)
     window.localStorage.setItem(TANK_GENERATION_KEY, String(gen));
     return { ok: true, gen };
   } catch {
-    // 容量いっぱい・保存禁止のときは、保存しないだけ(衝突ではないので、このタブの世代はそのまま)
-    return { ok: true, gen: baseGen ?? 0 };
+    // 水槽だけ書けて世代が書けなかった、という中途半端な状態を残さない(他のタブから、世代のない保存に見えてしまう)
+    try {
+      if (before === null) window.localStorage.removeItem(TANK_STORAGE_KEY);
+      else window.localStorage.setItem(TANK_STORAGE_KEY, before);
+    } catch {
+      // 元に戻せないときは、どうしようもない
+    }
+    return { ok: false, reason: "unavailable" };
   }
 }
