@@ -20,11 +20,11 @@ describe("泡の音の回数", () => {
     expect(nextBubbleDelay(100, 0)).toBe(60);
   });
 
-  it("音量は 0〜100 を 0〜0.7 にし、範囲の外は丸める", () => {
+  it("音量は 0〜100 を 0〜1 にし、範囲の外は丸める", () => {
     expect(masterLevel(0)).toBe(0);
-    expect(masterLevel(100)).toBeCloseTo(0.7);
-    expect(masterLevel(60)).toBeCloseTo(0.42);
-    expect(masterLevel(300)).toBeCloseTo(0.7);
+    expect(masterLevel(100)).toBeCloseTo(1);
+    expect(masterLevel(60)).toBeCloseTo(0.6);
+    expect(masterLevel(300)).toBeCloseTo(1);
     expect(masterLevel(-5)).toBe(0);
   });
 });

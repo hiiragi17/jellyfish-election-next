@@ -11,6 +11,7 @@ function node(): Record<string, unknown> {
     frequency: { value: 0, setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
     gain: { value: 0, setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn(), setTargetAtTime: vi.fn() },
     pan: { value: 0 },
+    Q: { value: 0 },
     start: vi.fn(),
     stop: vi.fn(),
   };
@@ -82,7 +83,7 @@ describe("「ながめる」の音(#100)", () => {
     expect(slider).toHaveValue("60");
     fireEvent.change(slider, { target: { value: "20" } });
     const gain = (created[0].master as { gain: { setTargetAtTime: ReturnType<typeof vi.fn> } }).gain;
-    expect(gain.setTargetAtTime).toHaveBeenCalledWith(expect.closeTo(0.14, 5), 0, 0.05);
+    expect(gain.setTargetAtTime).toHaveBeenCalledWith(expect.closeTo(0.2, 5), 0, 0.05);
   });
 
   it("手順を離れると、音が止まる", () => {
@@ -118,13 +119,35 @@ describe("「ながめる」の音(#100)", () => {
   it("ページを離れる(pagehide)と止まり、戻っても操作なしでは鳴らない(BFCache)", () => {
     openWatch();
     fireEvent.click(screen.getByRole("button", { name: "音を出す" }));
+    // 始めるときの resume(明示)は数えない
+    const resumedAtStart = created[0].resume.mock.calls.length;
     act(() => void window.dispatchEvent(new Event("pagehide")));
     expect(created[0].close).toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "音を出す" })).toBeInTheDocument();
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
     act(() => void document.dispatchEvent(new Event("visibilitychange")));
-    expect(created[0].resume).not.toHaveBeenCalled();
+    expect(created[0].resume).toHaveBeenCalledTimes(resumedAtStart);
     expect(created).toHaveLength(1);
+  });
+
+  it("音を始めるとき、ボタンの操作の中で resume を呼ぶ(iPhone で作った直後に止まったままになるのを防ぐ)", () => {
+    openWatch();
+    fireEvent.click(screen.getByRole("button", { name: "音を出す" }));
+    expect(created[0].resume).toHaveBeenCalledTimes(1);
+  });
+
+  it("audioSession があれば、音を出すあいだは playback(消音スイッチでも鳴る)にし、止めたら元に戻す", () => {
+    const session = { type: "auto" };
+    Object.defineProperty(navigator, "audioSession", { configurable: true, value: session });
+    try {
+      openWatch();
+      fireEvent.click(screen.getByRole("button", { name: "音を出す" }));
+      expect(session.type).toBe("playback");
+      fireEvent.click(screen.getByRole("button", { name: "音を止める" }));
+      expect(session.type).toBe("auto");
+    } finally {
+      delete (navigator as unknown as { audioSession?: unknown }).audioSession;
+    }
   });
 
   it("Web Audio がない環境では、ボタンを出さない", () => {
