@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { DEFAULT_TANK_CONFIG, type TankConfig } from "@/lib/tank/config";
+import { DEFAULT_TANK_CONFIG, DEFAULT_TANK_NAME, tankTitle, type TankConfig } from "@/lib/tank/config";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import { loadTank, saveTank, TANK_STORAGE_KEY } from "@/lib/tank/storage";
 import { add, remove, totalOf, type Picks } from "@/lib/tank/selection";
@@ -119,6 +119,9 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
 
   return (
     <>
+      {/* ながめる では、つけた名前を見出しにする(空のときだけ既定の名前)。名前を別の行に並べると、見出しと二重になる */}
+      <h1 className="vote-title">{current === "watch" ? tankTitle(config.name) : DEFAULT_TANK_NAME}</h1>
+      <p className="vote-lead">{jellyfishes.length}種類のクラゲから好きな子を選んで、水槽に入れてながめよう。</p>
       <nav aria-label="水槽づくりの手順" className="tk-steps" ref={stepsNav}>
         {STEPS.map((s, i) => (
           <button
