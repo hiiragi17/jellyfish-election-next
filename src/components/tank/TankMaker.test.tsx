@@ -693,7 +693,7 @@ describe("TankMaker 水槽のシェア(#101)", () => {
     const x = new URL(screen.getByRole("link", { name: /Xで共有/ }).getAttribute("href") ?? "");
     const url = new URL(x.searchParams.get("url") ?? "");
     expect(url.origin + url.pathname).toBe("https://example.test/tank");
-    expect(url.searchParams.get("t")).toMatch(/^2\.\d+\.[0-9a-z]+\.$/);
+    expect(url.searchParams.get("t")).toMatch(/^2\.\d+\.[0-9a-z]+$/);
     expect(screen.getByRole("button", { name: /リンクをコピー/ })).toBeInTheDocument();
   });
 

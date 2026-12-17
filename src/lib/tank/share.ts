@@ -3,10 +3,11 @@ import { parseTank, type TankState } from "./storage";
 
 /**
  * 水槽を共有リンクにする(#101)。サーバーには何も保存せず、水槽の中身を URL の `t` に入れる。短くするため、文字を詰める。
- * 形: `2.<設定>.<クラゲ>.<名前>`
+ * 形: `2.<設定>.<クラゲ>.<名前>`(名前が空のときは `2.<設定>.<クラゲ>`。末尾を「.」にしない)
  * - 設定: 形・水の色・泡の量を 1 桁ずつ(並びの番号)+ 切り替えの設定をビットに詰めた数(10進)
  * - クラゲ: `(DB の id × 16 + 匹数)` を 36 進にして `-` でつなぐ。id は付け直されない番号なので、slug を変えても、使い回されても、別の種にならない
- * - 名前: UTF-8 を base64url に(日本語を `%E3…` にするより短い。空なら空)
+ * - 名前: UTF-8 を base64url に(日本語を `%E3…` にするより短い。空なら省く)
+ * リンクの末尾の「.」は、X などがリンクの外の句読点とみなして切ることがあるので、作るときは付けない。読むときは、あっても1つまで許す。
  * `gen`(世代)は端末ごとの値なので入れない。読むときは保存と同じ `parseTank` で検証する(壊れた値・知らない id・上限超過は捨てる)。
  */
 const VERSION = "2";
@@ -44,7 +45,8 @@ export function encodeShare({ picks, config }: TankState, catalog: ShareCatalog)
   if (items.length === 0) return null;
   const mask = FLAGS.reduce((m, key, i) => (config[key] ? m | (1 << i) : m), 0);
   const look = `${TANK_SHAPES.indexOf(config.shape)}${WATER_KEYS.indexOf(config.water)}${BUBBLE_LEVELS.indexOf(config.bubbles)}${mask}`;
-  return [VERSION, look, items.join("-"), encodeName(truncateName(config.name))].join(".");
+  const name = encodeName(truncateName(config.name));
+  return [VERSION, look, items.join("-"), ...(name === "" ? [] : [name])].join(".");
 }
 
 /**
@@ -53,9 +55,10 @@ export function encodeShare({ picks, config }: TankState, catalog: ShareCatalog)
  */
 export function decodeShare(raw: string | null | undefined, catalog: ShareCatalog): TankState | null {
   if (typeof raw !== "string" || raw.length > 2000) return null;
-  const parts = raw.split(".");
-  if (parts.length !== 4 || parts[0] !== VERSION) return null;
-  const [, look, items, encodedName] = parts;
+  // 末尾の「.」は1つまで許す(切られた・足された・古い形の「名前が空」のリンクを読めるように)
+  const parts = (raw.endsWith(".") ? raw.slice(0, -1) : raw).split(".");
+  if ((parts.length !== 3 && parts.length !== 4) || parts[0] !== VERSION) return null;
+  const [, look, items, encodedName = ""] = parts;
   const name = decodeName(encodedName);
   if (name === null) return null;
 
