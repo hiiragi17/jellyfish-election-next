@@ -148,3 +148,18 @@ test("ながめるの一覧は、長い名前でもスマホの幅からはみ�
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBe(0);
 });
+
+for (const width of [360, 390, 430]) {
+  test(`スマホ幅(${width}px)でも、手順の3つが1行に並ぶ(#118)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openTank(page);
+    await card(page, "ミズクラゲ").click(); // 2・3 を押せる状態にする
+    const boxes = await steps(page).getByRole("button").evaluateAll((els) => els.map((el) => el.getBoundingClientRect()));
+    expect(boxes).toHaveLength(3);
+    expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(1); // 同じ高さ = 1行
+    for (const b of boxes) {
+      expect(b.height).toBeGreaterThanOrEqual(44);
+      expect(b.right).toBeLessThanOrEqual(width);
+    }
+  });
+}
