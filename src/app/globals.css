@@ -873,6 +873,18 @@ body {
 .vote-notice.is-error {
   color: var(--text);
 }
+/* 押したカードの中の結果。上の .vote-notice は一覧の下のほうでは画面の外にあるので、押した場所にも出す */
+.vote-card-msg {
+  margin: 12px 0 0;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.vote-card-msg.is-ok {
+  color: var(--accent-text);
+}
+.vote-card-msg.is-error {
+  color: var(--text);
+}
 .vote-grid {
   list-style: none;
   margin: 20px 0 0;
