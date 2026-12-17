@@ -5,7 +5,7 @@ import { rowsOf } from "@/lib/db/rows";
 /** 1人(Cookie)が1回の選挙で、1日(JST)に入れられる票数。 */
 export const DAILY_VOTES = 3;
 /** 同じ IP から1日に入る票数の上限。Cookie を消して繰り返す不正の歯止め(学校や会場の共有 IP を考えてゆるめ)。 */
-export const IP_DAILY_CAP = 30;
+export const IP_DAILY_CAP = 10;
 /** 同じ IP から直近1分に入る票数の上限(連打の制限)。 */
 export const IP_BURST_CAP = 5;
 
