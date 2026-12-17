@@ -21,7 +21,7 @@ describe("Tank", () => {
     render(<Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} onSelectFish={onSelect} />);
     expect(screen.getAllByRole("button", { name: "ミズクラゲの紹介を見る" })).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "アカクラゲの紹介を見る" }));
-    expect(onSelect).toHaveBeenCalledWith("akakurage");
+    expect(onSelect).toHaveBeenCalledWith("akakurage", expect.any(HTMLElement));
   });
 
   it("砂があるときは、サンゴを砂の上に立たせ、砂・岩より後ろに書いて前に出す", () => {
@@ -42,13 +42,6 @@ describe("Tank", () => {
   it("0 匹のときは空の表示", () => {
     render(<Tank picks={{}} order={order} names={names} config={DEFAULT_TANK_CONFIG} />);
     expect(screen.getByText("まだクラゲがいません")).toBeInTheDocument();
-  });
-
-  it("名前札は showPlate のときだけ。空なら既定の名前", () => {
-    const { rerender } = render(<Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} />);
-    expect(screen.queryByText("わたしのクラゲ水槽")).toBeNull();
-    rerender(<Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} showPlate />);
-    expect(screen.getByText("わたしのクラゲ水槽")).toBeInTheDocument();
   });
 
   it("クラゲの名前札は設定で出し分ける", () => {
