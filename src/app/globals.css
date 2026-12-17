@@ -1992,7 +1992,7 @@ body:has(.tk-page) .ambient-layer{display:none}
 @media (max-width:600px){
   /* スマホ幅でも、3つの手順を1行に並べる(折り返さない)。番号を上、文字を下にして、等分する */
   .tk-steps{flex-wrap:nowrap;gap:8px}
-  .tk-step{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:4px;min-height:60px;padding:8px 6px;border-radius:20px;font-size:.8125rem;line-height:1.3;text-align:center}
+  .tk-step{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:4px;min-height:60px;padding:8px 2px;border-radius:20px;font-size:.75rem;line-height:1.3;text-align:center;text-wrap:balance}
   .tk-step b{width:28px;height:28px}
   .tk-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .tk-card{padding:10px 4px;border-radius:18px}
