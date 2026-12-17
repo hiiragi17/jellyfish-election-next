@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ShareButtons } from "./ShareButtons";
 
@@ -68,8 +68,9 @@ describe("ShareButtons", () => {
     rerender(<ShareButtons {...PROPS} url="https://example.com/tank?t=2" copy />);
     fireEvent.click(screen.getByRole("button", { name: /リンクをコピー/ }));
     expect(await screen.findByRole("status")).toHaveTextContent("コピーできませんでした");
-    finishFirst();
-    await Promise.resolve();
+    await act(async () => {
+      finishFirst();
+    });
     expect(screen.getByRole("status")).toHaveTextContent("コピーできませんでした");
     expect(screen.getByLabelText(/共有リンク/)).toHaveValue("https://example.com/tank?t=2");
   });
