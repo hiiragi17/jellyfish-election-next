@@ -680,3 +680,25 @@ describe("TankMaker のフォーカスと通知", () => {
   });
 });
 
+describe("TankMaker 水槽のシェア(#101)", () => {
+  const watch = () => {
+    fireEvent.click(card("ミズクラゲ"));
+    fireEvent.click(within(screen.getByRole("navigation", { name: "水槽づくりの手順" })).getByRole("button", { name: /ながめる/ }));
+  };
+
+  it("「ながめる」に、水槽の中身を入れた共有リンクを出す(世代は入れない)", () => {
+    render(<TankMaker jellyfishes={LIST} shareBase="https://example.test" />);
+    watch();
+    const x = new URL(screen.getByRole("link", { name: /Xで共有/ }).getAttribute("href") ?? "");
+    const url = new URL(x.searchParams.get("url") ?? "");
+    expect(url.origin + url.pathname).toBe("https://example.test/tank");
+    expect(url.searchParams.get("t")).toMatch(/^1\.\d+\.mizukurage~1\.$/);
+    expect(screen.getByRole("button", { name: /リンクをコピー/ })).toBeInTheDocument();
+  });
+
+  it("shareBase がなければ、共有を出さない", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    watch();
+    expect(screen.queryByRole("link", { name: /Xで共有/ })).toBeNull();
+  });
+});

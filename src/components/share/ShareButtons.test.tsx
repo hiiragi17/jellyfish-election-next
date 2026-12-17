@@ -35,4 +35,25 @@ describe("ShareButtons", () => {
     fireEvent.click(button);
     expect(share).toHaveBeenCalledWith({ text: PROPS.text, url: PROPS.url });
   });
+
+  it("copy を付けると「リンクをコピー」を出し、押すと URL をコピーして知らせる", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    render(<ShareButtons {...PROPS} copy />);
+    fireEvent.click(screen.getByRole("button", { name: "リンクをコピーする(ミズクラゲ)" }));
+    expect(writeText).toHaveBeenCalledWith(PROPS.url);
+    expect(await screen.findByRole("status")).toHaveTextContent("リンクをコピーしました");
+  });
+
+  it("コピーできなかったときは、そのことを知らせる", async () => {
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: vi.fn().mockRejectedValue(new Error("denied")) } });
+    render(<ShareButtons {...PROPS} copy />);
+    fireEvent.click(screen.getByRole("button", { name: /リンクをコピー/ }));
+    expect(await screen.findByRole("status")).toHaveTextContent("コピーできませんでした");
+  });
+
+  it("copy がなければ、コピーのボタンを出さない", () => {
+    render(<ShareButtons {...PROPS} />);
+    expect(screen.queryByRole("button", { name: /リンクをコピー/ })).toBeNull();
+  });
 });

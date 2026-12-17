@@ -167,3 +167,81 @@ for (const width of [360, 390, 430]) {
     }
   });
 }
+
+/** 水槽のシェア(#101) */
+async function shareHref(page: Page): Promise<string> {
+  await openTank(page);
+  await card(page, "ミズクラゲ").click();
+  await card(page, "アカクラゲ").click();
+  await steps(page).getByRole("button", { name: /ととのえる/ }).click();
+  await page.getByRole("button", { name: "まるい水槽" }).click();
+  await page.getByLabel("水槽の名前").fill("ゆらゆら水槽");
+  await page.getByRole("button", { name: "この水槽をながめる" }).click();
+  const link = page.getByRole("link", { name: /Xで共有/ });
+  const x = new URL((await link.getAttribute("href")) ?? "");
+  expect(x.searchParams.get("text")).toBe("わたしのクラゲ水槽「ゆらゆら水槽」をつくりました! #クラゲ総選挙");
+  const shared = new URL(x.searchParams.get("url") ?? "");
+  expect(shared.pathname).toBe("/tank");
+  // 開発用の既定の URL(localhost:3000)ではなく、いま見ているサイトで開く
+  return `${shared.pathname}${shared.search}`;
+}
+
+test("共有リンクを別のブラウザで開くと、同じ水槽が「ながめる」で見える。見た人の保存は消えない", async ({ page, browser }) => {
+  const path = await shareHref(page);
+
+  const other = await browser.newContext();
+  const friend = await other.newPage();
+  // 見た人は、自分の水槽を保存している
+  await friend.goto("/tank");
+  await friend.evaluate(() => localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { kabutokurage: 3 }, config: {} })));
+
+  await friend.goto(path);
+  await expect(friend.getByRole("heading", { level: 1 })).toHaveText("ゆらゆら水槽");
+  await expect(friend.locator(".tk-tank")).toHaveClass(/tk-round/);
+  await expect(friend.getByRole("button", { name: "ミズクラゲの紹介を見る" }).first()).toBeVisible();
+  await expect(friend.getByRole("navigation", { name: "水槽づくりの手順" })).toHaveCount(0);
+  // ながめる側の切り替えはできるが、保存には書かない
+  await friend.getByRole("button", { name: "ゆっくり" }).click();
+  await friend.waitForTimeout(500);
+  expect(await friend.evaluate(() => localStorage.getItem("jellyfish-election:tank"))).toBe(JSON.stringify({ v: 1, picks: { kabutokurage: 3 }, config: {} }));
+
+  await friend.getByRole("link", { name: "自分もつくる" }).click();
+  await expect(friend).toHaveURL(/\/tank$/);
+  await expect(card(friend, "カブトクラゲ")).toHaveAttribute("aria-pressed", "true"); // 自分の水槽が残っている
+  await other.close();
+});
+
+test("壊れた共有リンク・知らないクラゲだけのリンクは、水槽づくりに戻る", async ({ page }) => {
+  for (const t of ["broken", "1.0000.nosuchjelly~2.x"]) {
+    await page.goto(`/tank?t=${t}`);
+    await expect(page.getByRole("navigation", { name: "水槽づくりの手順" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "自分もつくる" })).toHaveCount(0);
+  }
+});
+
+test("リンクをコピーすると、共有リンクがクリップボードに入る", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const path = await shareHref(page);
+  await page.getByRole("button", { name: /リンクをコピー/ }).click();
+  await expect(page.getByRole("status").filter({ hasText: "コピーしました" })).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied.endsWith(path)).toBe(true);
+});
+
+for (const theme of THEMES) {
+  for (const vp of VIEWPORTS) {
+    test(`共有された水槽・シェアのボタン: axe の違反がなく、横にはみ出さない(${theme} / ${vp.name})`, async ({ page }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await openWithTheme(page, "/tank?t=1.0000.mizukurage~2_akakurage~1.ゆらゆら水槽", theme);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("ゆらゆら水槽");
+      await expectAxeClean(page, theme);
+      await expectNoOverflow(page);
+      await openWithTheme(page, "/tank", theme);
+      await card(page, "ミズクラゲ").click();
+      await steps(page).getByRole("button", { name: /ながめる/ }).click();
+      await expect(page.getByRole("button", { name: /リンクをコピー/ })).toBeVisible();
+      await expectAxeClean(page, theme);
+      await expectNoOverflow(page);
+    });
+  }
+}

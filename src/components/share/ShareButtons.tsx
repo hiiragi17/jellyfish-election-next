@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { xIntentUrl } from "@/lib/share/share";
 
 const noopSubscribe = () => () => {};
@@ -33,11 +33,23 @@ export type ShareButtonsProps = {
   /** 読み上げで、何を共有するか分かるように足す名前(例: クラゲの名前) */
   subject: string;
   className?: string;
+  /** true で「リンクをコピー」も出す(コピーしたら、画面と読み上げでお知らせする) */
+  copy?: boolean;
 };
 
 /** X に共有するリンクと、対応している端末では OS の共有メニューを開くボタン。 */
-export function ShareButtons({ text, url, subject, className }: ShareButtonsProps) {
+export function ShareButtons({ text, url, subject, className, copy }: ShareButtonsProps) {
   const canShare = useCanShare();
+  const [copied, setCopied] = useState<"done" | "failed" | null>(null);
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied("done");
+    } catch {
+      setCopied("failed");
+    }
+  }
 
   async function shareWithOs() {
     try {
@@ -59,6 +71,16 @@ export function ShareButtons({ text, url, subject, className }: ShareButtonsProp
         <button type="button" className="btn btn-sub share-btn" onClick={shareWithOs}>
           ほかのアプリで共有<span className="sr-only">する({subject})</span>
         </button>
+      ) : null}
+      {copy ? (
+        <>
+          <button type="button" className="btn btn-sub share-btn" onClick={copyLink}>
+            リンクをコピー<span className="sr-only">する({subject})</span>
+          </button>
+          <span className="share-status" role="status">
+            {copied === "done" ? "リンクをコピーしました" : copied === "failed" ? "コピーできませんでした。リンクを選んでコピーしてください" : ""}
+          </span>
+        </>
       ) : null}
     </div>
   );

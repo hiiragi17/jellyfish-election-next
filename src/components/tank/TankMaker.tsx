@@ -7,6 +7,7 @@ import { readSnapshot, saveTank, TANK_GENERATION_KEY, TANK_STORAGE_KEY } from "@
 import { add, remove, totalOf, type Picks } from "@/lib/tank/selection";
 import { PickStep } from "./PickStep";
 import { SetupStep } from "./SetupStep";
+import { TankShare } from "./TankShare";
 import { WatchStep } from "./WatchStep";
 
 export type TankStep = "pick" | "tank" | "watch";
@@ -25,7 +26,8 @@ const STEPS: readonly { key: TankStep; long: string; short: string }[] = [
 ];
 
 /** 水槽づくり全体(#93)。手順の切り替えと、選んだクラゲの状態を持つ。 */
-export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish[] }) {
+/** shareBase は、共有リンクの元になるサイトの URL(`siteUrl()`)。渡さなければ共有ボタンを出さない。 */
+export function TankMaker({ jellyfishes, shareBase }: { jellyfishes: readonly TankJellyfish[]; shareBase?: string }) {
   const [step, setStep] = useState<TankStep>("pick");
   const [picks, setPicks] = useState<Picks>({});
   const [config, setConfig] = useState<TankConfig>(DEFAULT_TANK_CONFIG);
@@ -240,6 +242,7 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
           config={config}
           onChange={editConfig}
           onBack={() => setStep("tank")}
+          share={shareBase ? <TankShare base={shareBase} picks={picks} config={config} /> : undefined}
         />
       )}
     </>

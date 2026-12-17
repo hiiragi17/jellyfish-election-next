@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { TankConfig } from "@/lib/tank/config";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import { countOf, type Picks } from "@/lib/tank/selection";
@@ -26,11 +26,15 @@ type Props = {
   picks: Picks;
   config: TankConfig;
   onChange: (patch: Partial<TankConfig>) => void;
-  onBack: () => void;
+  /** 「水槽をととのえる」へ戻る。共有リンクで開いた(読み取り専用の)ときは、代わりに `action` を出す */
+  onBack?: () => void;
+  action?: ReactNode;
+  /** 「ながめる」の画面に出す共有ボタンなど */
+  share?: ReactNode;
 };
 
 /** 手順3「ながめる」(#95)。水槽を大きく見せ、クラゲを押すと紹介カードが出る。 */
-export function WatchStep({ jellyfishes, picks, config, onChange, onBack }: Props) {
+export function WatchStep({ jellyfishes, picks, config, onChange, onBack, action, share }: Props) {
   const [focus, setFocus] = useState<{ slug: string; n: number } | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
 
@@ -150,10 +154,15 @@ export function WatchStep({ jellyfishes, picks, config, onChange, onBack }: Prop
           </>
         )}
         <span className="tk-watch-spacer" />
-        <button type="button" className="btn btn-sub tk-watch-back" onClick={onBack}>
-          水槽をととのえる
-        </button>
+        {onBack ? (
+          <button type="button" className="btn btn-sub tk-watch-back" onClick={onBack}>
+            水槽をととのえる
+          </button>
+        ) : (
+          action
+        )}
       </div>
+      {share}
 
       <section aria-labelledby="tk-watch-list" className="tk-watch-list">
         <h2 id="tk-watch-list" className="tk-watch-title">

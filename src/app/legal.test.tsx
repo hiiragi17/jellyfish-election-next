@@ -40,4 +40,9 @@ describe("プライバシーポリシー", () => {
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
+
+  it("水槽をシェアすると、名前を含む水槽の中身が共有リンクに入ることを書く(#101)", () => {
+    const { container } = render(<PrivacyPage />);
+    expect(container).toHaveTextContent("水槽の中身(選んだクラゲ・水槽の設定・つけた名前)が、共有リンクの中に入ります");
+  });
 });
