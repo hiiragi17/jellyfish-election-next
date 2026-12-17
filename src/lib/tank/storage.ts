@@ -7,12 +7,17 @@ import { MAX_EACH, MAX_TOTAL, totalOf, type Picks } from "./selection";
  */
 export const TANK_STORAGE_KEY = "jellyfish-election:tank";
 /**
- * 保存の「世代」(#112)。保存するたびに 1 増える数だけを入れる別のキー。
- * 水槽の保存が消えたとき(「ぜんぶ外す」)にも残るので、消えたあとに届いた古い保存も見分けられる。
- * 世代のない古い保存は、世代 0 として読める。
+ * 昔(#112)の「世代」を入れていた別のキー。いまは、世代を水槽と同じ記録(v: 2)に入れるので、書かない。
+ * 世代のない保存(v: 1)を読むときの世代として、このキーの値を引き継ぐ(移行)。保存し直すと消す。
  */
 export const TANK_GENERATION_KEY = "jellyfish-election:tank:gen";
-const VERSION = 1;
+/**
+ * 保存の形式。v: 2 は `{ v: 2, gen, picks, config }` の1つの記録で、水槽と「世代」(#112)を、1回の書き込みで公開する。
+ * 世代は、保存するたびに 1 増える。0 匹のとき(「ぜんぶ外す」)も、空の記録を書いて世代を残す。
+ * 消えたあとに届いた古い保存も、世代で見分けられる。v: 1(世代のない形式)も、読める。
+ */
+const VERSION = 2;
+const LEGACY_VERSION = 1;
 
 export type TankState = { picks: Picks; config: TankConfig };
 /**
@@ -25,8 +30,28 @@ export const EMPTY_TANK_STATE: TankState = { picks: {}, config: DEFAULT_TANK_CON
 
 const EMPTY_LOADED: LoadedTank = { ...EMPTY_TANK_STATE, hidden: {} };
 
-export function serializeTank(state: TankState): string {
-  return JSON.stringify({ v: VERSION, picks: state.picks, config: state.config });
+/** 保存する文字列。gen は、この保存の世代(保存するたびに 1 増える) */
+export function serializeTank(state: TankState, gen: number): string {
+  return JSON.stringify({ v: VERSION, gen, picks: state.picks, config: state.config });
+}
+
+const isGen = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 1;
+
+/** 保存の文字列を JSON として読む。壊れた値・形式が違う値は null */
+function parseRecord(raw: string | null): { v: number; gen: number | null; picks: unknown; config: unknown } | null {
+  if (raw === null) return null;
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof data !== "object" || data === null) return null;
+  const { v, gen, picks, config } = data as { v?: unknown; gen?: unknown; picks?: unknown; config?: unknown };
+  if (v === LEGACY_VERSION) return { v, gen: null, picks, config };
+  // v: 2 は、世代がなければ壊れた値として扱う(世代のない v: 2 は、書かない)
+  if (v === VERSION && isGen(gen)) return { v, gen, picks, config };
+  return null;
 }
 
 /**
@@ -35,15 +60,9 @@ export function serializeTank(state: TankState): string {
  * - 匹数が整数でない・同じ種 5 匹・合計 12 匹の上限を超えるときは、選んだクラゲを空に戻す
  */
 export function parseTank(raw: string | null, knownSlugs: readonly string[]): LoadedTank {
-  if (raw === null) return EMPTY_LOADED;
-  let data: unknown;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    return EMPTY_LOADED;
-  }
-  if (typeof data !== "object" || data === null || (data as { v?: unknown }).v !== VERSION) return EMPTY_LOADED;
-  const { picks: rawPicks, config } = data as { picks?: unknown; config?: unknown };
+  const record = parseRecord(raw);
+  if (record === null) return EMPTY_LOADED;
+  const { picks: rawPicks, config } = record;
 
   const picks: Record<string, number> = {};
   const hidden: Record<string, number> = {};
@@ -74,14 +93,25 @@ export function loadTank(knownSlugs: readonly string[]): LoadedTank {
   }
 }
 
-/** いま保存されている世代。無い・壊れているときは 0。 */
-export function readGeneration(): number {
+/** 別キーに残っている、昔の世代(v: 1 の保存のときだけ使う)。無い・壊れているときは 0 */
+function readLegacyGeneration(): number {
   try {
     const n = Number(window.localStorage.getItem(TANK_GENERATION_KEY));
     return Number.isSafeInteger(n) && n > 0 ? n : 0;
   } catch {
     return 0;
   }
+}
+
+/** 保存の文字列に対応する世代。v: 2 は記録の中の世代、それ以外(v: 1・無い・壊れている)は、昔のキーの世代(無ければ 0) */
+function generationOf(raw: string | null): number {
+  const record = parseRecord(raw);
+  return record !== null && record.gen !== null ? record.gen : readLegacyGeneration();
+}
+
+/** いま保存されている世代。無い・壊れているときは 0。 */
+export function readGeneration(): number {
+  return generationOf(readRaw());
 }
 
 /** 保存されている水槽の文字列(まだ読み込んでいない生の値)。使えないときは null。 */
@@ -94,62 +124,48 @@ export function readRaw(): string | null {
 }
 
 /**
- * いまの保存を、世代と一緒に読む。世代を先に読む: あいだに別のタブが保存しても、手元の世代は水槽より古いまま残り、
- * 次の保存で衝突として気づける(逆の順だと、古い水槽に新しい世代が付き、別タブの保存を上書きしてしまう)。
+ * いまの保存を、世代と一緒に読む。世代は水槽と同じ文字列に入っているので、1回の読み取りで、そろった組が得られる。
  */
 export function readSnapshot(knownSlugs: readonly string[]): { tank: LoadedTank; gen: number; raw: string | null } {
-  const gen = readGeneration();
   const raw = readRaw();
-  return { tank: parseTank(raw, knownSlugs), gen, raw };
+  return { tank: parseTank(raw, knownSlugs), gen: generationOf(raw), raw };
 }
 
 /**
  * saved: 保存した(gen は保存後の世代、raw は実際に書いた水槽の文字列。消したときは null。保存後に読み直すと、その間に別タブが書いた値を取り違える)。
  * conflict: 読んでから別のタブが先に保存していたので、何も書かなかった。
- * unavailable: 容量いっぱい・保存禁止などで、保存できなかった(途中まで書けたものは、元に戻す)。
+* unavailable: 容量いっぱい・保存禁止などで、保存できなかった(水槽と世代は1回で書くので、中途半端には残らない)。
  */
-export type SaveResult = { ok: true; gen: number; raw: string | null } | { ok: false; reason: "conflict" | "unavailable" };
+export type SaveResult = { ok: true; gen: number; raw: string } | { ok: false; reason: "conflict" | "unavailable" };
 
 /**
  * 保存する。baseGen は、このタブが最後に読んだか書いた世代。
  * 保存されている世代がそれより新しければ、別のタブが先に保存している。古い状態で上書きしないよう、何も書かずに conflict を返す。
  * baseGen を省くと、いまの世代と比べる(= 衝突させない)。
  *
- * 選んだクラゲが 0 匹のときは、保存を消す(「ぜんぶ外す」でクリア)。
+ * 選んだクラゲが 0 匹のとき(「ぜんぶ外す」)は、空の記録を書く。消さずに残すので、世代が残り、
+ * 遅れて届いた古い「ぜんぶ外す」が、新しい保存を消すこともない。
  * hidden(図鑑に出ていない種)は、合計が上限に収まるときだけ、一緒に残す。
  * 収まらないまま残すと、次に開いたとき全部が無効になって空に戻るため。
  */
 export function saveTank(state: TankState, hidden: Picks = {}, baseGen?: number): SaveResult {
   const current = readGeneration();
   if (baseGen !== undefined && current > baseGen) return { ok: false, reason: "conflict" };
-  const before = readRaw();
-  // 水槽を書き換えたあとだけ、失敗したときに元へ戻す(書いていないのに戻すと、別タブの保存を古い値で上書きしてしまう)
-  let wrote = false;
   try {
     const gen = current + 1;
-    let raw: string | null = null;
-    if (totalOf(state.picks) === 0) {
-      window.localStorage.removeItem(TANK_STORAGE_KEY);
-      wrote = true;
-    } else {
-      const keep = totalOf(state.picks) + totalOf(hidden) <= MAX_TOTAL;
-      const picks = keep ? { ...hidden, ...state.picks } : state.picks;
-      raw = serializeTank({ ...state, picks });
-      window.localStorage.setItem(TANK_STORAGE_KEY, raw);
-      wrote = true;
+    const total = totalOf(state.picks);
+    const keep = total > 0 && total + totalOf(hidden) <= MAX_TOTAL;
+    const picks = keep ? { ...hidden, ...state.picks } : state.picks;
+    const raw = serializeTank({ ...state, picks }, gen);
+    window.localStorage.setItem(TANK_STORAGE_KEY, raw);
+    try {
+      // 昔の世代のキーは、もう使わない
+      window.localStorage.removeItem(TANK_GENERATION_KEY);
+    } catch {
+      // 消せなくても、v: 2 の世代が優先されるので困らない
     }
-    window.localStorage.setItem(TANK_GENERATION_KEY, String(gen));
     return { ok: true, gen, raw };
   } catch {
-    // 水槽だけ書けて世代が書けなかった、という中途半端な状態を残さない(他のタブから、世代のない保存に見えてしまう)
-    try {
-      if (wrote) {
-        if (before === null) window.localStorage.removeItem(TANK_STORAGE_KEY);
-        else window.localStorage.setItem(TANK_STORAGE_KEY, before);
-      }
-    } catch {
-      // 元に戻せないときは、どうしようもない
-    }
     return { ok: false, reason: "unavailable" };
   }
 }
