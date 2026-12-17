@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Header } from "./Header";
 import { isActive } from "./nav";
@@ -29,5 +29,53 @@ describe("Header", () => {
     render(<Header />);
     expect(screen.getByRole("link", { name: "開票結果" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "投票する" })).not.toHaveAttribute("aria-current");
+  });
+
+  describe("スマホのメニュー(#117)", () => {
+    const toggle = () => screen.getByRole("button", { name: /^メニューを(開く|閉じる)$/ });
+
+    it("最初は閉じていて、ボタンで開閉できる(aria-expanded とメニューの紐づけ)", () => {
+      render(<Header />);
+      expect(toggle()).toHaveAttribute("aria-expanded", "false");
+      expect(toggle()).toHaveAttribute("aria-controls", "site-menu");
+      expect(document.getElementById("site-menu")).not.toHaveClass("is-open");
+      fireEvent.click(toggle());
+      expect(toggle()).toHaveAttribute("aria-expanded", "true");
+      expect(document.getElementById("site-menu")).toHaveClass("is-open");
+      fireEvent.click(toggle());
+      expect(toggle()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("ラベルが開閉で変わり、外側(暗くした部分)を押すと閉じる", () => {
+      render(<Header />);
+      expect(toggle()).toHaveAccessibleName("メニューを開く");
+      fireEvent.click(toggle());
+      expect(toggle()).toHaveAccessibleName("メニューを閉じる");
+      fireEvent.click(document.querySelector(".site-menu-shade")!);
+      expect(toggle()).toHaveAttribute("aria-expanded", "false");
+      expect(document.querySelector(".site-menu-shade")).toBeNull();
+    });
+
+    it("Esc で閉じ、ボタンに戻る", () => {
+      render(<Header />);
+      fireEvent.click(toggle());
+      fireEvent.keyDown(screen.getByRole("link", { name: "投票する" }), { key: "Escape" });
+      expect(toggle()).toHaveAttribute("aria-expanded", "false");
+      expect(toggle()).toHaveFocus();
+    });
+
+    it("ロゴを押しても閉じる", () => {
+      render(<Header />);
+      fireEvent.click(toggle());
+      fireEvent.click(screen.getByRole("link", { name: "クラゲ総選挙" }));
+      expect(toggle()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("リンクを押すと閉じる", () => {
+      render(<Header />);
+      fireEvent.click(toggle());
+      fireEvent.click(screen.getByRole("link", { name: "開票結果" }));
+      expect(toggle()).toHaveAttribute("aria-expanded", "false");
+    });
   });
 });
