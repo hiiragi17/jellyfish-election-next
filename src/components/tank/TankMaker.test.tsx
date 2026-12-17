@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import { TankMaker } from "./TankMaker";
 
-const J = (slug: string, name: string, taxClass: string | null): TankJellyfish => ({ slug, name, summary: `${name}の紹介`, taxClass, scientificName: null });
+let nextId = 1;
+const J = (slug: string, name: string, taxClass: string | null): TankJellyfish => ({ id: nextId++, slug, name, summary: `${name}の紹介`, taxClass, scientificName: null });
 const LIST = [
   J("mizukurage", "ミズクラゲ", "鉢虫綱"),
   J("akakurage", "アカクラゲ", "鉢虫綱"),
@@ -680,3 +681,25 @@ describe("TankMaker のフォーカスと通知", () => {
   });
 });
 
+describe("TankMaker 水槽のシェア(#101)", () => {
+  const watch = () => {
+    fireEvent.click(card("ミズクラゲ"));
+    fireEvent.click(within(screen.getByRole("navigation", { name: "水槽づくりの手順" })).getByRole("button", { name: /ながめる/ }));
+  };
+
+  it("「ながめる」に、水槽の中身を入れた共有リンクを出す(世代は入れない)", () => {
+    render(<TankMaker jellyfishes={LIST} shareBase="https://example.test" />);
+    watch();
+    const x = new URL(screen.getByRole("link", { name: /Xで共有/ }).getAttribute("href") ?? "");
+    const url = new URL(x.searchParams.get("url") ?? "");
+    expect(url.origin + url.pathname).toBe("https://example.test/tank");
+    expect(url.searchParams.get("t")).toMatch(/^2\.\d+\.[0-9a-z]+\.$/);
+    expect(screen.getByRole("button", { name: /リンクをコピー/ })).toBeInTheDocument();
+  });
+
+  it("shareBase がなければ、共有を出さない", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    watch();
+    expect(screen.queryByRole("link", { name: /Xで共有/ })).toBeNull();
+  });
+});

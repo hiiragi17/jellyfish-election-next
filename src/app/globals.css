@@ -2150,3 +2150,27 @@ body:has(.tk-page) .ambient-layer{display:none}
 .tk-vol input{width:120px;accent-color:var(--accent)}
 .tk-vol input:focus-visible{outline:3px solid var(--accent-text);outline-offset:3px}
 .tk-sound svg{width:20px;height:20px;flex:none}
+
+/* 水槽のシェア(#101) */
+.tk-share {
+  margin-top: 28px;
+}
+.tk-share .share-buttons {
+  margin-top: 12px;
+}
+.share-url {
+  flex: 1 1 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+}
+.share-status {
+  align-self: center;
+  font-size: 0.875rem;
+  color: var(--muted);
+}

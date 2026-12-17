@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { xIntentUrl } from "@/lib/share/share";
 
 const noopSubscribe = () => () => {};
@@ -33,11 +33,29 @@ export type ShareButtonsProps = {
   /** 読み上げで、何を共有するか分かるように足す名前(例: クラゲの名前) */
   subject: string;
   className?: string;
+  /** true で「リンクをコピー」も出す(コピーしたら、画面と読み上げでお知らせする) */
+  copy?: boolean;
 };
 
 /** X に共有するリンクと、対応している端末では OS の共有メニューを開くボタン。 */
-export function ShareButtons({ text, url, subject, className }: ShareButtonsProps) {
+export function ShareButtons({ text, url, subject, className, copy }: ShareButtonsProps) {
   const canShare = useCanShare();
+  // どの URL をコピーした結果かも持つ。設定が変わって URL が変わったら、前の結果は出さない
+  const [result, setResult] = useState<{ url: string; kind: "done" | "failed" } | null>(null);
+  const copied = result?.url === url ? result.kind : null;
+
+  // 遅れて終わった前のコピーが、あとのコピーの結果を上書きしないように、最新の呼び出しだけ結果を書く
+  const latestCopy = useRef(0);
+  async function copyLink() {
+    const id = ++latestCopy.current;
+    let kind: "done" | "failed" = "done";
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      kind = "failed";
+    }
+    if (id === latestCopy.current) setResult({ url, kind });
+  }
 
   async function shareWithOs() {
     try {
@@ -59,6 +77,19 @@ export function ShareButtons({ text, url, subject, className }: ShareButtonsProp
         <button type="button" className="btn btn-sub share-btn" onClick={shareWithOs}>
           ほかのアプリで共有<span className="sr-only">する({subject})</span>
         </button>
+      ) : null}
+      {copy ? (
+        <>
+          <button type="button" className="btn btn-sub share-btn" onClick={copyLink}>
+            リンクをコピー<span className="sr-only">する({subject})</span>
+          </button>
+          <span className="share-status" role="status">
+            {copied === "done" ? "リンクをコピーしました" : copied === "failed" ? "コピーできませんでした。下のリンクを選んでコピーしてください" : ""}
+          </span>
+          {copied === "failed" ? (
+            <input type="text" readOnly className="share-url" value={url} aria-label={`共有リンク(${subject})`} onFocus={(e) => e.currentTarget.select()} />
+          ) : null}
+        </>
       ) : null}
     </div>
   );

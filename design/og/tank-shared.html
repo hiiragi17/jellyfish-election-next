@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<!-- 共有リンク(/tank?t=…)用の OGP 画像(#101)。水槽ごとの画像ではなく、固定の1枚。
+     作り方は docs/share.md。このファイルを 1200x630 でスクリーンショットして public/og/tank-shared.png にする -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=block">
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{width:1200px;height:630px;overflow:hidden;font-family:"Zen Maru Gothic",sans-serif;color:#fff;
+    background:linear-gradient(180deg,#1d6fa8 0%,#0b3a6e 55%,#06213f 100%);position:relative}
+  .ray{position:absolute;top:-40px;width:150px;height:760px;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0));transform:rotate(14deg);filter:blur(6px)}
+  .sand{position:absolute;left:-40px;right:-40px;bottom:-60px;height:150px;border-radius:50%;background:linear-gradient(180deg,#e9d6a4,#bfa874)}
+  .weed{position:absolute;bottom:60px;width:16px;border-radius:12px 12px 0 0;background:linear-gradient(180deg,#5fd39a,#1f8a5b)}
+  .bubble{position:absolute;border-radius:50%;border:3px solid rgba(255,255,255,.7);background:rgba(255,255,255,.12)}
+  .fish{position:absolute;filter:drop-shadow(0 0 22px rgba(255,255,255,.5))}
+  .card{position:absolute;left:56px;top:150px;width:690px;padding:44px 48px;z-index:2;border-radius:40px;background:rgba(18,48,90,.82)}
+  .site{font-size:34px;font-weight:700;opacity:.92}
+  h1{margin-top:14px;font-size:72px;white-space:nowrap;font-weight:900;line-height:1.1;letter-spacing:.02em}
+  p{margin-top:22px;font-size:32px;white-space:nowrap;font-weight:700;color:#bfe9ff}
+</style></head><body>
+<div class="ray" style="left:120px"></div><div class="ray" style="left:420px;opacity:.7"></div><div class="ray" style="left:820px;opacity:.8"></div>
+<div class="sand"></div>
+<div class="weed" style="left:930px;height:150px"></div><div class="weed" style="left:958px;height:110px"></div><div class="weed" style="left:1130px;height:170px"></div><div class="weed" style="left:1156px;height:120px"></div>
+<div class="bubble" style="left:790px;top:70px;width:26px;height:26px"></div><div class="bubble" style="left:1010px;top:50px;width:18px;height:18px"></div><div class="bubble" style="left:1120px;top:230px;width:30px;height:30px"></div><div class="bubble" style="left:900px;top:380px;width:20px;height:20px"></div>
+<svg class="fish" style="left:850px;top:40px" width="230" height="322" viewBox="0 0 200 280"><g id="k"><path d="M62 128 C52 165 76 190 60 240" fill="none" stroke="#ff9ecb" stroke-width="5" stroke-linecap="round" opacity=".9"/><path d="M100 134 C108 175 90 205 102 265" fill="none" stroke="#ff9ecb" stroke-width="5" stroke-linecap="round" opacity=".9"/><path d="M140 128 C150 165 126 190 142 238" fill="none" stroke="#ff9ecb" stroke-width="5" stroke-linecap="round" opacity=".9"/><path d="M28 120 C28 56 66 20 100 20 C134 20 172 56 172 120 C160 128 152 122 142 130 C130 138 118 128 100 134 C82 128 70 138 58 130 C48 122 40 128 28 120 Z" fill="#ff9ecb" stroke="rgba(255,255,255,.85)" stroke-width="2"/><ellipse cx="70" cy="52" rx="18" ry="9" transform="rotate(-25 70 52)" fill="#fff" opacity=".6"/><circle cx="78" cy="88" r="5.5" fill="#12305a"/><circle cx="122" cy="88" r="5.5" fill="#12305a"/><path d="M92 98 Q100 108 108 98" fill="none" stroke="#12305a" stroke-width="3" stroke-linecap="round"/></g></svg>
+<svg class="fish" style="left:1040px;top:330px;opacity:.95" width="130" height="182" viewBox="0 0 200 280"><use href="#k" style="filter:hue-rotate(150deg)"/></svg>
+<svg class="fish" style="left:790px;top:400px;opacity:.9" width="100" height="140" viewBox="0 0 200 280"><use href="#k" style="filter:hue-rotate(60deg)"/></svg>
+<div class="card"><div class="site">クラゲ総選挙</div><h1>水槽が届きました</h1><p>リンクを開いて、ながめよう</p></div>
+</body></html>

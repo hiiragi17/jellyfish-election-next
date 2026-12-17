@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ShareButtons } from "./ShareButtons";
 
@@ -34,5 +34,60 @@ describe("ShareButtons", () => {
     const button = screen.getByRole("button", { name: "ほかのアプリで共有する(ミズクラゲ)" });
     fireEvent.click(button);
     expect(share).toHaveBeenCalledWith({ text: PROPS.text, url: PROPS.url });
+  });
+
+  it("copy を付けると「リンクをコピー」を出し、押すと URL をコピーして知らせる", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    render(<ShareButtons {...PROPS} copy />);
+    fireEvent.click(screen.getByRole("button", { name: "リンクをコピーする(ミズクラゲ)" }));
+    expect(writeText).toHaveBeenCalledWith(PROPS.url);
+    expect(await screen.findByRole("status")).toHaveTextContent("リンクをコピーしました");
+  });
+
+  it("URL が変わったら、前の URL のコピー結果は消す(新しい URL は未コピー)", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    const { rerender } = render(<ShareButtons {...PROPS} copy />);
+    fireEvent.click(screen.getByRole("button", { name: /リンクをコピー/ }));
+    expect(await screen.findByRole("status")).toHaveTextContent("リンクをコピーしました");
+    rerender(<ShareButtons {...PROPS} url="https://example.com/tank?t=2" copy />);
+    expect(screen.getByRole("status")).toHaveTextContent("");
+    expect(screen.getByRole("status")).not.toHaveTextContent("コピーしました");
+  });
+
+  it("前のコピーが遅れて終わっても、あとのコピーの失敗を上書きしない", async () => {
+    let finishFirst: () => void = () => {};
+    const writeText = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<void>((resolve) => (finishFirst = resolve)))
+      .mockRejectedValueOnce(new Error("denied"));
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    const { rerender } = render(<ShareButtons {...PROPS} copy />);
+    fireEvent.click(screen.getByRole("button", { name: /リンクをコピー/ }));
+    rerender(<ShareButtons {...PROPS} url="https://example.com/tank?t=2" copy />);
+    fireEvent.click(screen.getByRole("button", { name: /リンクをコピー/ }));
+    expect(await screen.findByRole("status")).toHaveTextContent("コピーできませんでした");
+    await act(async () => {
+      finishFirst();
+    });
+    expect(screen.getByRole("status")).toHaveTextContent("コピーできませんでした");
+    expect(screen.getByLabelText(/共有リンク/)).toHaveValue("https://example.com/tank?t=2");
+  });
+
+  it("コピーできなかったときは、そのことを知らせる", async () => {
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: vi.fn().mockRejectedValue(new Error("denied")) } });
+    render(<ShareButtons {...PROPS} copy />);
+    fireEvent.click(screen.getByRole("button", { name: /リンクをコピー/ }));
+    expect(await screen.findByRole("status")).toHaveTextContent("コピーできませんでした");
+    // 手でコピーできるように、リンクを読み取り専用の入力欄に出す
+    const field = screen.getByRole("textbox", { name: "共有リンク(ミズクラゲ)" });
+    expect(field).toHaveValue(PROPS.url);
+    expect(field).toHaveAttribute("readonly");
+  });
+
+  it("copy がなければ、コピーのボタンを出さない", () => {
+    render(<ShareButtons {...PROPS} />);
+    expect(screen.queryByRole("button", { name: /リンクをコピー/ })).toBeNull();
   });
 });

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import { TankMaker } from "./TankMaker";
 
-const LIST: TankJellyfish[] = [{ slug: "mizukurage", name: "ミズクラゲ", summary: "身近", taxClass: "鉢虫綱", scientificName: null }];
+const LIST: TankJellyfish[] = [{ id: 1, slug: "mizukurage", name: "ミズクラゲ", summary: "身近", taxClass: "鉢虫綱", scientificName: null }];
 
 const created: FakeContext[] = [];
 function node(): Record<string, unknown> {
