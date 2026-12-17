@@ -40,14 +40,16 @@ export type ShareButtonsProps = {
 /** X に共有するリンクと、対応している端末では OS の共有メニューを開くボタン。 */
 export function ShareButtons({ text, url, subject, className, copy }: ShareButtonsProps) {
   const canShare = useCanShare();
-  const [copied, setCopied] = useState<"done" | "failed" | null>(null);
+  // どの URL をコピーした結果かも持つ。設定が変わって URL が変わったら、前の結果は出さない
+  const [result, setResult] = useState<{ url: string; kind: "done" | "failed" } | null>(null);
+  const copied = result?.url === url ? result.kind : null;
 
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(url);
-      setCopied("done");
+      setResult({ url, kind: "done" });
     } catch {
-      setCopied("failed");
+      setResult({ url, kind: "failed" });
     }
   }
 
