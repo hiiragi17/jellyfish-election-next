@@ -1,4 +1,6 @@
-import type { CSSProperties, ReactNode } from "react";
+"use client";
+
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { WATER_INFO, type TankConfig } from "@/lib/tank/config";
 import { decorate, placeFish } from "@/lib/tank/layout";
 import type { Picks } from "@/lib/tank/selection";
@@ -25,13 +27,36 @@ type FishVars = CSSProperties & { "--sx": string; "--sy": string };
 
 const pct = (n: number) => `${Math.round(n * 10) / 10}%`;
 
+/** 画面の外・タブが裏にあるあいだは、アニメーションを止める(12匹+飾りで、古い端末が重くならないように)。 */
+function useRunning<T extends Element>(ref: React.RefObject<T | null>) {
+  const [inView, setInView] = useState(true);
+  const [tabVisible, setTabVisible] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref]);
+  useEffect(() => {
+    const onChange = () => setTabVisible(document.visibilityState !== "hidden");
+    document.addEventListener("visibilitychange", onChange);
+    // 裏のタブで表示されたとき(別タブの変更で作り直されたときなど)、次の切り替えを待たずに合わせる
+    onChange();
+    return () => document.removeEventListener("visibilitychange", onChange);
+  }, []);
+  return inView && tabVisible;
+}
+
 export function Tank({ picks, order, names, config, onSelectFish, children }: TankProps) {
   const fish = placeFish(picks, order, config);
   const deco = decorate(config);
   const empty = fish.length === 0;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const running = useRunning(rootRef);
 
   return (
-    <div className={`tk-tank tk-${config.shape}`} style={{ background: WATER_INFO[config.water].background }}>
+    <div ref={rootRef} className={`tk-tank tk-${config.shape}${running ? "" : " tk-paused"}`} style={{ background: WATER_INFO[config.water].background }}>
       {config.rays && <div className="tk-rays" aria-hidden="true" />}
 
       {deco.weeds.map((w, i) => (
