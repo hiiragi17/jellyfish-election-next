@@ -211,6 +211,17 @@ test("共有リンクを別のブラウザで開くと、同じ水槽が「な�
   await other.close();
 });
 
+test("共有リンクの OGP 画像は、固定の1枚で、実際に取れる", async ({ page, request }) => {
+  await page.goto("/tank?t=1.0000.mizukurage~2_akakurage~1.ゆらゆら水槽");
+  const og = await page.locator('meta[property="og:image"]').getAttribute("content");
+  expect(new URL(og ?? "").pathname).toBe("/og/tank-shared.png");
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  const res = await request.get("/og/tank-shared.png");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toBe("image/png");
+});
+
 test("壊れた共有リンク・知らないクラゲだけのリンクは、水槽づくりに戻る", async ({ page }) => {
   for (const t of ["broken", "1.0000.nosuchjelly~2.x"]) {
     await page.goto(`/tank?t=${t}`);

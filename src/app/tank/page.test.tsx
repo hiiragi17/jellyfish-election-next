@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { existsSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "@/lib/db/testing";
@@ -75,6 +76,21 @@ describe("水槽づくりページ", () => {
       expect(m.title).toBe("ゆらゆら");
       expect(m.robots).toEqual({ index: false });
       expect((await generateMetadata(search())).title).toBe("水槽をつくる");
+    });
+
+    it("メタデータ: 共有リンクの OGP 画像は、水槽ごとではなく固定の1枚(X のカードも同じ)", async () => {
+      const a = await generateMetadata(search(encodeShare({ picks: { mizukurage: 1 }, config: { ...DEFAULT_TANK_CONFIG, name: "あ" } })!));
+      const b = await generateMetadata(search(encodeShare({ picks: { akakurage: 2 }, config: { ...DEFAULT_TANK_CONFIG, name: "い", shape: "round" } })!));
+      const og = (m: typeof a) => (m.openGraph?.images as { url: string }[]).map((i) => i.url);
+      expect(og(a)).toEqual(["/og/tank-shared.png"]);
+      expect(og(b)).toEqual(og(a));
+      expect(a.twitter).toMatchObject({ card: "summary_large_image" });
+      expect((a.twitter?.images as { url: string }[]).map((i) => i.url)).toEqual(og(a));
+      // 壊れたリンクと、ふつうの水槽づくりには付けない(サイト共通の画像のまま)
+      expect((await generateMetadata(search("broken"))).openGraph).toBeUndefined();
+      expect((await generateMetadata(search())).openGraph).toBeUndefined();
+      // 画像のファイルがある
+      expect(existsSync("public/og/tank-shared.png")).toBe(true);
     });
   });
 });

@@ -6,6 +6,10 @@ import { decodeShare } from "@/lib/tank/share";
 import { getTankPageData } from "@/lib/cache/loaders";
 import { SITE_NAME, siteUrl } from "@/lib/site";
 
+/** 共有リンク用の固定の OGP 画像。作り方は docs/share.md */
+const SHARED_OG_IMAGE = "/og/tank-shared.png";
+const SHARED_OG_ALT = "クラゲ総選挙の水槽が届きました(クラゲが泳ぐ水槽のイラスト)";
+
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 // クラゲが増えたら選べるようにしたいので、ビルド時に作り置きしない
@@ -28,9 +32,19 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
   // 共有リンクの中身は、ページの本体で検証する。ここでは名前だけを使い、検索には載せない
   const data = await getTankPageData();
   const shared = data.status === "ok" ? decodeShare(t, data.jellyfishes.map((j) => j.slug)) : null;
-  return shared
-    ? { title: tankTitle(shared.config.name), description: `${SITE_NAME}で、クラゲの水槽をつくりました。`, robots: { index: false } }
-    : { title: "水槽をつくる", robots: { index: false } };
+  if (!shared) return { title: "水槽をつくる", robots: { index: false } };
+  const title = tankTitle(shared.config.name);
+  const description = `${SITE_NAME}で、クラゲの水槽をつくりました。`;
+  // 水槽ごとの画像は作らず、共有リンク専用の固定の1枚(public/og/tank-shared.png)を使う。
+  // openGraph・twitter はレイアウトの値と浅くマージされる(丸ごと置き換わる)ので、残したい項目も書く
+  const images = [{ url: SHARED_OG_IMAGE, width: 1200, height: 630, alt: SHARED_OG_ALT }];
+  return {
+    title,
+    description,
+    robots: { index: false },
+    openGraph: { type: "website", siteName: SITE_NAME, locale: "ja_JP", title, description, images },
+    twitter: { card: "summary_large_image", title, description, images },
+  };
 }
 
 /** 水槽づくり。クラゲをえらぶ → 水槽をととのえる → ながめる。`?t=` つきの共有リンクは、その水槽を「ながめる」だけ出す。 */
