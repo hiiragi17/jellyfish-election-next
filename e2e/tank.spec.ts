@@ -222,6 +222,30 @@ test("共有リンクの OGP 画像は、固定の1枚で、実際に取れる",
   expect(res.headers()["content-type"]).toBe("image/png");
 });
 
+test("つくった本人が自分の共有リンクを開いても、ながめるだけ。「自分もつくる」で、保存した水槽がそのまま出る", async ({ page }) => {
+  const path = await shareHref(page);
+  await page.waitForFunction(() => localStorage.getItem("jellyfish-election:tank") !== null);
+  await page.waitForTimeout(500); // 保存は少し待ってから書かれる
+  const before = await page.evaluate(() => localStorage.getItem("jellyfish-election:tank"));
+
+  await page.goto(path); // 同じブラウザ・同じ保存のまま開く
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("ゆらゆら水槽");
+  await expect(page.getByRole("navigation", { name: "水槽づくりの手順" })).toHaveCount(0); // 本人でも、ながめるだけ
+  expect(await page.evaluate(() => localStorage.getItem("jellyfish-election:tank"))).toBe(before);
+
+  await page.getByRole("link", { name: "自分もつくる" }).click();
+  await expect(page).toHaveURL(/\/tank$/);
+  await expect(card(page, "ミズクラゲ")).toHaveAttribute("aria-pressed", "true"); // 空からではなく、保存した水槽から
+  await expect(card(page, "アカクラゲ")).toHaveAttribute("aria-pressed", "true");
+  await steps(page).getByRole("button", { name: /ながめる/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("ゆらゆら水槽");
+  await expect(page.locator(".tk-tank")).toHaveClass(/tk-round/);
+
+  await page.goto("/tank"); // ふつうの /tank も、保存のまま
+  await expect(card(page, "ミズクラゲ")).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => localStorage.getItem("jellyfish-election:tank"))).toBe(before);
+});
+
 test("壊れた共有リンク・知らないクラゲだけのリンクは、水槽づくりに戻る", async ({ page }) => {
   for (const t of ["broken", "1.0000.nosuchjelly~2.x"]) {
     await page.goto(`/tank?t=${t}`);
