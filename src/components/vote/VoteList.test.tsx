@@ -22,6 +22,9 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+/** 上の案内(読み上げ用の role="status")。押したカードの中の結果とは別 */
+const notice = () => document.querySelector<HTMLElement>(".vote-notice")!;
+
 /** GET(残り票数)に続いて、POST の返事を順に返す。 */
 function setup(remaining: number, ...posts: Array<[number, unknown]>) {
   fetchMock.mockImplementationOnce(() => reply(200, { remaining }));
@@ -48,7 +51,7 @@ describe("VoteList", () => {
     expect(url).toBe("/api/vote");
     expect(JSON.parse(init.body)).toEqual({ jellyfishId: 1 });
     expect(init.headers["content-type"]).toBe("application/json");
-    await waitFor(() => expect(screen.getByText("ミズクラゲに1票入れました!")).toBeInTheDocument());
+    await waitFor(() => expect(notice()).toHaveTextContent("ミズクラゲに1票入れました!"));
     expect(screen.getAllByText("11").length).toBeGreaterThan(0);
     expect(screen.getByText("2")).toBeInTheDocument();
   });
@@ -106,7 +109,7 @@ describe("VoteList", () => {
   it("開いたままのタブに戻ったとき(日付が変わっていれば)票が戻って、また投票できる", async () => {
     setup(0);
     await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled());
-    await waitFor(() => expect(screen.getByText(/使い切りました/)).toBeInTheDocument());
+    await waitFor(() => expect(notice()).toHaveTextContent(/使い切りました/));
     await act(async () => {}); // 初回の取得が終わって、タブ復帰の監視が始まるのを待つ
     fetchMock.mockImplementationOnce(() => reply(200, { remaining: 3 }));
     await act(async () => {
@@ -193,7 +196,7 @@ describe("VoteList", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
     });
-    await waitFor(() => expect(screen.getByText(/速すぎる/)).toBeInTheDocument());
+    await waitFor(() => expect(notice()).toHaveTextContent(/速すぎる/));
     expect(screen.queryByRole("link", { name: /Xで共有/ })).toBeNull();
   });
 
@@ -201,7 +204,7 @@ describe("VoteList", () => {
     setup(3, [201, { remaining: 2 }]);
     await waitFor(() => expect(screen.getByText("3")).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
-    await waitFor(() => expect(screen.getByText(/1票入れました/)).toBeInTheDocument());
+    await waitFor(() => expect(notice()).toHaveTextContent(/1票入れました/));
     expect(refreshMock).not.toHaveBeenCalled();
   });
 
@@ -224,9 +227,33 @@ describe("VoteList", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "タコクラゲを応援する" }));
     });
-    await waitFor(() => expect(screen.getByText(/使い切りました/)).toBeInTheDocument());
+    await waitFor(() => expect(notice()).toHaveTextContent(/使い切りました/));
     expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled();
     expect(screen.queryByText("6")).toBeNull();
+  });
+
+  it("結果は、押したカードの中にも出る(一覧の下のほうでは、上の案内が画面の外にあるため)。ほかのカードには出ない", async () => {
+    setup(3, [201, { remaining: 2 }]);
+    await waitFor(() => screen.getByText("3"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "タコクラゲを応援する" }));
+    });
+    const cards = screen.getAllByRole("listitem");
+    await waitFor(() => expect(cards[1]).toHaveTextContent("タコクラゲに1票入れました!"));
+    expect(cards[0]).not.toHaveTextContent("1票入れました");
+    // 読み上げは上の案内だけ(カード内は aria-hidden で、二重に読まない)
+    expect(cards[1].querySelector(".vote-card-msg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("失敗(上限)も、押したカードの中に出る。ほかのカードには出ない", async () => {
+    setup(3, [403, { error: "daily_limit", remaining: 0 }]);
+    await waitFor(() => screen.getByText("3"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+    });
+    const cards = screen.getAllByRole("listitem");
+    await waitFor(() => expect(cards[0]).toHaveTextContent(/使い切りました/));
+    expect(cards[1]).not.toHaveTextContent(/使い切りました/);
   });
 
   it("連打(429)とネットワークエラーは、案内だけ出す", async () => {
@@ -235,13 +262,13 @@ describe("VoteList", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
     });
-    await waitFor(() => expect(screen.getByText(/速すぎる/)).toBeInTheDocument());
+    await waitFor(() => expect(notice()).toHaveTextContent(/速すぎる/));
 
     fetchMock.mockImplementationOnce(() => Promise.reject(new Error("offline")));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
     });
-    await waitFor(() => expect(screen.getByText(/投票できませんでした/)).toBeInTheDocument());
+    await waitFor(() => expect(notice()).toHaveTextContent(/投票できませんでした/));
   });
 });
 
