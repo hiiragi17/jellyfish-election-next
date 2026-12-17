@@ -4,7 +4,7 @@ import { expectAxeClean, openWithTheme } from "./a11y-helpers";
 /** ヘッダー(#117)。スマホ幅ではメニューボタンで開閉し、PC 幅ではナビが常に出る。 */
 
 const menu = (page: import("@playwright/test").Page) => page.getByRole("navigation", { name: "メインメニュー" });
-const toggle = (page: import("@playwright/test").Page) => page.getByRole("button", { name: "メニュー" });
+const toggle = (page: import("@playwright/test").Page) => page.getByRole("button", { name: /^メニューを(開く|閉じる)$/ });
 
 test("スマホ幅(360px): ヘッダーが1行で、メニューボタンで開くと全項目に行ける", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
@@ -19,9 +19,16 @@ test("スマホ幅(360px): ヘッダーが1行で、メニューボタンで開�
   for (const name of ["投票する", "開票結果", "クラゲ図鑑", "水槽をつくる"]) {
     await expect(menu(page).getByRole("link", { name })).toBeVisible();
   }
+  const btn = await toggle(page).boundingBox();
+  expect(btn!.width).toBeGreaterThanOrEqual(48);
   await page.keyboard.press("Escape");
   await expect(menu(page)).toBeHidden();
   await expect(toggle(page)).toBeFocused();
+
+  // 外側(暗くした部分)をタップしても閉じる
+  await toggle(page).click();
+  await page.mouse.click(180, 700);
+  await expect(menu(page)).toBeHidden();
 
   await toggle(page).click();
   await menu(page).getByRole("link", { name: "水槽をつくる" }).click();

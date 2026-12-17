@@ -32,7 +32,7 @@ describe("Header", () => {
   });
 
   describe("スマホのメニュー(#117)", () => {
-    const toggle = () => screen.getByRole("button", { name: "メニュー" });
+    const toggle = () => screen.getByRole("button", { name: /^メニューを(開く|閉じる)$/ });
 
     it("最初は閉じていて、ボタンで開閉できる(aria-expanded とメニューの紐づけ)", () => {
       render(<Header />);
@@ -44,6 +44,16 @@ describe("Header", () => {
       expect(document.getElementById("site-menu")).toHaveClass("is-open");
       fireEvent.click(toggle());
       expect(toggle()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("ラベルが開閉で変わり、外側(暗くした部分)を押すと閉じる", () => {
+      render(<Header />);
+      expect(toggle()).toHaveAccessibleName("メニューを開く");
+      fireEvent.click(toggle());
+      expect(toggle()).toHaveAccessibleName("メニューを閉じる");
+      fireEvent.click(document.querySelector(".site-menu-shade")!);
+      expect(toggle()).toHaveAttribute("aria-expanded", "false");
+      expect(document.querySelector(".site-menu-shade")).toBeNull();
     });
 
     it("Esc で閉じ、ボタンに戻る", () => {

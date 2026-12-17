@@ -21,12 +21,12 @@ export function Header() {
       <Link href="/" className="site-logo">
         クラゲ総選挙
       </Link>
-      <button type="button" ref={button} className="site-menu-btn" aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen((v) => !v)}>
+      <button type="button" ref={button} className="site-menu-btn" aria-label={open ? "メニューを閉じる" : "メニューを開く"} aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen((v) => !v)}>
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
           {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
         </svg>
-        <span className="sr-only">メニュー</span>
       </button>
+      {open && <div className="site-menu-shade" aria-hidden="true" onClick={() => setOpen(false)} />}
       <nav aria-label="メインメニュー" id="site-menu" className={open ? "site-menu is-open" : "site-menu"}>
         <ul className="site-nav">
           {NAV_ITEMS.map(({ href, label }) => {
