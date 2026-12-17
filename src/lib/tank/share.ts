@@ -59,6 +59,7 @@ export function decodeShare(raw: string | null | undefined, catalog: ShareCatalo
   const parts = (raw.endsWith(".") ? raw.slice(0, -1) : raw).split(".");
   if ((parts.length !== 3 && parts.length !== 4) || parts[0] !== VERSION) return null;
   const [, look, items, encodedName = ""] = parts;
+  if (parts.length === 4 && encodedName === "") return null; // 名前が空なら3つ組。「..」のような余分な「.」は壊れたリンク
   const name = decodeName(encodedName);
   if (name === null) return null;
 
