@@ -64,6 +64,13 @@ describe("Header", () => {
       expect(toggle()).toHaveFocus();
     });
 
+    it("ロゴを押しても閉じる", () => {
+      render(<Header />);
+      fireEvent.click(toggle());
+      fireEvent.click(screen.getByRole("link", { name: "クラゲ総選挙" }));
+      expect(toggle()).toHaveAttribute("aria-expanded", "false");
+    });
+
     it("リンクを押すと閉じる", () => {
       render(<Header />);
       fireEvent.click(toggle());

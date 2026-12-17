@@ -18,7 +18,7 @@ export function Header() {
   };
   return (
     <header className="site-header" onKeyDown={onKeyDown}>
-      <Link href="/" className="site-logo">
+      <Link href="/" className="site-logo" onClick={() => setOpen(false)}>
         クラゲ総選挙
       </Link>
       <button type="button" ref={button} className="site-menu-btn" aria-label={open ? "メニューを閉じる" : "メニューを開く"} aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen((v) => !v)}>
