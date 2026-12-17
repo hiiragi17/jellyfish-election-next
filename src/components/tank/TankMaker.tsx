@@ -1,0 +1,71 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { DEFAULT_TANK_CONFIG } from "@/lib/tank/config";
+import type { TankJellyfish } from "@/lib/tank/page-data";
+import { add, remove, totalOf, type Picks } from "@/lib/tank/selection";
+import { PickStep } from "./PickStep";
+import { Tank } from "./Tank";
+
+export type TankStep = "pick" | "tank" | "watch";
+
+const STEPS: readonly { key: TankStep; label: string }[] = [
+  { key: "pick", label: "クラゲをえらぶ" },
+  { key: "tank", label: "水槽をととのえる" },
+  { key: "watch", label: "ながめる" },
+];
+
+/** 水槽づくり全体(#93)。手順の切り替えと、選んだクラゲの状態を持つ。 */
+export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish[] }) {
+  const [step, setStep] = useState<TankStep>("pick");
+  const [picks, setPicks] = useState<Picks>({});
+  const empty = totalOf(picks) === 0;
+  // 0 匹になったら、手順1に戻す(2・3 は押せない)
+  const current: TankStep = empty ? "pick" : step;
+  // 手順を切り替えると、押していたボタンが画面ごと消える。キーボードのフォーカスを、手順の表示へ移す
+  const stepsNav = useRef<HTMLElement>(null);
+  const prevStep = useRef(current);
+  useEffect(() => {
+    if (prevStep.current === current) return;
+    prevStep.current = current;
+    stepsNav.current?.querySelector<HTMLElement>('[aria-current="step"]')?.focus();
+  }, [current]);
+  const order = jellyfishes.map((j) => j.slug);
+  const names = Object.fromEntries(jellyfishes.map((j) => [j.slug, j.name]));
+
+  return (
+    <>
+      <nav aria-label="水槽づくりの手順" className="tk-steps" ref={stepsNav}>
+        {STEPS.map((s, i) => (
+          <button
+            key={s.key}
+            type="button"
+            className={current === s.key ? "tk-step tk-step-on" : "tk-step"}
+            aria-current={current === s.key ? "step" : undefined}
+            disabled={s.key !== "pick" && empty}
+            onClick={() => setStep(s.key)}
+          >
+            <b aria-hidden="true">{i + 1}</b>
+            {s.label}
+          </button>
+        ))}
+      </nav>
+
+      {current === "pick" ? (
+        <PickStep
+          jellyfishes={jellyfishes}
+          picks={picks}
+          onAdd={(slug) => setPicks((p) => add(p, slug))}
+          onRemove={(slug) => setPicks((p) => remove(p, slug))}
+          onClear={() => setPicks({})}
+          onNext={() => setStep("tank")}
+        />
+      ) : (
+        // 手順2・3 の画面は、このあと(#94・#95)で作る。それまでは水槽だけ見える
+        <div className="tk-stage">
+          <Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} showPlate={current === "watch"} />
+        </div>
+      )}
+    </>
+  );
+}

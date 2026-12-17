@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import { jstToday, loadElectionStatus } from "@/lib/election/period";
 import { loadTodayPhotos } from "@/lib/photos/today";
 import { loadDetailPageData, loadRankingPageData, loadVotePageData } from "@/lib/vote/page-data";
+import { loadTankPageData } from "@/lib/tank/page-data";
 import { loadZukanPageData } from "@/lib/zukan/page-data";
 import { cachedLoader, reviveCreatedAt } from "./cached";
 import { CACHE_TAGS } from "./tags";
@@ -64,6 +65,14 @@ const zukanPage = cachedLoader(() => loadZukanPageData(getDb), ["zukan-page"], {
 });
 /** クラゲ図鑑(`/jellyfish`)。 */
 export const getZukanPageData = () => zukanPage();
+
+const tankPage = cachedLoader(() => loadTankPageData(getDb), ["tank-page"], {
+  revalidate: LONG_TTL,
+  tags: [jellyfish],
+  isFailure: isUnavailable,
+});
+/** 水槽づくり(`/tank`)。 */
+export const getTankPageData = () => tankPage();
 
 const electionStatus = cachedLoader((day: string) => loadElectionStatus(getDb, startOf(day)), ["election-status"], {
   revalidate: LONG_TTL,
