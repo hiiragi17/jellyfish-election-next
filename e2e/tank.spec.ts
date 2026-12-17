@@ -60,7 +60,7 @@ test("「ながめる」の音は最初は鳴らず、ボタンで出し入れ�
   await page.getByRole("button", { name: "音を出す" }).click();
   await expect(page.getByRole("button", { name: "音を止める" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("slider", { name: "音量" })).toHaveValue("60");
-  await steps(page).getByRole("button", { name: /水槽をととのえる/ }).click();
+  await steps(page).getByRole("button", { name: /ととのえる/ }).click();
   await steps(page).getByRole("button", { name: /ながめる/ }).click();
   await expect(page.getByRole("button", { name: "音を出す" })).toBeVisible();
 });
@@ -96,7 +96,7 @@ for (const theme of THEMES) {
           await openWithTheme(page, "/tank", theme);
           await card(page, "ミズクラゲ").click();
           await card(page, "カブトクラゲ").click();
-          if (step !== "クラゲをえらぶ") await steps(page).getByRole("button", { name: /水槽をととのえる/ }).click();
+          if (step !== "クラゲをえらぶ") await steps(page).getByRole("button", { name: /ととのえる/ }).click();
           if (step === "ながめる") {
             await page.getByRole("button", { name: "この水槽をながめる" }).click();
             await page.getByRole("button", { name: "ミズクラゲの紹介を見る" }).first().click();
@@ -110,7 +110,7 @@ for (const theme of THEMES) {
       test("まるい水槽 × 昼の海でも、紹介カードの文字が読める(axe)", async ({ page }) => {
         await openWithTheme(page, "/tank", theme);
         await card(page, "ミズクラゲ").click();
-        await steps(page).getByRole("button", { name: /水槽をととのえる/ }).click();
+        await steps(page).getByRole("button", { name: /ととのえる/ }).click();
         await page.getByRole("button", { name: "まるい水槽" }).click();
         await page.getByRole("button", { name: "昼の海" }).click();
         await page.getByRole("button", { name: "この水槽をながめる" }).click();
@@ -136,7 +136,7 @@ test("ながめるの一覧は、長い名前でもスマホの幅からはみ�
   await page.goto("/tank");
   await page.getByRole("region", { name: "クラゲの一覧" }).getByRole("button", { name: /^アカクラゲ/ }).click();
   const nav = page.getByRole("navigation", { name: "水槽づくりの手順" });
-  await nav.getByRole("button", { name: /水槽をととのえる/ }).click();
+  await nav.getByRole("button", { name: /ととのえる/ }).click();
   await nav.getByRole("button", { name: /ながめる/ }).click();
   // 名前の長さは管理画面で決まる(40字まで)ので、幅の広い文字を並べて確かめる
   await page.locator(".tk-chip-name").first().evaluate((el) => {
@@ -156,9 +156,13 @@ for (const width of [360, 390, 430]) {
     await card(page, "ミズクラゲ").click(); // 2・3 を押せる状態にする
     const boxes = await steps(page).getByRole("button").evaluateAll((els) => els.map((el) => el.getBoundingClientRect()));
     expect(boxes).toHaveLength(3);
+    await expect(steps(page).getByText("えらぶ", { exact: true })).toBeVisible(); // スマホ幅は短い文言
+    await expect(steps(page).getByText("ととのえる", { exact: true })).toBeVisible();
+    await expect(steps(page).getByText("クラゲをえらぶ")).toBeHidden();
     expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(1); // 同じ高さ = 1行
     for (const b of boxes) {
       expect(b.height).toBeGreaterThanOrEqual(44);
+      expect(b.height).toBeLessThanOrEqual(52); // 文字が折り返していない
       expect(b.right).toBeLessThanOrEqual(width);
     }
   });
