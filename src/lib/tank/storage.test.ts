@@ -137,11 +137,11 @@ describe("保存の世代(#112)", () => {
     expect(saveTank(state)).toMatchObject({ ok: true, gen: 2 });
   });
 
-  it("水槽と世代は、1回の書き込みで保存する(途中まで保存した状態が、できない)", () => {
+  it("水槽と世代は、1つの記録を1回の書き込みで保存する(旧版のタブ向けの世代のキーは、そのあとに書く)", () => {
     const spy = vi.spyOn(Storage.prototype, "setItem");
     try {
       saveTank(state, {}, 0);
-      expect(spy.mock.calls.map(([k]) => k)).toEqual([TANK_STORAGE_KEY]);
+      expect(spy.mock.calls.map(([k]) => k)).toEqual([TANK_STORAGE_KEY, TANK_GENERATION_KEY]);
     } finally {
       spy.mockRestore();
     }
@@ -170,13 +170,32 @@ describe("保存の世代(#112)", () => {
     }
   });
 
-  it("移行: 世代を別のキーに持つ古い保存(v: 1)を読め、次の保存はその世代の続きになり、古いキーを消す", () => {
+  it("移行: 世代を別のキーに持つ古い保存(v: 1)を読め、次の保存はその世代の続きになる", () => {
     localStorage.setItem(TANK_STORAGE_KEY, JSON.stringify({ v: 1, picks: { mizukurage: 1 }, config: {} }));
     localStorage.setItem(TANK_GENERATION_KEY, "5");
     expect(readGeneration()).toBe(5);
     expect(saveTank(state, {}, 5)).toMatchObject({ ok: true, gen: 6 });
-    expect(localStorage.getItem(TANK_GENERATION_KEY)).toBeNull();
     expect(readGeneration()).toBe(6);
+  });
+
+  it("旧版のタブ向けに、世代を別のキーにも書く。旧版は、そのキーだけで衝突に気づける", () => {
+    saveTank(state, {}, 0);
+    saveTank(state, {}, 1);
+    expect(localStorage.getItem(TANK_GENERATION_KEY)).toBe("2");
+  });
+
+  it("別のキーの世代が書けなくても、保存は成功する(世代の正は記録の中)", () => {
+    const real = Storage.prototype.setItem;
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === TANK_GENERATION_KEY) throw new Error("quota");
+      return real.call(this, key, value);
+    });
+    try {
+      expect(saveTank(state, {}, 0)).toMatchObject({ ok: true, gen: 1 });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(readGeneration()).toBe(1);
   });
 
   it("移行: 別キーの世代が壊れていれば 0 として扱う", () => {

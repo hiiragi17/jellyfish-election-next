@@ -7,8 +7,9 @@ import { MAX_EACH, MAX_TOTAL, totalOf, type Picks } from "./selection";
  */
 export const TANK_STORAGE_KEY = "jellyfish-election:tank";
 /**
- * 昔(#112)の「世代」を入れていた別のキー。いまは、世代を水槽と同じ記録(v: 2)に入れるので、書かない。
- * 世代のない保存(v: 1)を読むときの世代として、このキーの値を引き継ぐ(移行)。保存し直すと消す。
+ * 昔(#112)の「世代」を入れていた別のキー。世代の正は、水槽と同じ記録(v: 2)の中にある。
+ * 世代のない保存(v: 1)を読むときの世代として、このキーの値を引き継ぐ(移行)。
+ * 旧版のタブが開いたままでも、新しい保存に気づいて衝突にできるよう、保存のたびに同じ世代をここにも書く(書けなくてもよい)。
  */
 export const TANK_GENERATION_KEY = "jellyfish-election:tank:gen";
 /**
@@ -162,10 +163,11 @@ export function saveTank(state: TankState, hidden: Picks = {}, baseGen?: number)
     const raw = serializeTank({ ...state, picks }, gen);
     window.localStorage.setItem(TANK_STORAGE_KEY, raw);
     try {
-      // 昔の世代のキーは、もう使わない
-      window.localStorage.removeItem(TANK_GENERATION_KEY);
+      // 昔の世代のキーにも、同じ世代を書く(旧版のタブが開いたままでも、世代の衝突に気づけるように)。
+      // 世代の正は、v: 2 の記録の中。ここが書けなくても、保存は成功とする
+      window.localStorage.setItem(TANK_GENERATION_KEY, String(gen));
     } catch {
-      // 消せなくても、v: 2 の世代が優先されるので困らない
+      // 旧版のタブとの互換のためだけなので、書けなくても困らない
     }
     return { ok: true, gen, raw };
   } catch {
