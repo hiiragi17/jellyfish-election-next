@@ -200,4 +200,25 @@ describe("保存の世代(#112)", () => {
     expect(snap.raw).toBe(localStorage.getItem(TANK_STORAGE_KEY));
     expect(snap.tank).toEqual({ ...state, hidden: {} });
   });
+
+  it("移行中の v: 1 は、別キーの世代を先に読む(読む間に旧版のタブが保存しても、古い世代が残り、衝突に気づける)", () => {
+    localStorage.setItem(TANK_STORAGE_KEY, JSON.stringify({ v: 1, picks: { mizukurage: 1 }, config: {} }));
+    localStorage.setItem(TANK_GENERATION_KEY, "3");
+    const getItem = Storage.prototype.getItem;
+    const spy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, key: string) {
+      const value = getItem.call(this, key);
+      if (key === TANK_GENERATION_KEY) {
+        // 世代を読んだ直後に、旧版のタブが保存を終える
+        localStorage.setItem(TANK_STORAGE_KEY, JSON.stringify({ v: 1, picks: { akakurage: 2 }, config: {} }));
+        localStorage.setItem(TANK_GENERATION_KEY, "4");
+      }
+      return value;
+    });
+    try {
+      expect(readSnapshot(SLUGS).gen).toBe(3);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(saveTank(state, {}, 3)).toEqual({ ok: false, reason: "conflict" });
+  });
 });

@@ -104,14 +104,16 @@ function readLegacyGeneration(): number {
 }
 
 /** 保存の文字列に対応する世代。v: 2 は記録の中の世代、それ以外(v: 1・無い・壊れている)は、昔のキーの世代(無ければ 0) */
-function generationOf(raw: string | null): number {
+function generationOf(raw: string | null, legacy: number): number {
   const record = parseRecord(raw);
-  return record !== null && record.gen !== null ? record.gen : readLegacyGeneration();
+  return record !== null && record.gen !== null ? record.gen : legacy;
 }
 
 /** いま保存されている世代。無い・壊れているときは 0。 */
 export function readGeneration(): number {
-  return generationOf(readRaw());
+  // 昔のキーの世代を先に読む。旧版のタブが間に保存しても、古い世代が残り、次の保存で衝突に気づける
+  const legacy = readLegacyGeneration();
+  return generationOf(readRaw(), legacy);
 }
 
 /** 保存されている水槽の文字列(まだ読み込んでいない生の値)。使えないときは null。 */
@@ -127,8 +129,9 @@ export function readRaw(): string | null {
  * いまの保存を、世代と一緒に読む。世代は水槽と同じ文字列に入っているので、1回の読み取りで、そろった組が得られる。
  */
 export function readSnapshot(knownSlugs: readonly string[]): { tank: LoadedTank; gen: number; raw: string | null } {
+  const legacy = readLegacyGeneration(); // 世代を先に読む(readGeneration と同じ理由)
   const raw = readRaw();
-  return { tank: parseTank(raw, knownSlugs), gen: generationOf(raw), raw };
+  return { tank: parseTank(raw, knownSlugs), gen: generationOf(raw, legacy), raw };
 }
 
 /**
