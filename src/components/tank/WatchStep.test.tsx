@@ -4,8 +4,8 @@ import type { TankJellyfish } from "@/lib/tank/page-data";
 import { TankMaker } from "./TankMaker";
 
 const LIST: TankJellyfish[] = [
-  { slug: "mizukurage", name: "ミズクラゲ", summary: "いちばん身近なクラゲ。", taxClass: "鉢虫綱", scientificName: null },
-  { slug: "akakurage", name: "アカクラゲ", summary: "赤茶色のしま模様。", taxClass: "鉢虫綱", scientificName: null },
+  { id: 1, slug: "mizukurage", name: "ミズクラゲ", summary: "いちばん身近なクラゲ。", taxClass: "鉢虫綱", scientificName: null },
+  { id: 2, slug: "akakurage", name: "アカクラゲ", summary: "赤茶色のしま模様。", taxClass: "鉢虫綱", scientificName: null },
 ];
 
 function openWatch() {
@@ -25,7 +25,7 @@ describe("手順3「ながめる」と紹介カード", () => {
   it("slug が constructor のクラゲを選んでいなくても、ながめるの一覧や匹数に混ざらない", () => {
     const list2: TankJellyfish[] = [
       ...LIST,
-      { slug: "constructor", name: "コンストラクタ", summary: "検査用。", taxClass: null, scientificName: null },
+      { id: 3, slug: "constructor", name: "コンストラクタ", summary: "検査用。", taxClass: null, scientificName: null },
     ];
     render(<TankMaker jellyfishes={list2} />);
     const pick = within(screen.getByRole("region", { name: "クラゲの一覧" }));

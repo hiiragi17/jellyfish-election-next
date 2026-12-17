@@ -21,6 +21,12 @@ beforeEach(async () => {
   db = await createTestDb();
 });
 
+/** 下の beforeEach で入れる順(serial の id は 1 から) */
+const CATALOG = [
+  { id: 1, slug: "mizukurage" },
+  { id: 2, slug: "akakurage" },
+];
+
 const search = (t?: string) => ({ searchParams: Promise.resolve(t === undefined ? {} : { t }) });
 
 describe("水槽づくりページ", () => {
@@ -50,7 +56,7 @@ describe("水槽づくりページ", () => {
     });
 
     it("共有リンクは、その水槽を「ながめる」だけで出す(名前が見出し、手順は出さない)", async () => {
-      const t = encodeShare({ picks: { mizukurage: 2 }, config: { ...DEFAULT_TANK_CONFIG, name: "ゆらゆら" } })!;
+      const t = encodeShare({ picks: { mizukurage: 2 }, config: { ...DEFAULT_TANK_CONFIG, name: "ゆらゆら" } }, CATALOG)!;
       const html = renderToStaticMarkup(await TankPage(search(t)));
       expect(html).toContain("ゆらゆら");
       expect(html).toContain("自分もつくる");
@@ -64,14 +70,14 @@ describe("水槽づくりページ", () => {
     });
 
     it("名前の HTML は、そのまま出さずにエスケープする", async () => {
-      const t = encodeShare({ picks: { mizukurage: 1 }, config: { ...DEFAULT_TANK_CONFIG, name: "<img src=x onerror=1>" } })!;
+      const t = encodeShare({ picks: { mizukurage: 1 }, config: { ...DEFAULT_TANK_CONFIG, name: "<img src=x onerror=1>" } }, CATALOG)!;
       const html = renderToStaticMarkup(await TankPage(search(t)));
       expect(html).not.toContain("<img src=x");
       expect(html).toContain("&lt;img");
     });
 
     it("メタデータ: 共有リンクは名前をタイトルにして、検索には載せない", async () => {
-      const t = encodeShare({ picks: { mizukurage: 1 }, config: { ...DEFAULT_TANK_CONFIG, name: "ゆらゆら" } })!;
+      const t = encodeShare({ picks: { mizukurage: 1 }, config: { ...DEFAULT_TANK_CONFIG, name: "ゆらゆら" } }, CATALOG)!;
       const m = await generateMetadata(search(t));
       expect(m.title).toBe("ゆらゆら");
       expect(m.robots).toEqual({ index: false });
@@ -79,8 +85,8 @@ describe("水槽づくりページ", () => {
     });
 
     it("メタデータ: 共有リンクの OGP 画像は、水槽ごとではなく固定の1枚(X のカードも同じ)", async () => {
-      const a = await generateMetadata(search(encodeShare({ picks: { mizukurage: 1 }, config: { ...DEFAULT_TANK_CONFIG, name: "あ" } })!));
-      const b = await generateMetadata(search(encodeShare({ picks: { akakurage: 2 }, config: { ...DEFAULT_TANK_CONFIG, name: "い", shape: "round" } })!));
+      const a = await generateMetadata(search(encodeShare({ picks: { mizukurage: 1 }, config: { ...DEFAULT_TANK_CONFIG, name: "あ" } }, CATALOG)!));
+      const b = await generateMetadata(search(encodeShare({ picks: { akakurage: 2 }, config: { ...DEFAULT_TANK_CONFIG, name: "い", shape: "round" } }, CATALOG)!));
       const og = (m: typeof a) => (m.openGraph?.images as { url: string }[]).map((i) => i.url);
       expect(og(a)).toEqual(["/og/tank-shared.png"]);
       expect(og(b)).toEqual(og(a));

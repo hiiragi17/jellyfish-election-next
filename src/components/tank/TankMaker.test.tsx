@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import { TankMaker } from "./TankMaker";
 
-const J = (slug: string, name: string, taxClass: string | null): TankJellyfish => ({ slug, name, summary: `${name}の紹介`, taxClass, scientificName: null });
+let nextId = 1;
+const J = (slug: string, name: string, taxClass: string | null): TankJellyfish => ({ id: nextId++, slug, name, summary: `${name}の紹介`, taxClass, scientificName: null });
 const LIST = [
   J("mizukurage", "ミズクラゲ", "鉢虫綱"),
   J("akakurage", "アカクラゲ", "鉢虫綱"),
@@ -692,7 +693,7 @@ describe("TankMaker 水槽のシェア(#101)", () => {
     const x = new URL(screen.getByRole("link", { name: /Xで共有/ }).getAttribute("href") ?? "");
     const url = new URL(x.searchParams.get("url") ?? "");
     expect(url.origin + url.pathname).toBe("https://example.test/tank");
-    expect(url.searchParams.get("t")).toMatch(/^1\.\d+\.mizukurage~1\.$/);
+    expect(url.searchParams.get("t")).toMatch(/^2\.\d+\.[0-9a-z]+\.$/);
     expect(screen.getByRole("button", { name: /リンクをコピー/ })).toBeInTheDocument();
   });
 

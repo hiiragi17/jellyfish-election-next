@@ -2,52 +2,84 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_TANK_CONFIG, MAX_TANK_NAME_LENGTH } from "./config";
 import { decodeShare, encodeShare, tankShareText, tankShareUrl } from "./share";
 
-const SLUGS = ["mizukurage", "akakurage", "kabutokurage", "bell-jelly"];
+const CATALOG = [
+  { id: 1, slug: "mizukurage" },
+  { id: 2, slug: "akakurage" },
+  { id: 23, slug: "kabutokurage" },
+  { id: 100, slug: "bell-jelly" },
+];
+/** 組み立て用。クラゲ 1 つぶんの `id × 16 + 匹数`(36 進) */
+const item = (id: number, n: number) => (id * 16 + n).toString(36);
+const nameOf = (name: string) => Buffer.from(name).toString("base64url");
 const state = {
   picks: { mizukurage: 2, akakurage: 1 },
   config: { ...DEFAULT_TANK_CONFIG, shape: "round" as const, water: "black" as const, bubbles: "many" as const, coral: true, snow: true, slow: true, showNames: true, sand: false, name: "ゆらゆら.水槽" },
 };
 
 describe("共有リンクの作成と解読", () => {
-  it("作ったものを、そのまま戻せる(名前に . が入っていても)", () => {
-    expect(decodeShare(encodeShare(state), SLUGS)).toEqual(state);
+  it("作ったものを、そのまま戻せる(名前に . や記号が入っていても)", () => {
+    expect(decodeShare(encodeShare(state, CATALOG), CATALOG)).toEqual(state);
+    const odd = { ...state, config: { ...state.config, name: "a.b/c+d=e 🪼" } };
+    expect(decodeShare(encodeShare(odd, CATALOG), CATALOG)).toEqual(odd);
   });
 
-  it("既定の設定も戻せる", () => {
+  it("既定の設定も戻せる(名前が空でも)", () => {
     const s = { picks: { "bell-jelly": 1 }, config: DEFAULT_TANK_CONFIG };
-    expect(decodeShare(encodeShare(s), SLUGS)).toEqual(s);
+    expect(decodeShare(encodeShare(s, CATALOG), CATALOG)).toEqual(s);
   });
 
   it("クラゲが1匹もないときは、リンクを作らない", () => {
-    expect(encodeShare({ picks: {}, config: DEFAULT_TANK_CONFIG })).toBeNull();
-    expect(tankShareUrl("https://x.test", { picks: {}, config: DEFAULT_TANK_CONFIG })).toBeNull();
+    expect(encodeShare({ picks: {}, config: DEFAULT_TANK_CONFIG }, CATALOG)).toBeNull();
+    expect(tankShareUrl("https://x.test", { picks: {}, config: DEFAULT_TANK_CONFIG }, CATALOG)).toBeNull();
   });
 
-  it("共有できない slug(使える文字の外)は、リンクに入れない", () => {
-    const t = encodeShare({ picks: { "a.b": 1, mizukurage: 1 }, config: DEFAULT_TANK_CONFIG });
-    expect(decodeShare(t, SLUGS)?.picks).toEqual({ mizukurage: 1 });
-    expect(encodeShare({ picks: { "a.b": 1 }, config: DEFAULT_TANK_CONFIG })).toBeNull();
+  it("対応表にない種は、リンクに入れない", () => {
+    const t = encodeShare({ picks: { gone: 1, mizukurage: 1 }, config: DEFAULT_TANK_CONFIG }, CATALOG);
+    expect(decodeShare(t, CATALOG)?.picks).toEqual({ mizukurage: 1 });
+    expect(encodeShare({ picks: { gone: 1 }, config: DEFAULT_TANK_CONFIG }, CATALOG)).toBeNull();
   });
 
-  it.each([null, undefined, "", "x", "2.0000.mizukurage~1.", "1.000.mizukurage~1.", "1.0000.mizukurage.", "1.0000.mizukurage~x.", "1.0000.mizukurage~1_mizukurage~1.", "1.0000.~1.", "1.0000..", "1.0000.mizukurage~1"])("壊れたリンク(%s)は null", (raw) => {
-    expect(decodeShare(raw, SLUGS)).toBeNull();
-  });
-
-  it("知らない slug だけを捨て、全部知らなければ null", () => {
-    expect(decodeShare("1.0000.mizukurage~1_gone~2.", SLUGS)?.picks).toEqual({ mizukurage: 1 });
-    expect(decodeShare("1.0000.gone~2.", SLUGS)).toBeNull();
+  it("種は slug でなく id で指す。slug が変わっても同じ種のまま、slug が使い回されても別の種にならない", () => {
+    const t = encodeShare({ picks: { mizukurage: 2 }, config: DEFAULT_TANK_CONFIG }, CATALOG)!;
+    // slug を付け替えた(id は同じ)
+    expect(decodeShare(t, [{ id: 1, slug: "aurelia" }])?.picks).toEqual({ aurelia: 2 });
+    // 元の slug が別の種(id 7)に使い回された。リンクの指す id 1 はもうない
+    expect(decodeShare(t, [{ id: 7, slug: "mizukurage" }])).toBeNull();
   });
 
   it.each([
-    ["同じ種が5匹をこえる", "1.0000.mizukurage~6."],
-    ["合計が12匹をこえる", "1.0000.mizukurage~5_akakurage~5_kabutokurage~3."],
-    ["0匹", "1.0000.mizukurage~0."],
+    ["null", null],
+    ["undefined", undefined],
+    ["空", ""],
+    ["途中まで", "x"],
+    ["古い形", "1.0000.mizukurage~1."],
+    ["区切りが足りない", `2.0000.${item(1, 1)}`],
+    ["区切りが多い", `2.0000.${item(1, 1)}..`],
+    ["設定が短い", `2.000.${item(1, 1)}.`],
+    ["クラゲが読めない", "2.0000.%%.".concat("")],
+    ["同じ種が2回", `2.0000.${item(1, 1)}-${item(1, 2)}.`],
+    ["名前が壊れている", `2.0000.${item(1, 1)}.!!!`],
+    ["名前が UTF-8 でない", `2.0000.${item(1, 1)}.${Buffer.from([0xff, 0xfe]).toString("base64url")}`],
+    ["名前の長さが半端", `2.0000.${item(1, 1)}.A`],
+  ])("壊れたリンク(%s)は null", (_, raw) => {
+    expect(decodeShare(raw, CATALOG)).toBeNull();
+  });
+
+  it("知らない id だけを捨て、全部知らなければ null", () => {
+    expect(decodeShare(`2.0000.${item(1, 1)}-${item(999, 2)}.`, CATALOG)?.picks).toEqual({ mizukurage: 1 });
+    expect(decodeShare(`2.0000.${item(999, 2)}.`, CATALOG)).toBeNull();
+  });
+
+  it.each([
+    ["同じ種が5匹をこえる", `2.0000.${item(1, 6)}.`],
+    ["合計が12匹をこえる", `2.0000.${item(1, 5)}-${item(2, 5)}-${item(23, 3)}.`],
+    ["0匹", `2.0000.${item(1, 0)}.`],
   ])("上限を超えるリンク(%s)は、水槽にしない", (_, raw) => {
-    expect(decodeShare(raw, SLUGS)).toBeNull();
+    expect(decodeShare(raw, CATALOG)).toBeNull();
   });
 
   it("範囲外の形・色・泡の番号は、既定に直す", () => {
-    const s = decodeShare("1.9990.mizukurage~1.", SLUGS)!;
+    const s = decodeShare(`2.9990.${item(1, 1)}.`, CATALOG)!;
     expect(s.config.shape).toBe(DEFAULT_TANK_CONFIG.shape);
     expect(s.config.water).toBe(DEFAULT_TANK_CONFIG.water);
     expect(s.config.bubbles).toBe(DEFAULT_TANK_CONFIG.bubbles);
@@ -55,19 +87,22 @@ describe("共有リンクの作成と解読", () => {
 
   it("名前は 20 文字までに切る(読み込み側でも)", () => {
     const long = "あ".repeat(50);
-    expect(decodeShare(`1.0000.mizukurage~1.${long}`, SLUGS)?.config.name).toHaveLength(MAX_TANK_NAME_LENGTH);
+    expect(decodeShare(`2.0000.${item(1, 1)}.${nameOf(long)}`, CATALOG)?.config.name).toHaveLength(MAX_TANK_NAME_LENGTH);
   });
 
   it("世代(gen)や、決めた形の外の値は入らない", () => {
-    expect(encodeShare(state)).not.toMatch(/gen/);
+    expect(encodeShare(state, CATALOG)).not.toMatch(/gen/);
   });
 
-  it("12匹・長い名前でも、リンクが長くなりすぎない", () => {
-    const slugs = Array.from({ length: 12 }, (_, i) => `jellyfish-species-${String(i).padStart(2, "0")}`);
-    const picks = Object.fromEntries(slugs.map((s) => [s, 1]));
-    const url = tankShareUrl("https://jellyfish-election.example", { picks, config: { ...DEFAULT_TANK_CONFIG, name: "水".repeat(MAX_TANK_NAME_LENGTH) } })!;
-    expect(url.length).toBeLessThan(800);
-    expect(decodeShare(new URL(url).searchParams.get("t"), slugs)?.picks).toEqual(picks);
+  it("12匹・長い名前でも、リンクは短い(以前の形は約390文字)", () => {
+    const catalog = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, slug: `jellyfish-species-${String(i).padStart(2, "0")}` }));
+    const picks = Object.fromEntries(catalog.map((j) => [j.slug, 1]));
+    const url = tankShareUrl("https://jellyfish-election.vercel.app", { picks, config: { ...DEFAULT_TANK_CONFIG, name: "ゆらゆらふわふわのくらげすいそう1" } }, catalog)!;
+    expect(url.length).toBeLessThan(180);
+    expect(decodeShare(new URL(url).searchParams.get("t"), catalog)?.picks).toEqual(picks);
+    // 20 文字の日本語の名前でも
+    const longest = tankShareUrl("https://jellyfish-election.vercel.app", { picks, config: { ...DEFAULT_TANK_CONFIG, name: "水".repeat(MAX_TANK_NAME_LENGTH) } }, catalog)!;
+    expect(longest.length).toBeLessThan(200);
   });
 });
 

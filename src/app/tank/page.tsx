@@ -31,7 +31,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
   }
   // 共有リンクの中身は、ページの本体で検証する。ここでは名前だけを使い、検索には載せない
   const data = await getTankPageData();
-  const shared = data.status === "ok" ? decodeShare(t, data.jellyfishes.map((j) => j.slug)) : null;
+  const shared = data.status === "ok" ? decodeShare(t, data.jellyfishes) : null;
   if (!shared) return { title: "水槽をつくる", robots: { index: false } };
   const title = tankTitle(shared.config.name);
   const description = `${SITE_NAME}で、クラゲの水槽をつくりました。`;
@@ -63,7 +63,7 @@ export default async function TankPage({ searchParams }: { searchParams: SearchP
   }
 
   // 壊れたリンクや、中身のないリンクは、ふつうの水槽づくりに戻す
-  const shared = t === undefined ? null : decodeShare(t, data.jellyfishes.map((j) => j.slug));
+  const shared = t === undefined ? null : decodeShare(t, data.jellyfishes);
   return (
     <main className="vote-page tk-page">
       {shared ? (

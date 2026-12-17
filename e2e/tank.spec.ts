@@ -212,7 +212,7 @@ test("共有リンクを別のブラウザで開くと、同じ水槽が「な�
 });
 
 test("共有リンクの OGP 画像は、固定の1枚で、実際に取れる", async ({ page, request }) => {
-  await page.goto("/tank?t=1.0000.mizukurage~2_akakurage~1.ゆらゆら水槽");
+  await page.goto(await shareHref(page));
   const og = await page.locator('meta[property="og:image"]').getAttribute("content");
   expect(new URL(og ?? "").pathname).toBe("/og/tank-shared.png");
   await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
@@ -247,7 +247,8 @@ test("つくった本人が自分の共有リンクを開いても、ながめ�
 });
 
 test("壊れた共有リンク・知らないクラゲだけのリンクは、水槽づくりに戻る", async ({ page }) => {
-  for (const t of ["broken", "1.0000.nosuchjelly~2.x"]) {
+  // 知らない id(DB にない種)だけのリンクも
+  for (const t of ["broken", `2.0000.${(999999 * 16 + 2).toString(36)}.`]) {
     await page.goto(`/tank?t=${t}`);
     await expect(page.getByRole("navigation", { name: "水槽づくりの手順" })).toBeVisible();
     await expect(page.getByRole("link", { name: "自分もつくる" })).toHaveCount(0);
@@ -277,7 +278,8 @@ for (const theme of THEMES) {
   for (const vp of VIEWPORTS) {
     test(`共有された水槽・シェアのボタン: axe の違反がなく、横にはみ出さない(${theme} / ${vp.name})`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await openWithTheme(page, "/tank?t=1.0000.mizukurage~2_akakurage~1.ゆらゆら水槽", theme);
+      const path = await shareHref(page);
+      await openWithTheme(page, path, theme);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("ゆらゆら水槽");
       await expectAxeClean(page, theme);
       await expectNoOverflow(page);

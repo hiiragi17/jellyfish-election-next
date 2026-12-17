@@ -242,7 +242,7 @@ export function TankMaker({ jellyfishes, shareBase }: { jellyfishes: readonly Ta
           config={config}
           onChange={editConfig}
           onBack={() => setStep("tank")}
-          share={shareBase ? <TankShare base={shareBase} picks={picks} config={config} /> : undefined}
+          share={shareBase ? <TankShare base={shareBase} picks={picks} config={config} catalog={jellyfishes} /> : undefined}
         />
       )}
     </>
