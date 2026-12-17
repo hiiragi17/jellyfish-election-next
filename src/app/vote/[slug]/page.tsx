@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { CommentSection } from "@/components/comments/CommentSection";
-import { Jellyfish } from "@/components/jellyfish/Jellyfish";
+import { SpeciesKurage } from "@/components/jellyfish/SpeciesKurage";
 import { PhotoCredit } from "@/components/photos/PhotoCredit";
 import { ShareButtons } from "@/components/share/ShareButtons";
 import { VoteList } from "@/components/vote/VoteList";
@@ -96,7 +96,7 @@ export default async function JellyfishDetailPage({ params }: Props) {
             className="vote-photo-img"
           />
         ) : (
-          <Jellyfish color={j.color} tentacles={3} width={180} />
+          <SpeciesKurage slug={j.slug} width={180} />
         )}
       </div>
       <PhotoCredit file={j.imageFile} />

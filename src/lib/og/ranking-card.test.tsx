@@ -59,6 +59,15 @@ describe("開票結果の OGP 画像", () => {
     expect(html).toContain(`ほか${7 - MAX_ROWS}匹`);
   });
 
+  it("1位のクラゲの絵は、水槽づくりと同じ種ごとの絵にする。順位がないときは汎用のクラゲ", () => {
+    const first = rankingCardContent(ready([{ name: "A", votes: 3, rank: 1 }]));
+    const html = renderToStaticMarkup(<RankingCard {...first} withText />);
+    expect(html).not.toContain("var(--c)");
+    expect(html).toContain("stroke-width=\"2\""); // Kurage の傘(.bell と同じ値)
+    const none = renderToStaticMarkup(<RankingCard {...rankingCardContent({ status: "empty" })} withText />);
+    expect(none).toContain('d="M28 120 C28 56 66 20 100 20'); // 汎用クラゲの傘
+  });
+
   it("票が入っていない・回がない・読めないときは、順位を載せない", () => {
     expect(rankingCardContent(ready([{ name: "A", votes: 0, rank: 1 }])).rows).toEqual([]);
     expect(rankingCardContent({ status: "empty" }).title).toBeNull();

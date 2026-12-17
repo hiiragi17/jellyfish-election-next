@@ -2174,3 +2174,11 @@ body:has(.tk-page) .ambient-layer{display:none}
   font-size: 0.875rem;
   color: var(--muted);
 }
+
+/* 図鑑・クラゲの詳細・開票結果の、種ごとのクラゲの絵(#111)。中身は水槽づくりと同じ .kg */
+.sp-kurage {
+  display: block;
+  width: 100%;
+  aspect-ratio: 200 / 280;
+  filter: var(--jf-filter);
+}
