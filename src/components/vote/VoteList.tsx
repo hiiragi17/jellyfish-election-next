@@ -187,6 +187,13 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
   }
 
   const usedUp = remaining === 0;
+  // ボタンの文言で、押せない理由を伝える(灰色になるだけだと、受け付けたのか止まったのか分からない)
+  const labelOf = (item: VoteItem): string => {
+    if (pendingId === item.id) return "送信中…";
+    if (stopped) return "受付停止中";
+    if (usedUp) return "使い切りました";
+    return "応援する";
+  };
 
   return (
     <>
@@ -238,9 +245,9 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
                     className="btn btn-main"
                     onClick={() => vote(item)}
                     disabled={!ready || stopped || usedUp || pendingId !== null}
-                    aria-label={`${item.name}を応援する`}
+                    aria-label={labelOf(item) === "応援する" ? `${item.name}を応援する` : `${item.name}を応援する(${labelOf(item)})`}
                   >
-                    応援する
+                    {labelOf(item)}
                   </button>
                   {bursts[item.id] ? (
                     <span className="vote-burst" aria-hidden="true" key={bursts[item.id]}>
