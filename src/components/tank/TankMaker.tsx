@@ -3,13 +3,19 @@
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_TANK_CONFIG, DEFAULT_TANK_NAME, isDefaultConfig, tankTitle, type TankConfig } from "@/lib/tank/config";
 import type { TankJellyfish } from "@/lib/tank/page-data";
-import { loadTank, saveTank, TANK_STORAGE_KEY } from "@/lib/tank/storage";
+import { readGeneration, readRaw, readSnapshot, saveTank, TANK_GENERATION_KEY, TANK_STORAGE_KEY } from "@/lib/tank/storage";
 import { add, remove, totalOf, type Picks } from "@/lib/tank/selection";
 import { PickStep } from "./PickStep";
 import { SetupStep } from "./SetupStep";
 import { WatchStep } from "./WatchStep";
 
 export type TankStep = "pick" | "tank" | "watch";
+
+/** まだ保存していない操作。別タブが先に保存していたとき、新しい保存の上でやり直すために覚えておく(#112) */
+type Op = { kind: "picks"; fn: (p: Picks) => Picks } | { kind: "config"; patch: Partial<TankConfig> } | { kind: "clear" };
+
+// ページを離れるときの保存で、別タブとの衝突をやり直す最大の回数
+const FLUSH_RETRIES = 3;
 
 const STEPS: readonly { key: TankStep; label: string }[] = [
   { key: "pick", label: "クラゲをえらぶ" },
@@ -38,47 +44,89 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
   const hidden = useRef<Picks>({});
   // 図鑑に出ていない種が保存に残っているか(表示用。0 匹でも「ぜんぶ外す」で保存を消せるようにする)
   const [leftover, setLeftover] = useState(false);
-  // 保存して、0 匹なら(保存が消えるので)見えない種の記憶も捨てる
-  const persist = (state: { picks: Picks; config: TankConfig }) => {
-    saveTank(state, hidden.current);
+  // このタブが最後に読んだか書いた保存の世代。保存のとき、これより新しい保存が別タブにあれば、上書きしない
+  const baseGen = useRef(0);
+  // 図鑑の slug(保存を読み直すときに使う)
+  const known = useRef<string[]>([]);
+  // 保存していない操作(保存できたら空にする)
+  const ops = useRef<Op[]>([]);
+  // このタブが読み込んだか書いた水槽の文字列。storage イベントが、すでに表示している保存の知らせかどうかを見分けるのに使う
+  const loadedRaw = useRef<string | null>(null);
+  // 保存して、0 匹なら(保存が消えるので)見えない種の記憶も捨てる。
+  // conflict: 別タブが先に保存していて書けなかった。unavailable: 保存できなかった(操作の記録は、まだ捨てない)
+  const persist = (state: { picks: Picks; config: TankConfig }): "saved" | "conflict" | "unavailable" => {
+    const result = saveTank(state, hidden.current, baseGen.current);
+    if (!result.ok) return result.reason;
+    baseGen.current = result.gen;
+    loadedRaw.current = result.raw;
+    ops.current = [];
     if (totalOf(state.picks) === 0) {
       hidden.current = {};
       setLeftover(false);
     }
+    return "saved";
+  };
+  // 保存を読み直し、まだ保存していない操作を、その上でやり直す。
+  // 別タブの保存が新しいとき(保存の衝突、storage イベント)に使う。
+  // 古い「ぜんぶ外す」は、別タブの新しい水槽を消さないよう捨てる。名前の変更や匹数の追加は、新しい状態に重ねる。
+  const rebase = () => {
+    const { tank: saved, gen, raw } = readSnapshot(known.current);
+    baseGen.current = gen;
+    loadedRaw.current = raw;
+    hidden.current = saved.hidden;
+    setLeftover(Object.keys(saved.hidden).length > 0);
+    const lastClear = ops.current.map((o) => o.kind).lastIndexOf("clear");
+    const redo = ops.current.slice(lastClear + 1);
+    let nextPicks = saved.picks;
+    let nextConfig = saved.config;
+    for (const o of redo) {
+      if (o.kind === "picks") nextPicks = o.fn(nextPicks);
+      else if (o.kind === "config") nextConfig = { ...nextConfig, ...o.patch };
+    }
+    ops.current = redo;
+    // やり直す操作がなければ、読み直した値は書き戻さない。あれば、画面に反映される前にページを離れても書けるよう、すぐ保存待ちにする
+    touched.current = redo.length > 0;
+    pending.current = redo.length > 0 ? { picks: nextPicks, config: nextConfig } : null;
+    setPicks(nextPicks);
+    setConfig(nextConfig);
+    return { picks: nextPicks, config: nextConfig, redo: redo.length > 0 };
   };
   useEffect(() => {
-    const known = slugKey ? slugKey.split(",") : [];
-    const apply = () => {
-      const saved = loadTank(known);
-      // 保存から読み直した値は、書き戻さない
-      touched.current = false;
-      pending.current = null;
-      hidden.current = saved.hidden;
-      setLeftover(Object.keys(saved.hidden).length > 0);
-      setPicks(saved.picks);
-      setConfig(saved.config);
-    };
-    apply();
+    known.current = slugKey ? slugKey.split(",") : [];
+    rebase();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage は表示後にしか読めない
     setRestored(true);
     // 別のタブで保存が変わった(「ぜんぶ外す」を含む)ら、このタブの中身も追いつかせる
     const onStorage = (e: StorageEvent) => {
-      if (e.key === null || e.key === TANK_STORAGE_KEY) apply();
+      if (e.key !== null && e.key !== TANK_STORAGE_KEY && e.key !== TANK_GENERATION_KEY) return;
+      // 別タブの1回の保存で、水槽と世代の2つのイベントが続けて届く(順番や遅れは、あてにできない)。
+      // すでに表示している水槽と同じなら、新しい保存ではなく、その保存の知らせの残り。読み直すと、その間に押した
+      // 「ぜんぶ外す」を古い操作として捨ててしまう。世代だけ追いつかせる
+      // 世代を先に読む(水槽が同じと確かめられた読み取りに対応する世代だけを採る。あいだに別タブが保存しても、古い世代が残り、次の保存で衝突に気づける)
+      const gen = readGeneration();
+      if (e.key !== null && readRaw() === loadedRaw.current) {
+        baseGen.current = Math.max(baseGen.current, gen);
+        return;
+      }
+      rebase();
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, [slugKey]);
   const editPicks = (fn: (p: Picks) => Picks) => {
     touched.current = true;
+    ops.current.push({ kind: "picks", fn });
     setPicks(fn);
   };
   const editConfig = (patch: Partial<TankConfig>) => {
     touched.current = true;
+    ops.current.push({ kind: "config", patch });
     setConfig((c) => ({ ...c, ...patch }));
   };
   // 「ぜんぶ外す」は、選んだクラゲだけでなく、設定と水槽の名前も初期に戻す
   const clearAll = () => {
     touched.current = true;
+    ops.current.push({ kind: "clear" });
     // 図鑑に出ていない種も消す。すぐ選び直すと空の保存が走らず、古い hidden が新しい選択に混ざる
     hidden.current = {};
     setLeftover(false);
@@ -93,16 +141,32 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
     const t = setTimeout(() => {
       // 別タブの変更を読み込み直した(pending を捨てた)あとは、古い状態を書き戻さない
       if (pending.current !== snapshot) return;
-      persist(snapshot);
-      pending.current = null;
+      // 別タブが先に保存していたら、書かずに読み直す(やり直す操作があれば、状態が変わって、またここへ来る)
+      const result = persist(snapshot);
+      if (result === "conflict") {
+        rebase();
+        return;
+      }
+      // 保存できなかったときは、保存待ちを残す(書けるようになってから、ページを離れるときに保存できる)
+      if (result === "saved") pending.current = null;
     }, 300);
     return () => clearTimeout(t);
   }, [picks, config, restored]);
   useEffect(() => {
     const flush = () => {
       if (!pending.current) return;
-      persist(pending.current);
-      pending.current = null;
+      let result = persist(pending.current);
+      // 画面を離れるので、待たずにやり直した状態をすぐ保存する。やり直しの間にも別タブが保存したら、限られた回数だけ重ねてやり直す
+      for (let i = 0; i < FLUSH_RETRIES && result === "conflict"; i++) {
+        const next = rebase();
+        if (!next.redo) {
+          result = "saved";
+          break;
+        }
+        result = persist(next);
+      }
+      // 保存できなかった操作は、保存待ちに残す(画面が残る場合は、次のタイマーや離脱で、もう一度書ける)
+      if (result === "saved") pending.current = null;
     };
     // 別ページへの移動(アンマウント)と、タブを閉じる・戻るの両方で確定する
     window.addEventListener("pagehide", flush);
