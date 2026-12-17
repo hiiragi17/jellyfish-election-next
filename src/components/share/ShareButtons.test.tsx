@@ -56,6 +56,24 @@ describe("ShareButtons", () => {
     expect(screen.getByRole("status")).not.toHaveTextContent("コピーしました");
   });
 
+  it("前のコピーが遅れて終わっても、あとのコピーの失敗を上書きしない", async () => {
+    let finishFirst: () => void = () => {};
+    const writeText = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<void>((resolve) => (finishFirst = resolve)))
+      .mockRejectedValueOnce(new Error("denied"));
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    const { rerender } = render(<ShareButtons {...PROPS} copy />);
+    fireEvent.click(screen.getByRole("button", { name: /リンクをコピー/ }));
+    rerender(<ShareButtons {...PROPS} url="https://example.com/tank?t=2" copy />);
+    fireEvent.click(screen.getByRole("button", { name: /リンクをコピー/ }));
+    expect(await screen.findByRole("status")).toHaveTextContent("コピーできませんでした");
+    finishFirst();
+    await Promise.resolve();
+    expect(screen.getByRole("status")).toHaveTextContent("コピーできませんでした");
+    expect(screen.getByLabelText(/共有リンク/)).toHaveValue("https://example.com/tank?t=2");
+  });
+
   it("コピーできなかったときは、そのことを知らせる", async () => {
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: vi.fn().mockRejectedValue(new Error("denied")) } });
     render(<ShareButtons {...PROPS} copy />);

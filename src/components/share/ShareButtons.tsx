@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { xIntentUrl } from "@/lib/share/share";
 
 const noopSubscribe = () => () => {};
@@ -44,13 +44,17 @@ export function ShareButtons({ text, url, subject, className, copy }: ShareButto
   const [result, setResult] = useState<{ url: string; kind: "done" | "failed" } | null>(null);
   const copied = result?.url === url ? result.kind : null;
 
+  // 遅れて終わった前のコピーが、あとのコピーの結果を上書きしないように、最新の呼び出しだけ結果を書く
+  const latestCopy = useRef(0);
   async function copyLink() {
+    const id = ++latestCopy.current;
+    let kind: "done" | "failed" = "done";
     try {
       await navigator.clipboard.writeText(url);
-      setResult({ url, kind: "done" });
     } catch {
-      setResult({ url, kind: "failed" });
+      kind = "failed";
     }
+    if (id === latestCopy.current) setResult({ url, kind });
   }
 
   async function shareWithOs() {
