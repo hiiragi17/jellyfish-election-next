@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Jellyfish } from "@/components/jellyfish/Jellyfish";
+import { SpeciesKurage } from "@/components/jellyfish/SpeciesKurage";
 import type { RankingPageData } from "@/lib/vote/page-data";
 
 /** トップの TOP3。開票結果ページと同じ集計(開始済みの最新の回)から、上の3件だけ出す。 */
@@ -26,7 +26,7 @@ export function TopRanking({ data }: { data: RankingPageData }) {
                   {item.rank === 1 && center ? "第1位 センター" : `第${item.rank}位`}
                 </div>
                 <div className="rank-art">
-                  <Jellyfish color={item.color} tentacles={3} />
+                  <SpeciesKurage slug={item.slug} />
                 </div>
                 <div className="rank-name">
                   <Link href={`/vote/${item.slug}`} className="vote-name-link">
