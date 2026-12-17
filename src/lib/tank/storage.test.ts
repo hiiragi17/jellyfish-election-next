@@ -205,10 +205,12 @@ describe("保存の世代(#112)", () => {
     localStorage.setItem(TANK_STORAGE_KEY, JSON.stringify({ v: 1, picks: { mizukurage: 1 }, config: {} }));
     localStorage.setItem(TANK_GENERATION_KEY, "3");
     const getItem = Storage.prototype.getItem;
+    let fired = false;
     const spy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, key: string) {
       const value = getItem.call(this, key);
-      if (key === TANK_GENERATION_KEY) {
-        // 世代を読んだ直後に、旧版のタブが保存を終える
+      if (!fired && (key === TANK_GENERATION_KEY || key === TANK_STORAGE_KEY)) {
+        // 1つ目の読み取りの直後に、旧版のタブが保存を終える
+        fired = true;
         localStorage.setItem(TANK_STORAGE_KEY, JSON.stringify({ v: 1, picks: { akakurage: 2 }, config: {} }));
         localStorage.setItem(TANK_GENERATION_KEY, "4");
       }
