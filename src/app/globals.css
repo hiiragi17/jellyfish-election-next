@@ -408,6 +408,62 @@ body {
   background: var(--accent);
   color: var(--on-accent);
 }
+.site-menu-btn {
+  display: none;
+}
+@media (max-width: 640px) {
+  .site-header {
+    flex-wrap: nowrap;
+  }
+  .site-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .site-menu-btn svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+  .site-menu-btn:focus-visible {
+    outline: 3px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+  /* 閉じているあいだは、ナビを出さない(画面にも読み上げにも) */
+  .site-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 12px;
+    right: 12px;
+    padding: 8px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--dialog-bg);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  }
+  .site-menu.is-open {
+    display: block;
+  }
+  .site-nav {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+  .site-nav a {
+    display: flex;
+    width: 100%;
+    padding: 0 16px;
+  }
+}
 .site-logo:focus-visible,
 .site-nav a:focus-visible {
   outline: 3px solid var(--accent-text);
