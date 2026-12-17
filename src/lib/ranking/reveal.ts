@@ -2,7 +2,7 @@
  * 開票演出(#17)の発表順と間隔。サーバー(開票結果ページ)からも呼ぶので、クライアント部品とは分けておく。
  */
 
-export type RevealItem = { id: number; name: string; votes: number; color: string };
+export type RevealItem = { id: number; slug: string; name: string; votes: number; color: string };
 /** 同じ順位のクラゲ(同票なら複数)。発表は低い順位から */
 export type RevealGroup = { rank: number; items: RevealItem[] };
 
@@ -21,10 +21,10 @@ export const START_MS = 700;
  */
 export function revealGroups(items: (RevealItem & { rank: number })[]): RevealGroup[] {
   const byRank = new Map<number, RevealItem[]>();
-  for (const { rank, id, name, votes, color } of items) {
+  for (const { rank, id, slug, name, votes, color } of items) {
     if (rank > REVEAL_FROM_RANK || votes === 0) continue;
     // 画面に渡すのは発表に使う項目だけ
-    byRank.set(rank, [...(byRank.get(rank) ?? []), { id, name, votes, color }]);
+    byRank.set(rank, [...(byRank.get(rank) ?? []), { id, slug, name, votes, color }]);
   }
   return [...byRank.entries()].sort((a, b) => b[0] - a[0]).map(([rank, list]) => ({ rank, items: list }));
 }

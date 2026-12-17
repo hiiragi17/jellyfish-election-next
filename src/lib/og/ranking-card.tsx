@@ -3,7 +3,7 @@ import type { RankedJellyfish } from "@/lib/db/queries";
 import { SITE_NAME } from "@/lib/site";
 import type { RankingPageData } from "@/lib/vote/page-data";
 import { loadSubsetFont } from "./font";
-import { DEFAULT_COLOR, FONT_NAME, JellyfishArt, OG_SIZE } from "./parts";
+import { DEFAULT_COLOR, FONT_NAME, JellyfishArt, OG_SIZE, SpeciesArt } from "./parts";
 
 export const RANKING_OG_ALT = `${SITE_NAME}の開票結果カード(回の名前と上位3位のクラゲ・票数)`;
 
@@ -16,7 +16,7 @@ export type RankingCardContent = {
   open: boolean;
   total: number;
   /** 3位以内(同票は同順位)。多いときは MAX_ROWS まで */
-  rows: Pick<RankedJellyfish, "name" | "votes" | "rank" | "color">[];
+  rows: Pick<RankedJellyfish, "slug" | "name" | "votes" | "rank" | "color">[];
   /** 3位以内で、画像に載せきれなかった数 */
   more: number;
 };
@@ -31,7 +31,7 @@ export function rankingCardContent(data: RankingPageData): RankingCardContent {
     title: data.election.title,
     open: data.open,
     total: data.total,
-    rows: podium.slice(0, MAX_ROWS).map(({ name, votes, rank, color }) => ({ name, votes, rank, color })),
+    rows: podium.slice(0, MAX_ROWS).map(({ slug, name, votes, rank, color }) => ({ slug, name, votes, rank, color })),
     more: Math.max(0, podium.length - MAX_ROWS),
   };
 }
@@ -72,7 +72,7 @@ export function RankingCard({ withText, ...c }: RankingCardContent & { withText:
       }}
     >
       <div style={{ display: "flex", flex: "none", filter: "drop-shadow(0 0 24px rgba(255,255,255,0.55))" }}>
-        <JellyfishArt color={color} width={260} />
+        {c.rows[0] ? <SpeciesArt slug={c.rows[0].slug} width={260} /> : <JellyfishArt color={color} width={260} />}
       </div>
       {withText ? (
         <div

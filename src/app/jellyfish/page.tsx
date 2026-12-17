@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Jellyfish } from "@/components/jellyfish/Jellyfish";
+import { SpeciesKurage } from "@/components/jellyfish/SpeciesKurage";
 import { getZukanPageData } from "@/lib/cache/loaders";
 
 export const metadata: Metadata = {
@@ -48,7 +48,7 @@ export default async function ZukanPage() {
               <ul className="zukan-grid">
                 {g.items.map((j) => (
                   <li key={j.id} className="card zukan-card">
-                    <Jellyfish color={j.color} width={56} tentacles={3} animate={false} className="zukan-icon" />
+                    <SpeciesKurage slug={j.slug} width={56} still className="zukan-icon" />
                     <div className="zukan-body">
                       <h3 className="zukan-name">
                         <Link href={`/vote/${j.slug}`} className="zukan-link">
