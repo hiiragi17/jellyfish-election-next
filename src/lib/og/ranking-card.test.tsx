@@ -25,11 +25,11 @@ const cast = (jellyfishId: number, n: number) =>
     .insert(votes)
     .values(Array.from({ length: n }, (_, i) => ({ electionId: 1, jellyfishId, voterHash: `v${jellyfishId}-${i}`, ipHash: `i${jellyfishId}-${i}`, voterSlot: 1, ipSlot: 1 })));
 
-const ready = (items: { name: string; votes: number; rank: number }[], open = true) => ({
+const ready = (items: { name: string; votes: number; rank: number; slug?: string }[], open = true) => ({
   status: "ready" as const,
   election: { id: 1, slug: "now", title: "第1回", startsOn: "2000-01-01", endsOn: "2999-12-31", createdAt: new Date() },
   open,
-  items: items.map((i, n) => ({ ...i, id: n, slug: `s${n}`, summary: "", color: "#ff9ecb", imageFile: null, imageAlt: null })),
+  items: items.map((i, n) => ({ ...i, id: n, slug: i.slug ?? `s${n}`, summary: "", color: "#ff9ecb", imageFile: null, imageAlt: null })),
   total: items.reduce((s, i) => s + i.votes, 0),
   rounds: [],
   voting: open,
@@ -60,10 +60,17 @@ describe("開票結果の OGP 画像", () => {
   });
 
   it("1位のクラゲの絵は、水槽づくりと同じ種ごとの絵にする。順位がないときは汎用のクラゲ", () => {
-    const first = rankingCardContent(ready([{ name: "A", votes: 3, rank: 1 }]));
+    const first = rankingCardContent(
+      ready([
+        { name: "A", votes: 3, rank: 1, slug: "akakurage" },
+        { name: "B", votes: 1, rank: 2, slug: "mizukurage" },
+      ]),
+    );
     const html = renderToStaticMarkup(<RankingCard {...first} withText />);
     expect(html).not.toContain("var(--c)");
-    expect(html).toContain("stroke-width=\"2\""); // Kurage の傘(.bell と同じ値)
+    expect(html).toContain('d="M30 112 C30 52 66 20 100 20'); // 1位(アカクラゲ)の nettle の傘
+    expect(html).not.toContain('d="M14 120 C14 90 56 70'); // 2位(ミズクラゲ)の moon の傘は使わない
+    expect(html).not.toContain('d="M28 120 C28 56 66 20 100 20'); // 汎用クラゲでもない
     const none = renderToStaticMarkup(<RankingCard {...rankingCardContent({ status: "empty" })} withText />);
     expect(none).toContain('d="M28 120 C28 56 66 20 100 20'); // 汎用クラゲの傘
   });
