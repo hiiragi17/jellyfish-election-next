@@ -17,10 +17,11 @@ type Op = { kind: "picks"; fn: (p: Picks) => Picks } | { kind: "config"; patch: 
 // ページを離れるときの保存で、別タブとの衝突をやり直す最大の回数
 const FLUSH_RETRIES = 3;
 
-const STEPS: readonly { key: TankStep; label: string }[] = [
-  { key: "pick", label: "クラゲをえらぶ" },
-  { key: "tank", label: "水槽をととのえる" },
-  { key: "watch", label: "ながめる" },
+// short はスマホ幅だけで使う短い文言(CSS で出し分け。PC 幅は long のまま)
+const STEPS: readonly { key: TankStep; long: string; short: string }[] = [
+  { key: "pick", long: "クラゲをえらぶ", short: "えらぶ" },
+  { key: "tank", long: "水槽をととのえる", short: "ととのえる" },
+  { key: "watch", long: "ながめる", short: "ながめる" },
 ];
 
 /** 水槽づくり全体(#93)。手順の切り替えと、選んだクラゲの状態を持つ。 */
@@ -206,7 +207,8 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
             onClick={() => setStep(s.key)}
           >
             <b aria-hidden="true">{i + 1}</b>
-            {s.label}
+            <span className="tk-long">{s.long}</span>
+            <span className="tk-short">{s.short}</span>
           </button>
         ))}
       </nav>

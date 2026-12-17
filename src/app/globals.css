@@ -1947,6 +1947,7 @@ body:has(.tk-page) .ambient-layer{display:none}
 /* 水槽の名前の途中(「…水 / 槽」)で折り返さない */
 .tk-nobr{white-space:nowrap}
 .tk-steps{margin-top:24px;display:flex;flex-wrap:wrap;gap:12px}
+.tk-short{display:none}
 .tk-step{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 20px 0 8px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--muted);font:inherit;font-weight:700;font-size:1rem;cursor:pointer}
 .tk-step b{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--border);color:var(--text);font-size:.9375rem}
 .tk-step-on{color:var(--text);border-color:var(--accent);box-shadow:0 0 18px var(--glow)}
@@ -1990,8 +1991,12 @@ body:has(.tk-page) .ambient-layer{display:none}
 .tk-side-actions .btn:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
 .tk-stage{margin-top:32px}
 @media (max-width:600px){
-  .tk-step{min-height:44px;padding:0 14px 0 6px;font-size:.875rem}
-  .tk-step b{width:28px;height:28px}
+  /* スマホ幅でも、3つの手順を1行・等分に並べる。文言は短い版にする(#118) */
+  .tk-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .tk-step{justify-content:center;gap:6px;min-height:44px;padding:0 6px 0 4px;font-size:.875rem;white-space:nowrap}
+  .tk-step b{width:26px;height:26px;flex:none;font-size:.875rem}
+  .tk-long{display:none}
+  .tk-short{display:inline}
   .tk-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .tk-card{padding:10px 4px;border-radius:18px}
   .tk-side{padding:20px}
