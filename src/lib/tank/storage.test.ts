@@ -226,10 +226,18 @@ describe("保存の世代(#112)", () => {
     }
   });
 
-  it("v: 1 の記録の世代が、別キーの古い世代より優先される", () => {
-    saveTank(state, {}, 0);
-    localStorage.setItem(TANK_GENERATION_KEY, "9");
+  it("世代は、記録の世代と別キーの世代の大きいほう(旧版のタブの保存で、別キーだけが進んでも、新しい世代になる)", () => {
+    saveTank(state, {}, 0); // 記録 1・別キー 1
+    localStorage.setItem(TANK_GENERATION_KEY, "2"); // 旧版のタブが保存(記録の世代は 1 のまま)
+    expect(readGeneration()).toBe(2);
+    localStorage.setItem(TANK_GENERATION_KEY, "0"); // 別キーが書けなかったあと(記録のほうが大きい)
     expect(readGeneration()).toBe(1);
+  });
+
+  it("0 匹のときは、設定も既定に戻して保存する(最後の1匹を個別に外したときも、名前を残さない)", () => {
+    saveTank(state, {}, 0);
+    saveTank({ picks: {}, config: state.config }, {}, 1);
+    expect(loadTank(SLUGS).config).toEqual(DEFAULT_TANK_CONFIG);
   });
 
   it("readSnapshot は、世代と水槽の文字列と、読み込んだ水槽をそろえて返す", () => {

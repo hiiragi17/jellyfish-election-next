@@ -102,10 +102,13 @@ function readLegacyGeneration(): number {
   }
 }
 
-/** 保存の文字列に対応する世代。記録に世代があればそれ、なければ(昔の形式・旧版のタブが書いた保存・無い・壊れている)、昔のキーの世代(無ければ 0) */
+/**
+ * 保存の文字列に対応する世代。記録の世代と、昔のキーの世代の大きいほう(どちらも無ければ 0)。
+ * 旧版のタブが保存すると、記録には世代が入らず、昔のキーだけが進む。大きいほうを採れば、その保存も新しい世代として扱える
+ */
 function generationOf(raw: string | null, legacy: number): number {
   const record = parseRecord(raw);
-  return record !== null && record.gen !== null ? record.gen : legacy;
+  return Math.max(record?.gen ?? 0, legacy);
 }
 
 /** いま保存されている世代。無い・壊れているときは 0。 */
@@ -158,7 +161,9 @@ export function saveTank(state: TankState, hidden: Picks = {}, baseGen?: number)
     const total = totalOf(state.picks);
     const keep = total > 0 && total + totalOf(hidden) <= MAX_TOTAL;
     const picks = keep ? { ...hidden, ...state.picks } : state.picks;
-    const raw = serializeTank({ ...state, picks }, gen);
+    // 0 匹のときは、設定も既定に戻す(最後の1匹を個別に外したときも、名前などを残さない)
+    const config = total > 0 ? state.config : DEFAULT_TANK_CONFIG;
+    const raw = serializeTank({ picks, config }, gen);
     window.localStorage.setItem(TANK_STORAGE_KEY, raw);
     try {
       // 昔の世代のキーにも、同じ世代を書く(旧版のタブが開いたままでも、世代の衝突に気づけるように)。
