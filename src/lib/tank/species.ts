@@ -16,13 +16,14 @@ export const KURAGE_SHAPES = [
   "disc",
   "stalked",
   "frill",
+  "quad",
 ] as const;
 export type KurageShape = (typeof KURAGE_SHAPES)[number];
 
 /** 飾り(スペース区切りで `Kurage` の `deco` に渡す)。 */
 export const KURAGE_DECOS = [
   "stripes", "spots", "yolk", "mane", "many", "hair", "cross", "core", "glow", "lobes", "horns",
-  "tall", "flat", "dense", "rim-brown", "rim-violet",
+  "tall", "flat", "dense", "ruffle", "rim-brown", "rim-violet",
 ] as const;
 export type KurageDeco = (typeof KURAGE_DECOS)[number];
 
@@ -70,7 +71,7 @@ export const KURAGE_LOOKS: Readonly<Record<string, KurageLook>> = {
   sarushiakurage: { shape: "hydro", deco: ["tall"], size: 0, color: "#bfe3ff" },
   seawalnut: { shape: "comb", deco: ["lobes"], size: 1, color: "#bfe9d9" },
   solida: { shape: "moon", deco: [], size: 2, color: "#e6d3f5" },
-  tamakurage: { shape: "hydro", deco: [], size: 0, color: "#ffe0b8" },
+  tamakurage: { shape: "quad", deco: [], size: 1, color: "#ffe0b8" },
   chichukaibenikurage: { shape: "hydro", deco: ["core"], size: 0, color: "#f07c8c" },
   choukurage: { shape: "comb", deco: ["lobes"], size: 2, color: "#e8c8ff" },
   tsunokurage: { shape: "comb", deco: ["horns"], size: 1, color: "#d0f0f0" },
@@ -81,8 +82,8 @@ export const KURAGE_LOOKS: Readonly<Record<string, KurageLook>> = {
   habukurage: { shape: "box", deco: ["many"], size: 2, color: "#d9e6f2" },
   pulmo: { shape: "root", deco: ["rim-violet"], size: 3, color: "#a8e0f0" },
   higasakurage: { shape: "stalked", deco: [], size: 0, color: "#e8a060" },
-  hizenkurage: { shape: "root", deco: [], size: 3, color: "#d8e8f0" },
-  bizenkurage: { shape: "root", deco: [], size: 3, color: "#e8c08a" },
+  hizenkurage: { shape: "root", deco: ["ruffle"], size: 3, color: "#d8e8f0" },
+  bizenkurage: { shape: "root", deco: ["ruffle"], size: 3, color: "#e8c08a" },
   hitodamakurage: { shape: "nettle", deco: [], size: 2, color: "#a8c8ff" },
   plocamiaseanettle: { shape: "nettle", deco: ["mane"], size: 3, color: "#f0b8d0" },
   mamizukurage: { shape: "hydro", deco: ["flat"], size: 0, color: "#b8e6c8" },

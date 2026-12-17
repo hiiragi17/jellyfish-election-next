@@ -3,7 +3,7 @@ import type { KurageShape } from "@/lib/tank/species";
 
 /**
  * 水槽・選択カード・紹介カード・図鑑・開票結果・OGP 画像で共通に使うクラゲの絵(#90, #111)。
- * 形は `design/mock/Kurage.dc.html` と同じ。12 種類を `shape` で切り替える。
+ * 形は `design/mock/Kurage.dc.html` と同じ。13 種類を `shape` で切り替える。
  * 装飾の SVG なので `aria-hidden`。名前は、囲む `<button>` などの側で付ける。
  *
  * `staticArt` を付けると、CSS(クラス・変数・アニメーション)に頼らない静止の SVG になる。
@@ -135,6 +135,9 @@ export function Kurage({ shape, color, deco = "", still = false, staticArt = fal
             <circle {...k("lump")} cx="84" cy="196" r="13" /><circle {...k("lump")} cx="116" cy="196" r="13" /><circle {...k("lump")} cx="100" cy="222" r="14" />
             <path {...k("arm", sw(6))} d="M86 206 C80 230 92 246 86 262 M114 206 C120 230 108 246 114 262" />
           </g>
+          <g opacity={has("ruffle")}>
+            <g {...k("sw", delay("-.7s"))}><path {...k("arm", sw(5))} d="M70 150 C40 176 64 206 44 238 C38 250 52 262 60 252 M130 150 C160 176 136 206 156 238 C162 250 148 262 140 252 M88 160 C76 196 96 220 82 252 M112 160 C124 196 104 220 118 252" /></g>
+          </g>
           <g {...k("pl")}>
             <path {...k("bell")} d="M32 114 C32 52 66 24 100 24 C134 24 168 52 168 114 C140 124 60 124 32 114 Z" />
             <path {...k(undefined, { fill: "none", strokeWidth: 9, strokeLinecap: "round" })} opacity={rimO} d="M34 112 C60 124 140 124 166 112" stroke={rimColor} />
@@ -255,6 +258,19 @@ export function Kurage({ shape, color, deco = "", still = false, staticArt = fal
             <path d="M30 110 C60 120 140 120 170 110" {...k(undefined, { fill: "none", stroke: "#a0703a", strokeWidth: 4, strokeLinecap: "round", opacity: 0.7 })} />
             <circle opacity={has("yolk")} cx="100" cy="80" r="24" {...k(undefined, { fill: "#f5a623", fillOpacity: 0.9, stroke: "rgba(255,255,255,.7)", strokeWidth: 2 })} />
             <ellipse cx="70" cy="62" rx="16" ry="7" transform="rotate(-20 70 62)" {...k(undefined, { fill: "#fff", opacity: 0.45 })} />
+          </g>
+        </svg>
+      );
+    case "quad":
+      // タマクラゲ: 真上から見た丸い傘。四隅に触手の根元のこぶ、中央に十字の生殖腺
+      return (
+        <svg {...svgProps}>
+          <g {...k("pl")}>
+            <circle {...k("bell")} cx="100" cy="140" r="78" />
+            <g {...k("sw", delay("-.4s"))}><path {...k("tn", sw(2.4))} d="M52 92 C30 70 22 52 26 30 M148 92 C170 70 178 52 174 30 M52 188 C30 210 22 228 26 250 M148 188 C170 210 178 228 174 250" /></g>
+            <circle {...k("mark")} cx="52" cy="92" r="9" /><circle {...k("mark")} cx="148" cy="92" r="9" /><circle {...k("mark")} cx="52" cy="188" r="9" /><circle {...k("mark")} cx="148" cy="188" r="9" />
+            <ellipse {...k("lump")} cx="100" cy="140" rx="30" ry="30" />
+            <path {...k(undefined, { fill: "none", stroke: "#fff", strokeWidth: 3, strokeLinecap: "round", opacity: 0.6 })} d="M100 118 L100 162 M78 140 L122 140" />
           </g>
         </svg>
       );
