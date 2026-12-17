@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import { TankMaker } from "./TankMaker";
 
@@ -17,6 +17,9 @@ function openWatch() {
   fireEvent.click(within(nav).getByRole("button", { name: /ながめる/ }));
   return container;
 }
+
+// 保存(#96)が次のテストに残らないようにする
+beforeEach(() => localStorage.clear());
 
 describe("手順3「ながめる」と紹介カード", () => {
   it("slug が constructor のクラゲを選んでいなくても、ながめるの一覧や匹数に混ざらない", () => {

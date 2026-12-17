@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { StrictMode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import { TankMaker } from "./TankMaker";
 
@@ -14,6 +15,9 @@ const LIST = [
 ];
 // 一覧のカードだけ(トレーの「◯◯を1匹ふやす」と区別する)
 const card = (name: string) => within(screen.getByRole("region", { name: "クラゲの一覧" })).getByRole("button", { name: new RegExp(name) });
+
+// 保存(#96)が次のテストに残らないようにする
+beforeEach(() => localStorage.clear());
 
 describe("TankMaker 手順1「クラゲをえらぶ」", () => {
   it("最初はクラゲが 0 匹で、手順 2・3 は押せない", () => {
@@ -91,6 +95,178 @@ describe("TankMaker 手順1「クラゲをえらぶ」", () => {
   });
 });
 
+describe("TankMaker の保存(#96)", () => {
+  it("保存した中身を、表示したあとで復元する", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 2, gone: 1 }, config: { shape: "tall" } }));
+    render(<TankMaker jellyfishes={LIST} />);
+    expect(card("アカクラゲ")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("×2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "アカクラゲを1匹ふやす" })).toBeInTheDocument();
+  });
+
+  it("開発時の Strict Mode(2回マウント)でも、保存した水槽が消えない", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 2 }, config: { shape: "tall" } }));
+    render(
+      <StrictMode>
+        <TankMaker jellyfishes={LIST} />
+      </StrictMode>,
+    );
+    expect(card("アカクラゲ")).toHaveAttribute("aria-pressed", "true");
+    expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!)).toMatchObject({ picks: { akakurage: 2 } });
+  });
+
+  it("壊れた保存でも落ちずに、空の状態から始まる", () => {
+    localStorage.setItem("jellyfish-election:tank", "{こわれた");
+    render(<TankMaker jellyfishes={LIST} />);
+    expect(card("ミズクラゲ")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("変更すると少しあとに保存され、「ぜんぶ外す」で消える", () => {
+    vi.useFakeTimers();
+    try {
+      render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(card("ミズクラゲ"));
+      act(() => void vi.advanceTimersByTime(400));
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!)).toMatchObject({ v: 1, picks: { mizukurage: 1 } });
+      fireEvent.click(screen.getByRole("button", { name: "ぜんぶ外す" }));
+      act(() => void vi.advanceTimersByTime(400));
+      expect(localStorage.getItem("jellyfish-election:tank")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("保存の待ち時間のうちにページを離れても、最後の変更が残る", () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(card("ミズクラゲ"));
+      unmount();
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!)).toMatchObject({ picks: { mizukurage: 1 } });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("「ぜんぶ外す」の直後にページを離れても、保存が消える", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 2 }, config: {} }));
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(screen.getByRole("button", { name: "ぜんぶ外す" }));
+      unmount();
+      expect(localStorage.getItem("jellyfish-election:tank")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("操作していなければ、復元しただけでは保存を書き換えない(古いカタログで開いても、見えない種が消えない)", () => {
+    const raw = JSON.stringify({ v: 1, picks: { akakurage: 2, shinshu: 1 }, config: { shape: "tall" } });
+    localStorage.setItem("jellyfish-election:tank", raw);
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(<TankMaker jellyfishes={LIST} />);
+      act(() => void vi.advanceTimersByTime(400));
+      unmount();
+      expect(localStorage.getItem("jellyfish-election:tank")).toBe(raw);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("別のタブで「ぜんぶ外す」をしたら、このタブも空になり、設定を変えても古い中身を書き戻さない", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 2 }, config: {} }));
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(<TankMaker jellyfishes={LIST} />);
+      expect(card("アカクラゲ")).toHaveAttribute("aria-pressed", "true");
+      // 別のタブが保存を消した
+      localStorage.removeItem("jellyfish-election:tank");
+      act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "jellyfish-election:tank", newValue: null })));
+      expect(card("アカクラゲ")).toHaveAttribute("aria-pressed", "false");
+      act(() => void vi.advanceTimersByTime(400));
+      unmount();
+      expect(localStorage.getItem("jellyfish-election:tank")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("別のタブで消された直後に、動き出していた保存タイマーが古い中身を書き戻さない", () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(card("ミズクラゲ"));
+      // 別のタブが消した。画面への反映(commit)より先に、タイマーが満了する順番を作る
+      act(() => {
+        localStorage.removeItem("jellyfish-election:tank");
+        window.dispatchEvent(new StorageEvent("storage", { key: "jellyfish-election:tank", newValue: null }));
+        vi.advanceTimersByTime(400);
+      });
+      expect(localStorage.getItem("jellyfish-election:tank")).toBeNull();
+      unmount();
+      expect(localStorage.getItem("jellyfish-election:tank")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("図鑑に出ていない種は、操作して保存し直しても消えない", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 2, shinshu: 1 }, config: {} }));
+    vi.useFakeTimers();
+    try {
+      render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(card("ミズクラゲ"));
+      act(() => void vi.advanceTimersByTime(400));
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!).picks).toEqual({ akakurage: 2, shinshu: 1, mizukurage: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("「ぜんぶ外す」をしたら、設定と水槽の名前も初期に戻り、次に選んでも古い名前は保存されない", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 2 }, config: { shape: "round", name: "ゆらゆら" } }));
+    vi.useFakeTimers();
+    try {
+      render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(screen.getByRole("button", { name: "ぜんぶ外す" }));
+      fireEvent.click(card("ミズクラゲ"));
+      act(() => void vi.advanceTimersByTime(400));
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!)).toMatchObject({ picks: { mizukurage: 1 }, config: { name: "", shape: "wide" } });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("「ぜんぶ外す」で、図鑑に出ていない種も消える。すぐ選び直しても復活しない", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { akakurage: 2, shinshu: 1 }, config: {} }));
+    vi.useFakeTimers();
+    try {
+      render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(screen.getByRole("button", { name: "ぜんぶ外す" }));
+      // 空の状態の保存タイマーが動く前に選び直す(タイマーは取り消される)
+      fireEvent.click(card("ミズクラゲ"));
+      act(() => void vi.advanceTimersByTime(400));
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!).picks).toEqual({ mizukurage: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("タブを閉じる(pagehide)ときも確定する", () => {
+    vi.useFakeTimers();
+    try {
+      render(<TankMaker jellyfishes={LIST} />);
+      fireEvent.click(card("ミズクラゲ"));
+      window.dispatchEvent(new Event("pagehide"));
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!)).toMatchObject({ picks: { mizukurage: 1 } });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("TankMaker の slug が Object.prototype のキーと同じとき", () => {
   it("constructor という slug のクラゲは、選ぶまでトレーにも匹数にも出ない", () => {
     render(<TankMaker jellyfishes={[J("constructor", "コンストラクタクラゲ", "鉢虫綱"), ...LIST]} />);
@@ -127,6 +303,46 @@ describe("TankMaker のフォーカスと通知", () => {
     minus.focus();
     fireEvent.click(minus);
     expect(minus).toHaveFocus();
+  });
+
+  it("保存の種がすべて図鑑になくても、「ぜんぶ外す」で保存を消せる", () => {
+    vi.useFakeTimers();
+    try {
+      localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { gone: 2 }, config: { name: "ゆらゆら" } }));
+      render(<TankMaker jellyfishes={LIST} />);
+      const clear = screen.getByRole("button", { name: "ぜんぶ外す" });
+      expect(clear).toBeEnabled();
+      fireEvent.click(clear);
+      act(() => void vi.advanceTimersByTime(400));
+      expect(localStorage.getItem("jellyfish-election:tank")).toBeNull();
+      expect(screen.getByRole("button", { name: "ぜんぶ外す" })).toBeDisabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("最後の1匹を外しても名前と設定は残り、「ぜんぶ外す」で初期に戻せる", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    const nav = screen.getByRole("navigation", { name: "水槽づくりの手順" });
+    fireEvent.click(card("ミズクラゲ"));
+    fireEvent.click(within(nav).getByRole("button", { name: /水槽をととのえる/ }));
+    fireEvent.change(screen.getByLabelText("水槽の名前"), { target: { value: "ゆらゆら" } });
+    fireEvent.click(within(nav).getByRole("button", { name: /クラゲをえらぶ/ }));
+    fireEvent.click(card("ミズクラゲ"));
+    // 0 匹でも、名前が残っているあいだは押せる
+    const clear = screen.getByRole("button", { name: "ぜんぶ外す" });
+    expect(clear).toBeEnabled();
+    fireEvent.click(clear);
+    expect(screen.getByRole("button", { name: "ぜんぶ外す" })).toBeDisabled();
+    // 選び直すと、名前は初期に戻っている
+    fireEvent.click(card("ミズクラゲ"));
+    fireEvent.click(within(nav).getByRole("button", { name: /水槽をととのえる/ }));
+    expect(screen.getByLabelText("水槽の名前")).toHaveValue("");
+  });
+
+  it("名前も設定も初期のままで 0 匹なら、「ぜんぶ外す」は押せない", () => {
+    render(<TankMaker jellyfishes={LIST} />);
+    expect(screen.getByRole("button", { name: "ぜんぶ外す" })).toBeDisabled();
   });
 
   it("「ぜんぶ外す」を押すと、フォーカスはトレーの見出しへ移る", () => {

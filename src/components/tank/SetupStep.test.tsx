@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { TankJellyfish } from "@/lib/tank/page-data";
 import { TankMaker } from "./TankMaker";
 
@@ -16,6 +16,9 @@ function openSetup() {
 }
 const tank = (c: HTMLElement) => c.querySelector(".tk-tank") as HTMLElement;
 const settings = () => within(screen.getByRole("complementary", { name: "水槽の設定" }));
+
+// 保存(#96)が次のテストに残らないようにする
+beforeEach(() => localStorage.clear());
 
 describe("手順2「水槽をととのえる」", () => {
   it("水槽のプレビューと設定が出る。名前の入力欄に label がある", () => {

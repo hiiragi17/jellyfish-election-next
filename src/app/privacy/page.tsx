@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { IP_HOURLY_CAP, VOTER_DAILY_CAP, VOTER_INTERVAL_SEC } from "@/lib/comments/limits";
 import { THEME_STORAGE_KEY } from "@/lib/theme/resolve";
+import { TANK_STORAGE_KEY } from "@/lib/tank/storage";
 import { IP_BURST_CAP, IP_DAILY_CAP } from "@/lib/vote/cast";
 import { VOTER_COOKIE } from "@/lib/vote/handler";
 
@@ -97,6 +98,13 @@ export default function PrivacyPage() {
       </section>
 
       <section className="legal-section">
+        <h2>水槽づくりの保存</h2>
+        <p>
+          「水槽をつくる」で選んだクラゲと水槽の設定(名前を含む)は、そのブラウザの localStorage(<code>{TANK_STORAGE_KEY}</code>)にだけ保存します。サーバーへは送らず、運営者にも見えません。ブラウザの設定で消すか、「ぜんぶ外す」を押すと消えます。
+        </p>
+      </section>
+
+      <section className="legal-section">
         <h2>サイトを動かしているサービス</h2>
         <p>
           サイトは Vercel、データベースは Neon で動かしています。これらのサービスが、運営のためにアクセスの記録をとることがあります。
@@ -127,7 +135,7 @@ export default function PrivacyPage() {
         <p>扱う情報が変わったときは、このページを書き直して知らせます。</p>
       </section>
 
-      <p className="legal-date">2026年12月8日 制定 / 2026年12月12日 改定(コメントについて追加) / 2026年12月13日 改定(アクセス解析・コメントのブロックについて追加)</p>
+      <p className="legal-date">2026年12月8日 制定 / 2026年12月12日 改定(コメントについて追加) / 2026年12月13日 改定(アクセス解析・コメントのブロックについて追加) / 2026年12月15日 改定(水槽づくりの保存について追加)</p>
     </main>
   );
 }
