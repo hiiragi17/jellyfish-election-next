@@ -28,6 +28,28 @@ describe("共有リンクの作成と解読", () => {
     expect(decodeShare(encodeShare(s, CATALOG), CATALOG)).toEqual(s);
   });
 
+  it("名前が空のリンクは、末尾を「.」にしない(X などはリンクの末尾の「.」を切ることがある)", () => {
+    const s = { picks: { mizukurage: 1, akakurage: 1 }, config: DEFAULT_TANK_CONFIG };
+    const t = encodeShare(s, CATALOG)!;
+    expect(t.endsWith(".")).toBe(false);
+    expect(t.split(".")).toHaveLength(3);
+    expect(tankShareUrl("https://x.test", s, CATALOG)!.endsWith(".")).toBe(false);
+    // 名前があるときも、「.」で終わらない(名前は base64url の文字だけ)
+    const named = encodeShare({ ...s, config: { ...s.config, name: "a.b/c" } }, CATALOG)!;
+    expect(named.endsWith(".")).toBe(false);
+  });
+
+  it("末尾に「.」が1つあっても、なくても読める(古い形・切られた・足されたリンク)", () => {
+    const s = { picks: { mizukurage: 1 }, config: { ...DEFAULT_TANK_CONFIG, name: "" } };
+    const t = encodeShare(s, CATALOG)!;
+    expect(decodeShare(t, CATALOG)).toEqual(s);
+    expect(decodeShare(`${t}.`, CATALOG)).toEqual(s);
+    const named = { ...s, config: { ...s.config, name: "うみ" } };
+    const tn = encodeShare(named, CATALOG)!;
+    expect(decodeShare(tn, CATALOG)).toEqual(named);
+    expect(decodeShare(`${tn}.`, CATALOG)).toEqual(named);
+  });
+
   it("クラゲが1匹もないときは、リンクを作らない", () => {
     expect(encodeShare({ picks: {}, config: DEFAULT_TANK_CONFIG }, CATALOG)).toBeNull();
     expect(tankShareUrl("https://x.test", { picks: {}, config: DEFAULT_TANK_CONFIG }, CATALOG)).toBeNull();
@@ -53,8 +75,10 @@ describe("共有リンクの作成と解読", () => {
     ["空", ""],
     ["途中まで", "x"],
     ["古い形", "1.0000.mizukurage~1."],
-    ["区切りが足りない", `2.0000.${item(1, 1)}`],
+    ["区切りが足りない", `2.0000`],
     ["区切りが多い", `2.0000.${item(1, 1)}..`],
+    ["区切りが多い(3つ)", `2.0000.${item(1, 1)}...`],
+    ["区切りが多い(名前つき)", `2.0000.${item(1, 1)}.YQ..`],
     ["設定が短い", `2.000.${item(1, 1)}.`],
     ["クラゲが読めない", "2.0000.%%.".concat("")],
     ["同じ種が2回", `2.0000.${item(1, 1)}-${item(1, 2)}.`],
