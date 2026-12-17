@@ -20,7 +20,7 @@ export function nextBubbleDelay(rate: number, random: number): number {
 
 /** 音量 0〜100 を、出力のゲインにする。 */
 export function masterLevel(volume: number): number {
-  return (Math.min(100, Math.max(0, volume)) / 100) * 0.7;
+  return Math.min(100, Math.max(0, volume)) / 100;
 }
 
 export type BubbleSettings = { bubbles: BubbleLevel; airStone: boolean };
@@ -38,6 +38,11 @@ const contextCtor = (): AudioContextCtor | undefined =>
 
 export const soundSupported = (): boolean => contextCtor() !== undefined;
 
+// iOS の Safari・Chrome は、Web Audio を消音スイッチ(マナーモード)で消す。"playback" にすると、消音でも鳴る(iOS 17 以降。ない環境では何もしない)
+type AudioSessionLike = { type: string };
+const audioSession = (): AudioSessionLike | undefined =>
+  typeof navigator === "undefined" ? undefined : (navigator as unknown as { audioSession?: AudioSessionLike }).audioSession;
+
 /**
  * 音を始める(ボタンを押したときに呼ぶ。自動再生の制限に合わせるため)。
  * `getBubbles` は泡の鳴らし方を決めるたびに呼ぶので、水槽の設定を変えるとすぐ音にも反映される。
@@ -45,7 +50,35 @@ export const soundSupported = (): boolean => contextCtor() !== undefined;
 export function startTankSound(getBubbles: () => BubbleSettings, volume: number): TankSound | null {
   const AC = contextCtor();
   if (!AC) return null;
-  const ctx = new AC();
+  const session = audioSession();
+  const sessionBefore = session?.type;
+  const restoreSession = () => {
+    try {
+      if (session && sessionBefore !== undefined) session.type = sessionBefore;
+    } catch {
+      // 戻せないときは、そのまま
+    }
+  };
+  try {
+    if (session) session.type = "playback";
+  } catch {
+    // 対応していない値のときは、そのまま続ける
+  }
+  let ctx: AudioContext | undefined;
+  try {
+    ctx = new AC();
+    return buildSound(ctx, getBubbles, volume, restoreSession);
+  } catch (e) {
+    // 始められなかったときは、呼び出し側に止める手段が渡らない。ここで、音の設定と作りかけの context を元に戻す
+    restoreSession();
+    void ctx?.close().catch(() => undefined);
+    throw e;
+  }
+}
+
+function buildSound(ctx: AudioContext, getBubbles: () => BubbleSettings, volume: number, restoreSession: () => void): TankSound {
+  // 作った直後に suspended や interrupted のままだと無音になる。ボタンを押した操作の中で、明示して動かす
+  void ctx.resume?.().catch(() => undefined);
   const master = ctx.createGain();
   master.gain.value = masterLevel(volume);
   master.connect(ctx.destination);
@@ -66,7 +99,7 @@ export function startTankSound(getBubbles: () => BubbleSettings, volume: number)
   lp.type = "lowpass";
   lp.frequency.value = 420;
   const water = ctx.createGain();
-  water.gain.value = 0.32;
+  water.gain.value = 0.5;
   const lfo = ctx.createOscillator();
   lfo.frequency.value = 0.11;
   const lfoAmt = ctx.createGain();
@@ -76,15 +109,37 @@ export function startTankSound(getBubbles: () => BubbleSettings, volume: number)
   noise.start();
   lfo.start();
 
+  // 水のざわめき: 低い音だけだと、スマホの小さなスピーカーでは聞こえない。中くらいの音(800Hz あたり)のノイズを、ごく小さく重ねる
+  const hissBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const hd = hissBuf.getChannelData(0);
+  for (let i = 0; i < len; i++) hd[i] = (Math.random() * 2 - 1) * 0.5;
+  const hiss = ctx.createBufferSource();
+  hiss.buffer = hissBuf;
+  hiss.loop = true;
+  const bp = ctx.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.value = 800;
+  bp.Q.value = 0.5;
+  const hissGain = ctx.createGain();
+  hissGain.gain.value = 0.55;
+  const hissLfo = ctx.createOscillator();
+  hissLfo.frequency.value = 0.07;
+  const hissLfoAmt = ctx.createGain();
+  hissLfoAmt.gain.value = 0.2;
+  hissLfo.connect(hissLfoAmt).connect(hissGain.gain);
+  hiss.connect(bp).connect(hissGain).connect(master);
+  hiss.start();
+  hissLfo.start();
+
   const pop = (small: boolean) => {
     const t = ctx.currentTime + 0.01;
-    const f0 = small ? 600 + Math.random() * 500 : 220 + Math.random() * 380;
+    const f0 = small ? 700 + Math.random() * 500 : 320 + Math.random() * 400;
     const osc = ctx.createOscillator();
     osc.type = "sine";
     osc.frequency.setValueAtTime(f0, t);
     osc.frequency.exponentialRampToValueAtTime(f0 * (small ? 2 : 2.6), t + 0.07);
     const g = ctx.createGain();
-    const peak = (small ? 0.05 : 0.12) * (0.6 + Math.random() * 0.4);
+    const peak = (small ? 0.1 : 0.25) * (0.6 + Math.random() * 0.4);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(peak, t + 0.006);
     g.gain.exponentialRampToValueAtTime(0.0001, t + (small ? 0.06 : 0.11));
@@ -121,6 +176,7 @@ export function startTankSound(getBubbles: () => BubbleSettings, volume: number)
       stopped = true;
       clearTimeout(timer);
       void ctx.close().catch(() => undefined);
+      restoreSession();
     },
   };
 }

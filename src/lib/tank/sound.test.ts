@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { bubbleRate, masterLevel, nextBubbleDelay } from "./sound";
+import { describe, expect, it, vi } from "vitest";
+import { bubbleRate, masterLevel, nextBubbleDelay, startTankSound } from "./sound";
 
 describe("泡の音の回数", () => {
   it("泡の量: なし 0 / すこし 0.7 / たくさん 3 回/秒", () => {
@@ -20,11 +20,53 @@ describe("泡の音の回数", () => {
     expect(nextBubbleDelay(100, 0)).toBe(60);
   });
 
-  it("音量は 0〜100 を 0〜0.7 にし、範囲の外は丸める", () => {
+  it("音量は 0〜100 を 0〜1 にし、範囲の外は丸める", () => {
     expect(masterLevel(0)).toBe(0);
-    expect(masterLevel(100)).toBeCloseTo(0.7);
-    expect(masterLevel(60)).toBeCloseTo(0.42);
-    expect(masterLevel(300)).toBeCloseTo(0.7);
+    expect(masterLevel(100)).toBeCloseTo(1);
+    expect(masterLevel(60)).toBeCloseTo(0.6);
+    expect(masterLevel(300)).toBeCloseTo(1);
     expect(masterLevel(-5)).toBe(0);
+  });
+});
+
+describe("startTankSound の失敗(#100)", () => {
+  it("AudioContext を作れなかったら、audioSession を元に戻して、そのまま失敗を返す", () => {
+    const session = { type: "auto" };
+    Object.defineProperty(navigator, "audioSession", { configurable: true, value: session });
+    class Broken {
+      constructor() {
+        throw new Error("too many contexts");
+      }
+    }
+    vi.stubGlobal("AudioContext", Broken);
+    try {
+      expect(() => startTankSound(() => ({ bubbles: "some", airStone: false }), 60)).toThrow("too many contexts");
+      expect(session.type).toBe("auto");
+    } finally {
+      vi.unstubAllGlobals();
+      delete (navigator as unknown as { audioSession?: unknown }).audioSession;
+    }
+  });
+
+  it("始める途中で失敗したら、作りかけの context を閉じて、audioSession を元に戻す", () => {
+    const session = { type: "auto" };
+    Object.defineProperty(navigator, "audioSession", { configurable: true, value: session });
+    const close = vi.fn(() => Promise.resolve());
+    class HalfBuilt {
+      close = close;
+      resume = () => Promise.resolve();
+      createGain() {
+        throw new Error("no memory");
+      }
+    }
+    vi.stubGlobal("AudioContext", HalfBuilt);
+    try {
+      expect(() => startTankSound(() => ({ bubbles: "some", airStone: false }), 60)).toThrow("no memory");
+      expect(session.type).toBe("auto");
+      expect(close).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+      delete (navigator as unknown as { audioSession?: unknown }).audioSession;
+    }
   });
 });
