@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_TANK_CONFIG, DEFAULT_TANK_NAME, isDefaultConfig, tankTitle, type TankConfig } from "@/lib/tank/config";
 import type { TankJellyfish } from "@/lib/tank/page-data";
-import { readRaw, readSnapshot, saveTank, TANK_STORAGE_KEY } from "@/lib/tank/storage";
+import { readSnapshot, saveTank, TANK_GENERATION_KEY, TANK_STORAGE_KEY } from "@/lib/tank/storage";
 import { add, remove, totalOf, type Picks } from "@/lib/tank/selection";
 import { PickStep } from "./PickStep";
 import { SetupStep } from "./SetupStep";
@@ -98,10 +98,16 @@ export function TankMaker({ jellyfishes }: { jellyfishes: readonly TankJellyfish
     setRestored(true);
     // 別のタブで保存が変わった(「ぜんぶ外す」を含む)ら、このタブの中身も追いつかせる
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== null && e.key !== TANK_STORAGE_KEY) return;
+      if (e.key !== null && e.key !== TANK_STORAGE_KEY && e.key !== TANK_GENERATION_KEY) return;
       // すでに表示している保存と同じなら、新しい保存ではなく、遅れて届いた知らせ。読み直すと、その間に押した
-      // 「ぜんぶ外す」を古い操作として捨ててしまう(保存のたびに世代が変わるので、別タブの保存は同じ文字列にならない)
-      if (e.key !== null && readRaw() === loadedRaw.current) return;
+      // 「ぜんぶ外す」を古い操作として捨ててしまう(保存のたびに世代が変わるので、新版のタブの保存は同じ文字列にならない)。
+      // 旧版のタブが同じ内容を保存し直すと、水槽は同じまま別キーの世代だけが進む。世代だけ追いつかせる
+      // (世代を先に読む。確かめるあいだに別タブが保存しても、古い世代が残り、次の保存で衝突に気づける)
+      const { gen, raw } = readSnapshot(known.current);
+      if (e.key !== null && raw === loadedRaw.current) {
+        baseGen.current = Math.max(baseGen.current, gen);
+        return;
+      }
       rebase();
     };
     window.addEventListener("storage", onStorage);

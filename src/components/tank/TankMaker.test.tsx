@@ -281,6 +281,23 @@ describe("TankMaker の保存(#96)", () => {
     }
   });
 
+  it("旧版のタブが同じ内容を保存し直して、別キーの世代だけが進んでも、そのあとに押した「ぜんぶ外す」を捨てない(#114)", () => {
+    localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, picks: { mizukurage: 2 }, config: {} }));
+    vi.useFakeTimers();
+    try {
+      render(<TankMaker jellyfishes={LIST} />);
+      // 旧版のタブが、同じ内容を保存した(水槽は同じ文字列のまま、世代だけが進む)
+      localStorage.setItem("jellyfish-election:tank:gen", "1");
+      act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "jellyfish-election:tank:gen", newValue: "1" })));
+      fireEvent.click(screen.getByRole("button", { name: "ぜんぶ外す" }));
+      expect(card("ミズクラゲ")).toHaveAttribute("aria-pressed", "false");
+      act(() => void vi.advanceTimersByTime(400));
+      expect(saved()).toMatchObject({ gen: 2, picks: {} });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("少し待ってからの保存が失敗しても、保存待ちは残り、書けるようになってからページを離れるときに保存する(#112)", () => {
     vi.useFakeTimers();
     const setItem = Storage.prototype.setItem;
