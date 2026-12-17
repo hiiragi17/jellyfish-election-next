@@ -50,6 +50,10 @@ describe("ShareButtons", () => {
     render(<ShareButtons {...PROPS} copy />);
     fireEvent.click(screen.getByRole("button", { name: /リンクをコピー/ }));
     expect(await screen.findByRole("status")).toHaveTextContent("コピーできませんでした");
+    // 手でコピーできるように、リンクを読み取り専用の入力欄に出す
+    const field = screen.getByRole("textbox", { name: "共有リンク(ミズクラゲ)" });
+    expect(field).toHaveValue(PROPS.url);
+    expect(field).toHaveAttribute("readonly");
   });
 
   it("copy がなければ、コピーのボタンを出さない", () => {

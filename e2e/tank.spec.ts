@@ -219,6 +219,16 @@ test("壊れた共有リンク・知らないクラゲだけのリンクは、�
   }
 });
 
+test("コピーできないときは、リンクを入力欄に出して手でコピーできる", async ({ page }) => {
+  const path = await shareHref(page);
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("denied")) }, configurable: true }));
+  await page.getByRole("button", { name: /リンクをコピー/ }).click();
+  const field = page.getByRole("textbox", { name: /共有リンク/ });
+  await expect(field).toBeVisible();
+  expect((await field.inputValue()).endsWith(path)).toBe(true);
+  await expectNoOverflow(page);
+});
+
 test("リンクをコピーすると、共有リンクがクリップボードに入る", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const path = await shareHref(page);

@@ -78,8 +78,11 @@ export function ShareButtons({ text, url, subject, className, copy }: ShareButto
             リンクをコピー<span className="sr-only">する({subject})</span>
           </button>
           <span className="share-status" role="status">
-            {copied === "done" ? "リンクをコピーしました" : copied === "failed" ? "コピーできませんでした。リンクを選んでコピーしてください" : ""}
+            {copied === "done" ? "リンクをコピーしました" : copied === "failed" ? "コピーできませんでした。下のリンクを選んでコピーしてください" : ""}
           </span>
+          {copied === "failed" ? (
+            <input type="text" readOnly className="share-url" value={url} aria-label={`共有リンク(${subject})`} onFocus={(e) => e.currentTarget.select()} />
+          ) : null}
         </>
       ) : null}
     </div>
