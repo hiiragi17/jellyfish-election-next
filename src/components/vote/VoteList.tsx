@@ -167,11 +167,10 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
         // 詳細ページの順位はサーバーで数えているので、票が入ったら取り直す
         if (compact) router.refresh();
         const thanks = `${item.name}に1票入れました!`;
-        setNotice({
-          kind: "ok",
-          text: body.remaining === 0 ? `${thanks} ${MESSAGES.daily_limit}` : thanks,
-        });
-        setCardResult({ id: item.id, kind: "ok", text: thanks });
+        // 最後の1票のあとは、上限の説明もカードの中に出す(上の案内が画面の外でも、使い切ったことが分かるように)
+        const okText = body.remaining === 0 ? `${thanks} ${MESSAGES.daily_limit}` : thanks;
+        setNotice({ kind: "ok", text: okText });
+        setCardResult({ id: item.id, kind: "ok", text: okText });
       } else {
         if (typeof body.remaining === "number") setRemaining(body.remaining);
         const known = body.error && body.error in MESSAGES ? (body.error as keyof typeof MESSAGES) : "other";
