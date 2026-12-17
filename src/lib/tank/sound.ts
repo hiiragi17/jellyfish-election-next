@@ -121,11 +121,11 @@ function buildSound(ctx: AudioContext, getBubbles: () => BubbleSettings, volume:
   bp.frequency.value = 800;
   bp.Q.value = 0.5;
   const hissGain = ctx.createGain();
-  hissGain.gain.value = 0.55;
+  hissGain.gain.value = 0.18;
   const hissLfo = ctx.createOscillator();
   hissLfo.frequency.value = 0.07;
   const hissLfoAmt = ctx.createGain();
-  hissLfoAmt.gain.value = 0.2;
+  hissLfoAmt.gain.value = 0.05;
   hissLfo.connect(hissLfoAmt).connect(hissGain.gain);
   hiss.connect(bp).connect(hissGain).connect(master);
   hiss.start();
