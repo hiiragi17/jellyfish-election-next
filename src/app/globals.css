@@ -2077,6 +2077,15 @@ body:has(.tk-page) .ambient-layer{display:none}
 .tk-side-actions .btn-sub{background:transparent}
 .tk-side-actions .btn:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
 .tk-stage{margin-top:32px}
+/* 画面の下の固定バー(トレーが一覧の下に回る幅だけ。一覧とトレーは 560 + 300 + 28px で並ぶので、それより狭いとき) */
+.tk-bar{display:none}
+@media (max-width:900px){
+  .tk-pick{padding-bottom:88px}
+  .tk-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--dialog-bg);border-top:1px solid var(--border);color:var(--text)}
+  .tk-bar-text{font-weight:700;font-size:1rem;line-height:1.4}
+  .tk-bar-btn{flex:none;padding:0 18px;font-family:inherit;cursor:pointer;font-size:1rem}
+  .tk-bar-btn:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
+}
 @media (max-width:600px){
   /* スマホ幅でも、3つの手順を1行・等分に並べる。文言は短い版にする(#118) */
   .tk-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
