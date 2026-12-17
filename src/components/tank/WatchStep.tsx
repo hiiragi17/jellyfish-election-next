@@ -21,6 +21,8 @@ const getNarrow = () => window.matchMedia?.(NARROW).matches ?? false;
 /** 横長の水槽を狭く見ているか。サーバー描画では false(紹介カードは操作後にしか出ないので食い違わない)。 */
 const useNarrow = () => useSyncExternalStore(subscribeNarrow, getNarrow, () => false);
 
+const subscribeNever = () => () => {};
+
 type Props = {
   jellyfishes: readonly TankJellyfish[];
   picks: Picks;
@@ -39,7 +41,8 @@ export function WatchStep({ jellyfishes, picks, config, onChange, onBack, action
   const trigger = useRef<HTMLElement | null>(null);
 
   // 音(#100)。最初は鳴らさない。この画面を離れる・タブが裏になるときは止める
-  const [canSound] = useState(soundSupported);
+  // 共有リンクを直接開くとサーバー描画から始まるので、対応判定は hydration 後に反映する
+  const canSound = useSyncExternalStore(subscribeNever, soundSupported, () => false);
   const [soundOn, setSoundOn] = useState(false);
   const [volume, setVolume] = useState(DEFAULT_VOLUME);
   const sound = useRef<TankSound | null>(null);
