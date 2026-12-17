@@ -15,6 +15,7 @@ export const KURAGE_SHAPES = [
   "float",
   "disc",
   "stalked",
+  "frill",
 ] as const;
 export type KurageShape = (typeof KURAGE_SHAPES)[number];
 
@@ -61,8 +62,8 @@ export const KURAGE_LOOKS: Readonly<Record<string, KurageLook>> = {
   kitayuureikurage: { shape: "nettle", deco: ["mane"], size: 3, color: "#e8707a" },
   cannonballjelly: { shape: "root", deco: [], size: 2, color: "#7fe0c8" },
   giyamankurage: { shape: "hydro", deco: ["flat"], size: 1, color: "#d6f5ff" },
-  ginkakurage: { shape: "disc", deco: [], size: 1, color: "#9fd8ff" },
-  cotylorhiza: { shape: "root", deco: ["yolk"], size: 2, color: "#f2c94c" },
+  ginkakurage: { shape: "disc", deco: [], size: 1, color: "#5b8fe0" },
+  cotylorhiza: { shape: "frill", deco: ["yolk"], size: 2, color: "#f4e8c8" },
   compassjellyfish: { shape: "nettle", deco: ["stripes"], size: 2, color: "#e8a87c" },
   sakasakurage: { shape: "upside", deco: [], size: 1, color: "#8fd0ff" },
   samukurage: { shape: "nettle", deco: ["mane"], size: 3, color: "#f3efe8" },

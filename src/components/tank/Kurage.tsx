@@ -3,7 +3,7 @@ import type { KurageShape } from "@/lib/tank/species";
 
 /**
  * 水槽・選択カード・紹介カード・図鑑・開票結果・OGP 画像で共通に使うクラゲの絵(#90, #111)。
- * 形は `design/mock/Kurage.dc.html` と同じ。11 種類を `shape` で切り替える。
+ * 形は `design/mock/Kurage.dc.html` と同じ。12 種類を `shape` で切り替える。
  * 装飾の SVG なので `aria-hidden`。名前は、囲む `<button>` などの側で付ける。
  *
  * `staticArt` を付けると、CSS(クラス・変数・アニメーション)に頼らない静止の SVG になる。
@@ -45,6 +45,13 @@ const CLASS_STYLE: Readonly<Record<string, CSSProperties>> = {
 };
 /** 静止の絵に属性として移すもの(動きの `animation*` などは捨てる) */
 const ATTR_KEYS = ["fill", "fillOpacity", "stroke", "strokeOpacity", "strokeWidth", "strokeLinecap", "strokeDasharray", "opacity"] as const;
+
+/** ギンカクラゲの触手(円盤の縁から外へ放射状)。内側の端と外側の端の座標 */
+const RAYS: readonly (readonly [number, number, number, number])[] = Array.from({ length: 26 }, (_, i) => {
+  const a = (i / 26) * Math.PI * 2;
+  const r = (v: number) => Math.round(v * 10) / 10;
+  return [r(100 + Math.cos(a) * 40), r(140 + Math.sin(a) * 40), r(100 + Math.cos(a) * (i % 2 ? 78 : 88)), r(140 + Math.sin(a) * (i % 2 ? 78 : 88))] as const;
+});
 
 const delay = (s: string): CSSProperties => ({ animationDelay: s });
 const sw = (w: number): CSSProperties => ({ strokeWidth: w });
@@ -140,16 +147,19 @@ export function Kurage({ shape, color, deco = "", still = false, staticArt = fal
         </svg>
       );
     case "upside":
+      // サカサクラゲ(Cassiopea): 傘を下にして底に寝そべり、上に枝分かれした口腕をのばす。写真は、平たい円盤に放射状の筋と、白い房状の腕
       return (
         <svg {...svgProps}>
           <g {...k("rock")}>
-            <circle {...k("lump")} cx="62" cy="214" r="16" /><circle {...k("lump")} cx="86" cy="196" r="18" /><circle {...k("lump")} cx="114" cy="196" r="18" /><circle {...k("lump")} cx="138" cy="214" r="16" />
-            <circle {...k("lump")} cx="74" cy="182" r="11" /><circle {...k("lump")} cx="100" cy="176" r="13" /><circle {...k("lump")} cx="126" cy="182" r="11" />
-            <path {...k("arm", sw(7))} d="M70 236 L64 212 M88 236 L86 196 M112 236 L114 196 M130 236 L136 212" />
+            <path {...k("arm", sw(9))} d="M76 236 C66 214 78 196 66 172 M92 234 C88 210 98 190 90 160 M108 234 C112 210 102 190 110 160 M124 236 C134 214 122 196 134 172 M60 240 C44 224 50 206 38 190 M140 240 C156 224 150 206 162 190" />
+            <circle {...k("lump")} cx="66" cy="168" r="11" /><circle {...k("lump")} cx="90" cy="156" r="12" /><circle {...k("lump")} cx="110" cy="156" r="12" /><circle {...k("lump")} cx="134" cy="168" r="11" />
+            <circle {...k("lump")} cx="38" cy="186" r="10" /><circle {...k("lump")} cx="162" cy="186" r="10" />
+            <circle {...k("lump")} cx="78" cy="180" r="8" /><circle {...k("lump")} cx="122" cy="180" r="8" /><circle {...k("lump")} cx="100" cy="170" r="9" />
           </g>
           <g {...k("pl")}>
-            <path {...k("bell")} d="M20 246 C40 230 160 230 180 246 C160 262 40 262 20 246 Z" />
-            <ellipse {...k(undefined, { fill: "#fff", opacity: 0.35 })} cx="100" cy="246" rx="30" ry="6" />
+            <ellipse {...k("bell")} cx="100" cy="246" rx="86" ry="20" />
+            <path d="M100 246 L30 242 M100 246 L40 258 M100 246 L66 266 M100 246 L100 266 M100 246 L134 266 M100 246 L160 258 M100 246 L170 242 M100 246 L52 232 M100 246 L148 232" {...k(undefined, { fill: "none", stroke: "#fff", strokeWidth: 2, opacity: 0.55 })} />
+            <ellipse cx="100" cy="246" rx="34" ry="7" {...k(undefined, { fill: "#fff", opacity: 0.3 })} />
           </g>
         </svg>
       );
@@ -216,12 +226,31 @@ export function Kurage({ shape, color, deco = "", still = false, staticArt = fal
         </svg>
       );
     case "belt":
+      // オビクラゲ: 1mをこえる、リボン状のからだ。枠の中に収まる長い帯を、うねらせる
       return (
         <svg {...svgProps}>
           <g {...k("wave")}>
-            <path {...k(undefined, { fill: "none", stroke: "var(--c)", strokeWidth: 30, strokeLinecap: "round", opacity: 0.4 })} d="M-40 150 C0 110 40 190 80 150 C120 110 160 190 200 150 C220 130 236 140 244 150" />
-            <path {...k("comb")} d="M-40 136 C0 96 40 176 80 136 C120 96 160 176 200 136 C220 116 236 126 244 136" />
-            <path {...k("comb", delay("-1.2s"))} d="M-40 164 C0 124 40 204 80 164 C120 124 160 204 200 164 C220 144 236 154 244 164" />
+            <path {...k(undefined, { fill: "none", stroke: "var(--c)", strokeWidth: 44, strokeLinecap: "round", opacity: 0.4 })} d="M24 150 C50 100 76 200 100 150 C124 100 150 200 176 150" />
+            <path {...k("comb")} d="M24 134 C50 84 76 184 100 134 C124 84 150 184 176 134" />
+            <path {...k("comb", delay("-.6s"))} d="M24 150 C50 100 76 200 100 150 C124 100 150 200 176 150" />
+            <path {...k("comb", delay("-1.2s"))} d="M24 166 C50 116 76 216 100 166 C124 116 150 216 176 166" />
+          </g>
+        </svg>
+      );
+    case "frill":
+      // コティロリーザ(目玉焼きクラゲ): 平たい傘と、フリルのようにひだになった短い口腕。腕の先は色のついたこぶ
+      return (
+        <svg {...svgProps}>
+          <g {...k("sw", delay("-.5s"))}><path {...k("tn")} d="M62 118 C56 150 66 176 60 206 M82 124 C78 160 86 188 82 222 M118 124 C122 160 114 188 118 222 M138 118 C144 150 134 176 140 206" /></g>
+          <g {...k("pl")}>
+            <path {...k("lump")} d="M52 116 C46 140 70 150 62 178 C58 196 74 204 80 188 C86 176 92 172 100 184 C108 172 114 176 120 188 C126 204 142 196 138 178 C130 150 154 140 148 116 Z" />
+            <g {...k(undefined, { fill: "#ffcf3f" })}>
+              <circle cx="62" cy="184" r="5" /><circle cx="76" cy="196" r="5" /><circle cx="90" cy="190" r="5" /><circle cx="100" cy="196" r="5" /><circle cx="110" cy="190" r="5" /><circle cx="124" cy="196" r="5" /><circle cx="138" cy="184" r="5" />
+            </g>
+            <path {...k("bell")} d="M22 112 C22 66 62 44 100 44 C138 44 178 66 178 112 C152 122 48 122 22 112 Z" />
+            <path d="M30 110 C60 120 140 120 170 110" {...k(undefined, { fill: "none", stroke: "#a0703a", strokeWidth: 4, strokeLinecap: "round", opacity: 0.7 })} />
+            <circle opacity={has("yolk")} cx="100" cy="80" r="24" {...k(undefined, { fill: "#f5a623", fillOpacity: 0.9, stroke: "rgba(255,255,255,.7)", strokeWidth: 2 })} />
+            <ellipse cx="70" cy="62" rx="16" ry="7" transform="rotate(-20 70 62)" {...k(undefined, { fill: "#fff", opacity: 0.45 })} />
           </g>
         </svg>
       );
@@ -238,16 +267,23 @@ export function Kurage({ shape, color, deco = "", still = false, staticArt = fal
         </svg>
       );
     case "disc":
+      // ギンカクラゲ(Porpita): 丸い円盤の縁から、細い触手が放射状に出る。真上から見た形で、水面に浮かぶ
       return (
         <svg {...svgProps}>
-          <g {...k("sw", delay("-1s"))}><path {...k("tn", sw(4))} d="M48 72 L40 120 M64 76 L60 128 M80 78 L78 134 M100 78 L100 136 M120 78 L122 134 M136 76 L140 128 M152 72 L160 120" /></g>
-          <g {...k(undefined, { fill: "var(--c)" })} opacity={0.9}>
-            <circle cx="40" cy="122" r="5" /><circle cx="60" cy="130" r="5" /><circle cx="78" cy="136" r="5" /><circle cx="100" cy="138" r="5" /><circle cx="122" cy="136" r="5" /><circle cx="140" cy="130" r="5" /><circle cx="160" cy="122" r="5" />
-          </g>
           <g {...k("wave")}>
-            <ellipse {...k("bell")} cx="100" cy="64" rx="72" ry="18" />
-            <ellipse {...k(undefined, { fill: "none", stroke: "#fff", strokeWidth: 3, opacity: 0.7 })} cx="100" cy="62" rx="44" ry="10" />
-            <ellipse {...k(undefined, { fill: "none", stroke: "#fff", strokeWidth: 3, opacity: 0.7 })} cx="100" cy="62" rx="20" ry="5" />
+            <g {...k(undefined, { fill: "none", stroke: "var(--c)", strokeWidth: 3, strokeLinecap: "round", opacity: 0.8 })}>
+              {RAYS.map(([x1, y1, x2, y2], i) => (
+                <path key={i} d={`M${x1} ${y1} L${x2} ${y2}`} />
+              ))}
+            </g>
+            <g {...k(undefined, { fill: "var(--c)", opacity: 0.9 })}>
+              {RAYS.map(([, , x2, y2], i) => (
+                <circle key={i} cx={x2} cy={y2} r="3.4" />
+              ))}
+            </g>
+            <circle {...k("bell")} cx="100" cy="140" r="36" />
+            <circle {...k(undefined, { fill: "none", stroke: "#fff", strokeWidth: 3, opacity: 0.7 })} cx="100" cy="140" r="24" />
+            <circle {...k(undefined, { fill: "none", stroke: "#fff", strokeWidth: 3, opacity: 0.7 })} cx="100" cy="140" r="11" />
           </g>
         </svg>
       );
