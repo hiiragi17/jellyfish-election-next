@@ -19,7 +19,7 @@ const card = (name: string) => within(screen.getByRole("region", { name: "クラ
 // 保存(#114): 水槽と世代は、1つの記録に入る。「ぜんぶ外す」のあとは、空の記録が残る
 const saved = () => JSON.parse(localStorage.getItem("jellyfish-election:tank") ?? "null");
 const remoteSave = (gen: number, picks: Record<string, number>, config: Record<string, unknown> = {}) =>
-  localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 2, gen, picks, config }));
+  localStorage.setItem("jellyfish-election:tank", JSON.stringify({ v: 1, gen, picks, config }));
 
 // 保存(#96)が次のテストに残らないようにする
 beforeEach(() => localStorage.clear());
@@ -132,10 +132,10 @@ describe("TankMaker の保存(#96)", () => {
       render(<TankMaker jellyfishes={LIST} />);
       fireEvent.click(card("ミズクラゲ"));
       act(() => void vi.advanceTimersByTime(400));
-      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!)).toMatchObject({ v: 2, picks: { mizukurage: 1 } });
+      expect(JSON.parse(localStorage.getItem("jellyfish-election:tank")!)).toMatchObject({ v: 1, picks: { mizukurage: 1 } });
       fireEvent.click(screen.getByRole("button", { name: "ぜんぶ外す" }));
       act(() => void vi.advanceTimersByTime(400));
-      expect(saved()).toMatchObject({ v: 2, picks: {} });
+      expect(saved()).toMatchObject({ v: 1, picks: {} });
     } finally {
       vi.useRealTimers();
     }
@@ -160,7 +160,7 @@ describe("TankMaker の保存(#96)", () => {
       const { unmount } = render(<TankMaker jellyfishes={LIST} />);
       fireEvent.click(screen.getByRole("button", { name: "ぜんぶ外す" }));
       unmount();
-      expect(saved()).toMatchObject({ v: 2, picks: {} });
+      expect(saved()).toMatchObject({ v: 1, picks: {} });
     } finally {
       vi.useRealTimers();
     }
@@ -363,7 +363,7 @@ describe("TankMaker の保存(#96)", () => {
       if (armed && key === "jellyfish-election:tank") {
         // このタブの保存が終わった直後に、別タブが保存を終える
         armed = false;
-        setItem.call(this, "jellyfish-election:tank", JSON.stringify({ v: 2, gen: 99, picks: { akakurage: 4 }, config: {} }));
+        setItem.call(this, "jellyfish-election:tank", JSON.stringify({ v: 1, gen: 99, picks: { akakurage: 4 }, config: {} }));
       }
     });
     try {
@@ -606,7 +606,7 @@ describe("TankMaker のフォーカスと通知", () => {
       expect(clear).toBeEnabled();
       fireEvent.click(clear);
       act(() => void vi.advanceTimersByTime(400));
-      expect(saved()).toMatchObject({ v: 2, picks: {} });
+      expect(saved()).toMatchObject({ v: 1, picks: {} });
       expect(screen.getByRole("button", { name: "ぜんぶ外す" })).toBeDisabled();
     } finally {
       vi.useRealTimers();

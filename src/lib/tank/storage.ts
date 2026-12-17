@@ -7,18 +7,17 @@ import { MAX_EACH, MAX_TOTAL, totalOf, type Picks } from "./selection";
  */
 export const TANK_STORAGE_KEY = "jellyfish-election:tank";
 /**
- * 昔(#112)の「世代」を入れていた別のキー。世代の正は、水槽と同じ記録(v: 2)の中にある。
- * 世代のない保存(v: 1)を読むときの世代として、このキーの値を引き継ぐ(移行)。
+ * 昔(#112)の「世代」を入れていた別のキー。世代の正は、水槽と同じ記録の中の `gen` にある。
+ * 記録に `gen` がない保存(昔の形式、旧版のタブが書いた保存)を読むときの世代として、このキーの値を使う(移行)。
  * 旧版のタブが開いたままでも、新しい保存に気づいて衝突にできるよう、保存のたびに同じ世代をここにも書く(書けなくてもよい)。
  */
 export const TANK_GENERATION_KEY = "jellyfish-election:tank:gen";
 /**
- * 保存の形式。v: 2 は `{ v: 2, gen, picks, config }` の1つの記録で、水槽と「世代」(#112)を、1回の書き込みで公開する。
- * 世代は、保存するたびに 1 増える。0 匹のとき(「ぜんぶ外す」)も、空の記録を書いて世代を残す。
- * 消えたあとに届いた古い保存も、世代で見分けられる。v: 1(世代のない形式)も、読める。
+ * 保存の形式。`{ v: 1, gen, picks, config }` の1つの記録で、水槽と「世代」(#112)を、1回の書き込みで公開する。
+ * 版は 1 のまま、`gen` を足しただけにする。デプロイ前から開いたままの旧版のタブも、この記録を(`gen` を無視して)読めるので、空の水槽として読んで上書きすることがない。
+ * 世代は、保存するたびに 1 増える。0 匹のとき(「ぜんぶ外す」)も、空の記録を書いて世代を残す。消えたあとに届いた古い保存も、世代で見分けられる。
  */
-const VERSION = 2;
-const LEGACY_VERSION = 1;
+const VERSION = 1;
 
 export type TankState = { picks: Picks; config: TankConfig };
 /**
@@ -49,10 +48,9 @@ function parseRecord(raw: string | null): { v: number; gen: number | null; picks
   }
   if (typeof data !== "object" || data === null) return null;
   const { v, gen, picks, config } = data as { v?: unknown; gen?: unknown; picks?: unknown; config?: unknown };
-  if (v === LEGACY_VERSION) return { v, gen: null, picks, config };
-  // v: 2 は、世代がなければ壊れた値として扱う(世代のない v: 2 は、書かない)
-  if (v === VERSION && isGen(gen)) return { v, gen, picks, config };
-  return null;
+  if (v !== VERSION) return null;
+  // gen がない・壊れているときは、世代なし(昔の形式や、旧版のタブが書いた保存)として扱い、別キーの世代を使う
+  return { v, gen: isGen(gen) ? gen : null, picks, config };
 }
 
 /**
@@ -94,7 +92,7 @@ export function loadTank(knownSlugs: readonly string[]): LoadedTank {
   }
 }
 
-/** 別キーに残っている、昔の世代(v: 1 の保存のときだけ使う)。無い・壊れているときは 0 */
+/** 別キーの世代(記録に世代がないときだけ使う)。無い・壊れているときは 0 */
 function readLegacyGeneration(): number {
   try {
     const n = Number(window.localStorage.getItem(TANK_GENERATION_KEY));
@@ -104,7 +102,7 @@ function readLegacyGeneration(): number {
   }
 }
 
-/** 保存の文字列に対応する世代。v: 2 は記録の中の世代、それ以外(v: 1・無い・壊れている)は、昔のキーの世代(無ければ 0) */
+/** 保存の文字列に対応する世代。記録に世代があればそれ、なければ(昔の形式・旧版のタブが書いた保存・無い・壊れている)、昔のキーの世代(無ければ 0) */
 function generationOf(raw: string | null, legacy: number): number {
   const record = parseRecord(raw);
   return record !== null && record.gen !== null ? record.gen : legacy;
@@ -164,7 +162,7 @@ export function saveTank(state: TankState, hidden: Picks = {}, baseGen?: number)
     window.localStorage.setItem(TANK_STORAGE_KEY, raw);
     try {
       // 昔の世代のキーにも、同じ世代を書く(旧版のタブが開いたままでも、世代の衝突に気づけるように)。
-      // 世代の正は、v: 2 の記録の中。ここが書けなくても、保存は成功とする
+      // 世代の正は、記録の中の gen。ここが書けなくても、保存は成功とする
       window.localStorage.setItem(TANK_GENERATION_KEY, String(gen));
     } catch {
       // 旧版のタブとの互換のためだけなので、書けなくても困らない

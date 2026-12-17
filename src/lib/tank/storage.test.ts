@@ -80,7 +80,7 @@ describe("saveTank / loadTank", () => {
   it("0 匹のときは、空の記録を書く(消さない)", () => {
     saveTank(state);
     saveTank({ picks: {}, config: state.config });
-    expect(JSON.parse(localStorage.getItem(TANK_STORAGE_KEY) ?? "null")).toMatchObject({ v: 2, gen: 2, picks: {} });
+    expect(JSON.parse(localStorage.getItem(TANK_STORAGE_KEY) ?? "null")).toMatchObject({ v: 1, gen: 2, picks: {} });
     expect(loadTank(SLUGS).picks).toEqual({});
   });
 
@@ -145,7 +145,7 @@ describe("保存の世代(#112)", () => {
     } finally {
       spy.mockRestore();
     }
-    expect(JSON.parse(localStorage.getItem(TANK_STORAGE_KEY) ?? "null")).toMatchObject({ v: 2, gen: 1 });
+    expect(JSON.parse(localStorage.getItem(TANK_STORAGE_KEY) ?? "null")).toMatchObject({ v: 1, gen: 1 });
   });
 
   it("書けなかったときは、何も変えずに、保存できなかったと返す", () => {
@@ -163,14 +163,34 @@ describe("保存の世代(#112)", () => {
     expect(readGeneration()).toBe(1);
   });
 
-  it("v: 2 なのに世代がない・壊れている記録は、壊れた値として空に戻す", () => {
+  it("記録の gen がない・壊れているときは、世代なしとして読み(水槽は捨てない)、別キーの世代を使う", () => {
+    localStorage.setItem(TANK_GENERATION_KEY, "4");
     for (const gen of ["", ',"gen":0', ',"gen":"1"', ',"gen":1.5']) {
-      const raw = `{"v":2${gen},"picks":{"mizukurage":1},"config":{}}`;
-      expect(parseTank(raw, SLUGS).picks).toEqual({});
+      const raw = `{"v":1${gen},"picks":{"mizukurage":1},"config":{}}`;
+      expect(parseTank(raw, SLUGS).picks).toEqual({ mizukurage: 1 });
+      localStorage.setItem(TANK_STORAGE_KEY, raw);
+      expect(readGeneration()).toBe(4);
     }
   });
 
-  it("移行: 世代を別のキーに持つ古い保存(v: 1)を読め、次の保存はその世代の続きになる", () => {
+  it("版は 1 のまま: デプロイ前から開いたままの旧版のタブ(v: 1 だけ読み、gen を無視する)も、新しい保存を読める", () => {
+    saveTank(state, {}, 0);
+    const old = JSON.parse(localStorage.getItem(TANK_STORAGE_KEY) ?? "null");
+    expect(old.v).toBe(1);
+    expect(old.picks).toEqual(state.picks);
+  });
+
+  it("旧版のタブが、世代のない v: 1 で保存し直しても、別キーの世代で続けられる", () => {
+    saveTank(state, {}, 0); // 新版: 世代 1
+    // 旧版: 別キーの世代を 1 → 2 にして、gen のない記録を書く
+    localStorage.setItem(TANK_STORAGE_KEY, JSON.stringify({ v: 1, picks: { akakurage: 3 }, config: {} }));
+    localStorage.setItem(TANK_GENERATION_KEY, "2");
+    expect(readGeneration()).toBe(2);
+    expect(saveTank(state, {}, 1)).toEqual({ ok: false, reason: "conflict" });
+    expect(saveTank(state, {}, 2)).toMatchObject({ ok: true, gen: 3 });
+  });
+
+  it("移行: 世代を別のキーに持つ古い保存(gen のない記録)を読め、次の保存はその世代の続きになる", () => {
     localStorage.setItem(TANK_STORAGE_KEY, JSON.stringify({ v: 1, picks: { mizukurage: 1 }, config: {} }));
     localStorage.setItem(TANK_GENERATION_KEY, "5");
     expect(readGeneration()).toBe(5);
@@ -206,7 +226,7 @@ describe("保存の世代(#112)", () => {
     }
   });
 
-  it("v: 2 の記録の世代が、別キーの古い世代より優先される", () => {
+  it("v: 1 の記録の世代が、別キーの古い世代より優先される", () => {
     saveTank(state, {}, 0);
     localStorage.setItem(TANK_GENERATION_KEY, "9");
     expect(readGeneration()).toBe(1);
