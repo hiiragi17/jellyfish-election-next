@@ -22,7 +22,7 @@ export type KurageShape = (typeof KURAGE_SHAPES)[number];
 /** 飾り(スペース区切りで `Kurage` の `deco` に渡す)。 */
 export const KURAGE_DECOS = [
   "stripes", "spots", "yolk", "mane", "many", "hair", "cross", "core", "glow", "lobes", "horns",
-  "tall", "flat", "rim-brown", "rim-violet",
+  "tall", "flat", "dense", "rim-brown", "rim-violet",
 ] as const;
 export type KurageDeco = (typeof KURAGE_DECOS)[number];
 
@@ -50,11 +50,11 @@ export const KURAGE_LOOKS: Readonly<Record<string, KurageLook>> = {
   echizenkurage: { shape: "root", deco: [], size: 3, color: "#f2e07a" },
   okikurage: { shape: "nettle", deco: [], size: 2, color: "#d6a6ff" },
   obikurage: { shape: "belt", deco: [], size: 3, color: "#b8f0e6" },
-  owankurage: { shape: "hydro", deco: ["flat", "hair"], size: 1, color: "#dfe9ff" },
+  owankurage: { shape: "hydro", deco: ["flat", "dense"], size: 1, color: "#dfe9ff" },
   kaginotekurage: { shape: "hydro", deco: [], size: 0, color: "#ffb59a" },
   katsuonoeboshi: { shape: "float", deco: [], size: 2, color: "#8fb8ff" },
   kabutokurage: { shape: "comb", deco: ["lobes"], size: 1, color: "#a8f0ff" },
-  kamikurage: { shape: "hydro", deco: ["tall", "hair"], size: 2, color: "#d9c4f2" },
+  kamikurage: { shape: "hydro", deco: ["tall", "hair", "dense"], size: 2, color: "#d9c4f2" },
   colorjellyfish: { shape: "root", deco: [], size: 2, color: "#d6a8e0" },
   karakasakurage: { shape: "hydro", deco: [], size: 0, color: "#cfe8f7" },
   kitakabutokurage: { shape: "comb", deco: ["lobes"], size: 1, color: "#a8d8f0" },
@@ -77,7 +77,7 @@ export const KURAGE_LOOKS: Readonly<Record<string, KurageLook>> = {
   dofurainkurage: { shape: "hydro", deco: ["cross"], size: 0, color: "#ffc8a8" },
   punctata: { shape: "root", deco: ["spots"], size: 2, color: "#6f9cf0" },
   purplestripedjelly: { shape: "nettle", deco: ["stripes", "mane"], size: 3, color: "#e9a58f" },
-  hanagasakurage: { shape: "hydro", deco: ["hair"], size: 1, color: "#e8f0d0" },
+  hanagasakurage: { shape: "hydro", deco: ["dense"], size: 1, color: "#e8f0d0" },
   habukurage: { shape: "box", deco: ["many"], size: 2, color: "#d9e6f2" },
   pulmo: { shape: "root", deco: ["rim-violet"], size: 3, color: "#a8e0f0" },
   higasakurage: { shape: "stalked", deco: [], size: 0, color: "#e8a060" },
