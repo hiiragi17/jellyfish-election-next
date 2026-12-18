@@ -731,6 +731,35 @@ body {
 .home-more a {
   color: var(--accent-text);
 }
+/* トップの「水槽をつくる」の紹介(#133) */
+.tank-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px 40px;
+  padding: 32px;
+}
+.tank-intro-art {
+  flex: 0 1 280px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+}
+.tank-intro-art .sp-kurage {
+  display: block;
+  width: 72px;
+}
+.tank-intro-text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.tank-intro-body {
+  margin: 12px 0 24px;
+  max-width: 30em;
+  line-height: 1.8;
+  color: var(--muted);
+}
 .photo-slot {
   flex: 1 1 260px;
   display: flex;

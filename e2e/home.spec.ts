@@ -26,3 +26,11 @@ test("ナビの「クラゲ図鑑」から図鑑を開き、詳細ページへ�
   await page.locator(".zukan-link").first().click();
   await expect(page).toHaveURL(/\/vote\/[a-z]+$/);
 });
+
+test("トップの水槽の紹介から、水槽づくりへ進める(#133)", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 2, name: "自分だけの水槽をつくろう" })).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "水槽をつくる" }).click();
+  await expect(page).toHaveURL(/\/tank$/);
+  await expect(page.getByRole("heading", { level: 1, name: "わたしのクラゲ水槽" })).toBeVisible();
+});

@@ -25,6 +25,13 @@ describe("トップページ", () => {
     }
   });
 
+  it("水槽の紹介が出て、水槽づくり(/tank)へ進めるリンクがある。絵は読み上げない", async () => {
+    const { container } = render(await Home());
+    expect(screen.getByRole("heading", { level: 2, name: "自分だけの水槽をつくろう" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "水槽をつくる" })).toHaveAttribute("href", "/tank");
+    expect(container.querySelector(".tank-intro-art")).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("DB に繋がらないと、TOP3 の代わりに案内を出す", async () => {
     render(await Home());
     expect(screen.getByText(/ランキングを読み込めません/)).toBeInTheDocument();
