@@ -102,7 +102,7 @@ describe("VoteList", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
     });
-    await waitFor(() => expect(screen.getByText(/ミズクラゲに1票入れました!.*使い切りました/)).toBeInTheDocument());
+    await waitFor(() => expect(notice()).toHaveTextContent(/ミズクラゲに1票入れました!.*使い切りました/));
     expect(screen.getByRole("button", { name: /^タコクラゲを応援する/ })).toBeDisabled();
   });
 
@@ -243,6 +243,16 @@ describe("VoteList", () => {
     expect(cards[0]).not.toHaveTextContent("1票入れました");
     // 読み上げは上の案内だけ(カード内は aria-hidden で、二重に読まない)
     expect(cards[1].querySelector(".vote-card-msg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("最後の1票が入ったときは、カードの中にも上限の説明が出る", async () => {
+    setup(1, [201, { remaining: 0 }]);
+    await waitFor(() => screen.getByText("1"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
+    });
+    const msg = () => screen.getAllByRole("listitem")[0].querySelector(".vote-card-msg");
+    await waitFor(() => expect(msg()).toHaveTextContent(/ミズクラゲに1票入れました!.*使い切りました.*0時/));
   });
 
   it("失敗(上限)も、押したカードの中に出る。ほかのカードには出ない", async () => {

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { delayBefore, FIRST_PLACE_MS, revealGroups, START_MS, STEP_MS } from "@/lib/ranking/reveal";
 import { RevealShow } from "./RevealShow";
 
-const item = (id: number, rank: number, votes = 20 - rank) => ({ id, name: `名${id}`, votes, color: "#ff9ecb", rank });
+const item = (id: number, rank: number, votes = 20 - rank) => ({ id, slug: `kurage-${id}`, name: `名${id}`, votes, color: "#ff9ecb", rank });
 
 function stubMotion(reduce: boolean) {
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: reduce && q.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
@@ -32,7 +32,7 @@ describe("revealGroups", () => {
     expect(groups.map((g) => g.rank)).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 1]);
     expect(groups.at(-1)?.items.map((i) => i.name)).toEqual(["名1", "名2"]);
     // 画面に渡すのは発表に使う項目だけ
-    expect(Object.keys(groups[0].items[0]).sort()).toEqual(["color", "id", "name", "votes"]);
+    expect(Object.keys(groups[0].items[0]).sort()).toEqual(["color", "id", "name", "slug", "votes"]);
   });
 
   it("票が入っていないクラゲは発表しない(0票の同順位が何十匹も並ばない)", () => {
