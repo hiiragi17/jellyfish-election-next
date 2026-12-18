@@ -30,6 +30,7 @@ const MESSAGES = {
   ip_limit: "この回線からの投票が多すぎるため、いまは受け付けられません。",
   no_active_election: "いまは投票を受け付けていません。",
   other: "投票できませんでした。時間をおいて、もう一度試してね。",
+  sending: "送信中…",
   load_failed: "残りの票数を読み込めませんでした。投票はできます。",
 } as const;
 
@@ -150,7 +151,9 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
   async function vote(item: VoteItem) {
     if (!ready || stopped || pendingId !== null) return;
     setPendingId(item.id);
-    setNotice(null);
+    // 送信中も、読み上げ用の案内(role="status")に出す。ボタンの名前の変化だけだと、無効になったボタンでは聞き逃されやすい。
+    // 完了・失敗の案内に置き換わる
+    setNotice({ kind: "ok", text: MESSAGES.sending });
     setCardResult(null);
     try {
       const res = await fetch("/api/vote", {
@@ -173,6 +176,8 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
         setCardResult({ id: item.id, kind: "ok", text: okText });
       } else {
         if (typeof body.remaining === "number") setRemaining(body.remaining);
+        // 開いたままのページで投票が終わったときも、最初の読み込みのときと同じ受付停止にする(ボタンを押せたままにしない)
+        if (body.error === "no_active_election") setStopped(true);
         const known = body.error && body.error in MESSAGES ? (body.error as keyof typeof MESSAGES) : "other";
         setNotice({ kind: "error", text: MESSAGES[known] });
         setCardResult({ id: item.id, kind: "error", text: MESSAGES[known] });
@@ -186,6 +191,13 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
   }
 
   const usedUp = remaining === 0;
+  // ボタンの文言で、押せない理由を伝える(灰色になるだけだと、受け付けたのか止まったのか分からない)
+  const labelOf = (item: VoteItem): string => {
+    if (pendingId === item.id) return "送信中…";
+    if (stopped) return "受付停止中";
+    if (usedUp) return "使い切りました";
+    return "応援する";
+  };
 
   return (
     <>
@@ -237,9 +249,9 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
                     className="btn btn-main"
                     onClick={() => vote(item)}
                     disabled={!ready || stopped || usedUp || pendingId !== null}
-                    aria-label={`${item.name}を応援する`}
+                    aria-label={labelOf(item) === "応援する" ? `${item.name}を応援する` : `${item.name}を応援する(${labelOf(item)})`}
                   >
-                    応援する
+                    {labelOf(item)}
                   </button>
                   {bursts[item.id] ? (
                     <span className="vote-burst" aria-hidden="true" key={bursts[item.id]}>
