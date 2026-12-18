@@ -2129,6 +2129,7 @@ body:has(.tk-page) .ambient-layer{display:none}
 .tk-icon-tall{width:22px;height:30px;border-radius:8px}
 .tk-input{margin-top:12px;width:100%;box-sizing:border-box;min-height:48px;padding:0 16px;border-radius:14px;border:2px solid var(--border);background:var(--card);color:var(--text);font:inherit;font-size:1rem;font-weight:700}
 .tk-hint{margin:8px 0 0;font-size:.8125rem;color:var(--muted)}
+.tk-count{margin-top:4px;font-weight:700}
 @media (max-width:600px){
   .tk-settings{padding:20px}
   .tk-opt{min-width:84px}

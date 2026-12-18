@@ -107,9 +107,14 @@ export function SetupStep({ picks, order, names, config, onChange, onWatch, onBa
             maxLength={MAX_TANK_NAME_LENGTH}
             value={config.name}
             placeholder={DEFAULT_TANK_NAME}
+            aria-describedby="tank-name-hint tank-name-count"
             onChange={(e) => onChange({ name: e.target.value })}
           />
-          <p className="tk-hint">{MAX_TANK_NAME_LENGTH}文字まで。空のときは<span className="tk-nobr">「{DEFAULT_TANK_NAME}」</span>になります。</p>
+          <p id="tank-name-hint" className="tk-hint">{MAX_TANK_NAME_LENGTH}文字まで。空のときは<span className="tk-nobr">「{DEFAULT_TANK_NAME}」</span>になります。</p>
+          {/* 入力のたびに読み上げない(live にしない)。フォーカスしたとき、説明として読まれる。上限は文字でも伝える(色だけにしない) */}
+          <p id="tank-name-count" className="tk-hint tk-count">
+            {config.name.length >= MAX_TANK_NAME_LENGTH ? `${MAX_TANK_NAME_LENGTH}文字です(これ以上は入りません)` : `いま ${config.name.length} / ${MAX_TANK_NAME_LENGTH} 文字`}
+          </p>
         </div>
 
         <div className="tk-side-actions">
