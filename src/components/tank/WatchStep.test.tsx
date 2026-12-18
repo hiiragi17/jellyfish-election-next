@@ -52,6 +52,15 @@ describe("手順3「ながめる」と紹介カード", () => {
     expect(c.querySelectorAll(".tk-name")).toHaveLength(2);
   });
 
+  it("設定(速さ・名前・音)の行に、画面を移るボタンを混ぜない。別の行に置く", () => {
+    const c = openWatch();
+    const settings = c.querySelector<HTMLElement>(".tk-watch-bar")!;
+    const actions = c.querySelector<HTMLElement>(".tk-watch-actions")!;
+    expect(within(settings).getByRole("button", { name: "ゆっくり" })).toBeInTheDocument();
+    expect(within(settings).queryByRole("button", { name: "水槽をととのえる" })).toBeNull();
+    expect(within(actions).getByRole("button", { name: "水槽をととのえる" })).toBeInTheDocument();
+  });
+
   it("名前をつけたら、その名前が見出しになり、既定の名前は出ない。手順1・2では既定の見出し", () => {
     render(<TankMaker jellyfishes={LIST} />);
     const list = within(screen.getByRole("region", { name: "クラゲの一覧" }));
