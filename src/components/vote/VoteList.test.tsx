@@ -290,6 +290,17 @@ describe("VoteList", () => {
     expect(notice()).toHaveTextContent("ミズクラゲに1票入れました!");
   });
 
+  it("開いたままのページで投票が終わったら(POST が 503)、受付停止にして、ボタンも押せなくする", async () => {
+    setup(3, [503, { error: "no_active_election" }]);
+    await waitFor(() => screen.getByText("3"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
+    });
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /受付停止中/ })).toHaveLength(2));
+    for (const b of screen.getAllByRole("button", { name: /受付停止中/ })) expect(b).toBeDisabled();
+    expect(notice()).toHaveTextContent("いまは投票を受け付けていません");
+  });
+
   it("使い切ったら、全部のボタンの文言が「使い切りました」に変わる(色だけで伝えない)", async () => {
     setup(0);
     await waitFor(() => expect(screen.getAllByRole("button", { name: /使い切りました/ })).toHaveLength(2));

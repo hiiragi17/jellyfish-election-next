@@ -176,6 +176,8 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
         setCardResult({ id: item.id, kind: "ok", text: okText });
       } else {
         if (typeof body.remaining === "number") setRemaining(body.remaining);
+        // 開いたままのページで投票が終わったときも、最初の読み込みのときと同じ受付停止にする(ボタンを押せたままにしない)
+        if (body.error === "no_active_election") setStopped(true);
         const known = body.error && body.error in MESSAGES ? (body.error as keyof typeof MESSAGES) : "other";
         setNotice({ kind: "error", text: MESSAGES[known] });
         setCardResult({ id: item.id, kind: "error", text: MESSAGES[known] });
