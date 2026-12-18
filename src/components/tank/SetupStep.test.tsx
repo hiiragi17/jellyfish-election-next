@@ -76,6 +76,20 @@ describe("手順2「水槽をととのえる」", () => {
     expect(screen.getByText("ゆらゆら水槽")).toBeInTheDocument();
   });
 
+  it("名前欄に、いまの文字数を出す。上限では、文でも伝える。入力欄の説明にもなる", () => {
+    openSetup();
+    const input = screen.getByLabelText("水槽の名前");
+    expect(screen.getByText("いま 0 / 20 文字")).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "ゆらゆら水槽" } });
+    expect(screen.getByText("いま 6 / 20 文字")).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "あ".repeat(20) } });
+    expect(screen.getByText("20文字です(これ以上は入りません)")).toBeInTheDocument();
+    // 補足と文字数が、入力欄の説明として結ばれている
+    expect(input).toHaveAccessibleDescription(/20文字まで.*20文字です/);
+    // 入力のたびに読み上げない(live 領域にしない)
+    expect(screen.getByText("20文字です(これ以上は入りません)")).not.toHaveAttribute("aria-live");
+  });
+
   it("「クラゲをえらびなおす」で手順1に戻り、選択は残る", () => {
     openSetup();
     fireEvent.click(screen.getByRole("button", { name: "クラゲをえらびなおす" }));
