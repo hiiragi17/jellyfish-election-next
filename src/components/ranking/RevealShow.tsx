@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Jellyfish } from "@/components/jellyfish/Jellyfish";
+import { SpeciesKurage } from "@/components/jellyfish/SpeciesKurage";
 import { delayBefore, type RevealGroup } from "@/lib/ranking/reveal";
 
 /** 泡の位置・大きさ・出だしの遅れ。CSS の calc() は剰余(%)を使えないので、ここで計算して渡す */
@@ -95,7 +95,7 @@ export function RevealShow({ title, groups }: { title: string; groups: RevealGro
                   <span key={i.id} className="reveal-item">
                     {g.rank === 1 ? (
                       <span className="reveal-art" aria-hidden="true">
-                        <Jellyfish color={i.color} tentacles={5} blush width={72} />
+                        <SpeciesKurage slug={i.slug} width={72} />
                       </span>
                     ) : (
                       <span className="detail-related-dot" style={{ background: i.color }} aria-hidden="true" />

@@ -30,6 +30,7 @@ const MESSAGES = {
   ip_limit: "この回線からの投票が多すぎるため、いまは受け付けられません。",
   no_active_election: "いまは投票を受け付けていません。",
   other: "投票できませんでした。時間をおいて、もう一度試してね。",
+  sending: "送信中…",
   load_failed: "残りの票数を読み込めませんでした。投票はできます。",
 } as const;
 
@@ -76,6 +77,8 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
   const [stopped, setStopped] = useState(false);
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
+  // 押したカードの中にも結果を出す(上の案内は、一覧の下のほうで押すと画面の外にある)
+  const [cardResult, setCardResult] = useState<{ id: number; kind: "ok" | "error"; text: string } | null>(null);
   const [bursts, setBursts] = useState<Record<number, number>>({});
   // このページで投票できたクラゲ(共有ボタンを出す)
   const [voted, setVoted] = useState<Record<number, true>>({});
@@ -148,7 +151,10 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
   async function vote(item: VoteItem) {
     if (!ready || stopped || pendingId !== null) return;
     setPendingId(item.id);
-    setNotice(null);
+    // 送信中も、読み上げ用の案内(role="status")に出す。ボタンの名前の変化だけだと、無効になったボタンでは聞き逃されやすい。
+    // 完了・失敗の案内に置き換わる
+    setNotice({ kind: "ok", text: MESSAGES.sending });
+    setCardResult(null);
     try {
       const res = await fetch("/api/vote", {
         method: "POST",
@@ -164,23 +170,34 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
         // 詳細ページの順位はサーバーで数えているので、票が入ったら取り直す
         if (compact) router.refresh();
         const thanks = `${item.name}に1票入れました!`;
-        setNotice({
-          kind: "ok",
-          text: body.remaining === 0 ? `${thanks} ${MESSAGES.daily_limit}` : thanks,
-        });
+        // 最後の1票のあとは、上限の説明もカードの中に出す(上の案内が画面の外でも、使い切ったことが分かるように)
+        const okText = body.remaining === 0 ? `${thanks} ${MESSAGES.daily_limit}` : thanks;
+        setNotice({ kind: "ok", text: okText });
+        setCardResult({ id: item.id, kind: "ok", text: okText });
       } else {
         if (typeof body.remaining === "number") setRemaining(body.remaining);
+        // 開いたままのページで投票が終わったときも、最初の読み込みのときと同じ受付停止にする(ボタンを押せたままにしない)
+        if (body.error === "no_active_election") setStopped(true);
         const known = body.error && body.error in MESSAGES ? (body.error as keyof typeof MESSAGES) : "other";
         setNotice({ kind: "error", text: MESSAGES[known] });
+        setCardResult({ id: item.id, kind: "error", text: MESSAGES[known] });
       }
     } catch {
       setNotice({ kind: "error", text: MESSAGES.other });
+      setCardResult({ id: item.id, kind: "error", text: MESSAGES.other });
     } finally {
       setPendingId(null);
     }
   }
 
   const usedUp = remaining === 0;
+  // ボタンの文言で、押せない理由を伝える(灰色になるだけだと、受け付けたのか止まったのか分からない)
+  const labelOf = (item: VoteItem): string => {
+    if (pendingId === item.id) return "送信中…";
+    if (stopped) return "受付停止中";
+    if (usedUp) return "使い切りました";
+    return "応援する";
+  };
 
   return (
     <>
@@ -232,9 +249,9 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
                     className="btn btn-main"
                     onClick={() => vote(item)}
                     disabled={!ready || stopped || usedUp || pendingId !== null}
-                    aria-label={`${item.name}を応援する`}
+                    aria-label={labelOf(item) === "応援する" ? `${item.name}を応援する` : `${item.name}を応援する(${labelOf(item)})`}
                   >
-                    応援する
+                    {labelOf(item)}
                   </button>
                   {bursts[item.id] ? (
                     <span className="vote-burst" aria-hidden="true" key={bursts[item.id]}>
@@ -245,6 +262,12 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
                   ) : null}
                 </span>
               </div>
+              {cardResult?.id === item.id ? (
+                // 読み上げは、上の role="status" の案内が受け持つ。ここは見た目だけ(二重に読ませない)
+                <p className={`vote-card-msg is-${cardResult.kind}`} aria-hidden="true">
+                  {cardResult.text}
+                </p>
+              ) : null}
               {voted[item.id] ? (
                 <ShareButtons
                   className="vote-share"

@@ -11,7 +11,7 @@
 
 ## 重複対策の考え方
 - **1人3票/日は Cookie で数える**(`jf-voter`、HttpOnly、1年)。ID は推測できないランダムな UUID で、DB にはハッシュだけ保存する。
-- **IP は歯止めだけに使う**。同じ IP から 1分に 5票、1日に 30票まで(`src/lib/vote/cast.ts` の定数)。
+- **IP は歯止めだけに使う**。同じ IP から 1分に 5票、1日に 10票まで(`src/lib/vote/cast.ts` の定数)。
   学校や会場など、1つの IP を大勢で使う場合を考えて、IP だけで3票には絞っていない。
   代わりに、Cookie を消して繰り返す不正は、IP の上限で止まる。
 - **IP も Cookie ID も、生では保存しない**。秘密鍵付きの HMAC-SHA256(`VOTER_HASH_SECRET`)にして `votes.voter_hash` / `votes.ip_hash` に入れる。

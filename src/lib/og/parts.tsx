@@ -8,7 +8,16 @@ export const DEFAULT_COLOR = "#ff9ecb";
 export const NAVY = "#12305a";
 export const FONT_NAME = "Zen Maru Gothic";
 
-/** 傘と触手(src/components/jellyfish/Jellyfish.tsx と同じ形。next/og は CSS 変数・アニメーションを使えないので色を直接書く) */
+import { Kurage } from "@/components/tank/Kurage";
+import { lookOf } from "@/lib/tank/species";
+
+/** 種ごとのクラゲの絵(水槽づくりと同じ形・飾り・色)。next/og は CSS を使えないので、色を直接書いた静止の絵にする(#111) */
+export function SpeciesArt({ slug, width = 300 }: { slug: string; width?: number }) {
+  const look = lookOf(slug);
+  return <Kurage shape={look.shape} color={look.color} deco={look.deco.join(" ")} staticArt width={width} />;
+}
+
+/** 傘と触手(種が分からないときの、汎用のクラゲ。src/components/jellyfish/Jellyfish.tsx と同じ形) */
 export function JellyfishArt({ color, width = 300 }: { color: string; width?: number }) {
   return (
     <svg width={width} height={(width * 280) / 200} viewBox="0 0 200 280">

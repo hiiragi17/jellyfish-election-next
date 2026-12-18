@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Jellyfish } from "@/components/jellyfish/Jellyfish";
+import { SpeciesKurage } from "@/components/jellyfish/SpeciesKurage";
 import { ShareButtons } from "@/components/share/ShareButtons";
 import { revealGroups } from "@/lib/ranking/reveal";
 import { RevealShow } from "./RevealShow";
@@ -30,7 +30,7 @@ function Podium({ firsts, others, open }: { firsts: RankedJellyfish[]; others: R
             <Crown />
             <div className="result-first-label">{center ? "第1位 センター" : "第1位"}</div>
             <div className="bob result-first-art" aria-hidden="true">
-              <Jellyfish color={first.color} tentacles={5} blush />
+              <SpeciesKurage slug={first.slug} />
             </div>
             <h2 className="result-first-name">
               <Link href={`/vote/${first.slug}`} className="vote-name-link">

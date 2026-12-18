@@ -16,11 +16,20 @@ beforeEach(async () => {
 
 describe("クラゲの OGP 画像", () => {
   it("フォントが取れたら、名前・ひとこと・サイト名を描く。色はクラゲの色", () => {
-    const html = renderToStaticMarkup(<JellyfishCard name="ミズクラゲ" summary="身近なクラゲ" color="#b9a4ff" withText />);
+    const html = renderToStaticMarkup(<JellyfishCard slug="mizukurage" name="ミズクラゲ" summary="身近なクラゲ" color="#b9a4ff" withText />);
     expect(html).toContain("ミズクラゲ");
     expect(html).toContain("身近なクラゲ");
     expect(html).toContain("クラゲ総選挙");
     expect(html).toContain("#b9a4ff");
+  });
+
+  it("種ごとの絵(水槽づくりと同じ形)を、色を直接書いた静止の絵として描く。クラゲを読めないときは汎用のクラゲ", () => {
+    const species = renderToStaticMarkup(<JellyfishCard slug="akakurage" name="アカクラゲ" summary="s" color="#b9a4ff" withText />);
+    expect(species).toContain('d="M30 112 C30 52 66 20 100 20'); // nettle(アカクラゲ)の傘
+    expect(species).not.toContain("var(--c)");
+    expect(species).not.toContain("class=");
+    const generic = renderToStaticMarkup(<JellyfishCard slug={null} name={null} summary={null} color="#ff9ecb" withText />);
+    expect(generic).toContain('d="M28 120 C28 56 66 20 100 20'); // 汎用クラゲの傘
   });
 
   it("名前は長いほど小さくして1行(約 600px)に収める。短い名前は大きすぎない", () => {
@@ -42,7 +51,7 @@ describe("クラゲの OGP 画像", () => {
   });
 
   it("フォントが取れなければ、文字を描かない(日本語が豆腐になるため)", () => {
-    const html = renderToStaticMarkup(<JellyfishCard name="ミズクラゲ" summary="身近なクラゲ" color="#b9a4ff" withText={false} />);
+    const html = renderToStaticMarkup(<JellyfishCard slug="mizukurage" name="ミズクラゲ" summary="身近なクラゲ" color="#b9a4ff" withText={false} />);
     expect(html).not.toContain("ミズクラゲ");
     expect(html).toContain("<svg");
   });

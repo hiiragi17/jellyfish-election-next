@@ -22,6 +22,9 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+/** 上の案内(読み上げ用の role="status")。押したカードの中の結果とは別 */
+const notice = () => document.querySelector<HTMLElement>(".vote-notice")!;
+
 /** GET(残り票数)に続いて、POST の返事を順に返す。 */
 function setup(remaining: number, ...posts: Array<[number, unknown]>) {
   fetchMock.mockImplementationOnce(() => reply(200, { remaining }));
@@ -42,13 +45,13 @@ describe("VoteList", () => {
     setup(3, [201, { remaining: 2 }]);
     await waitFor(() => screen.getByText("3"));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+      fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
     });
     const [url, init] = fetchMock.mock.calls[1];
     expect(url).toBe("/api/vote");
     expect(JSON.parse(init.body)).toEqual({ jellyfishId: 1 });
     expect(init.headers["content-type"]).toBe("application/json");
-    await waitFor(() => expect(screen.getByText("ミズクラゲに1票入れました!")).toBeInTheDocument());
+    await waitFor(() => expect(notice()).toHaveTextContent("ミズクラゲに1票入れました!"));
     expect(screen.getAllByText("11").length).toBeGreaterThan(0);
     expect(screen.getByText("2")).toBeInTheDocument();
   });
@@ -57,18 +60,18 @@ describe("VoteList", () => {
     let resolveGet: (r: Response) => void = () => {};
     fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (resolveGet = r)));
     render(<VoteList siteUrl="https://example.com" items={ITEMS} />);
-    expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^ミズクラゲを応援する/ })).toBeDisabled();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await act(async () => {
       resolveGet(new Response(JSON.stringify({ remaining: 3 }), { status: 200 }));
     });
-    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: /^ミズクラゲを応援する/ })).toBeEnabled());
   });
 
   it("残り票の取得に失敗しても、投票はできる(Cookie は投票時に発行される)", async () => {
     fetchMock.mockImplementationOnce(() => Promise.reject(new Error("offline")));
     render(<VoteList siteUrl="https://example.com" items={ITEMS} />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: /^ミズクラゲを応援する/ })).toBeEnabled());
     expect(screen.getByText(/読み込めませんでした/)).toBeInTheDocument();
   });
 
@@ -77,7 +80,7 @@ describe("VoteList", () => {
     render(<VoteList siteUrl="https://example.com" items={ITEMS} />);
     await waitFor(() => expect(screen.getByText(/受け付けていません/)).toBeInTheDocument());
     expect(screen.queryByText(/投票はできます/)).toBeNull();
-    expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^ミズクラゲを応援する/ })).toBeDisabled();
   });
 
   it("取得に失敗したあと、タブ復帰で取れたら、失敗の案内を消す", async () => {
@@ -97,22 +100,22 @@ describe("VoteList", () => {
     setup(1, [201, { remaining: 0 }]);
     await waitFor(() => screen.getByText("1"));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+      fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
     });
-    await waitFor(() => expect(screen.getByText(/ミズクラゲに1票入れました!.*使い切りました/)).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "タコクラゲを応援する" })).toBeDisabled();
+    await waitFor(() => expect(notice()).toHaveTextContent(/ミズクラゲに1票入れました!.*使い切りました/));
+    expect(screen.getByRole("button", { name: /^タコクラゲを応援する/ })).toBeDisabled();
   });
 
   it("開いたままのタブに戻ったとき(日付が変わっていれば)票が戻って、また投票できる", async () => {
     setup(0);
-    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled());
-    await waitFor(() => expect(screen.getByText(/使い切りました/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: /^ミズクラゲを応援する/ })).toBeDisabled());
+    await waitFor(() => expect(notice()).toHaveTextContent(/使い切りました/));
     await act(async () => {}); // 初回の取得が終わって、タブ復帰の監視が始まるのを待つ
     fetchMock.mockImplementationOnce(() => reply(200, { remaining: 3 }));
     await act(async () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
-    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: /^ミズクラゲを応援する/ })).toBeEnabled());
     expect(screen.queryByText(/使い切りました/)).toBeNull();
   });
 
@@ -145,13 +148,13 @@ describe("VoteList", () => {
 
   it("残り0票のあと、再取得に失敗したら、残りは不明に戻って投票できる", async () => {
     setup(0);
-    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: /^ミズクラゲを応援する/ })).toBeDisabled());
     await act(async () => {});
     fetchMock.mockImplementationOnce(() => reply(500, {}));
     await act(async () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
-    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: /^ミズクラゲを応援する/ })).toBeEnabled());
   });
 
   it("名前は詳細ページへのリンクになる。compact では写真・名前を出さず、ボタンだけ残る", async () => {
@@ -160,7 +163,7 @@ describe("VoteList", () => {
     unmount();
     render(<VoteList siteUrl="https://example.com" items={[ITEMS[0]]} compact />);
     expect(screen.queryByRole("link", { name: "ミズクラゲ" })).toBeNull();
-    expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^ミズクラゲを応援する/ })).toBeInTheDocument();
   });
 
   it("compact(詳細ページ)で投票したら、順位を取り直すために refresh する。一覧では refresh しない", async () => {
@@ -168,7 +171,7 @@ describe("VoteList", () => {
     fetchMock.mockImplementationOnce(() => reply(201, { remaining: 2 }));
     render(<VoteList siteUrl="https://example.com" items={[ITEMS[0]]} compact />);
     await waitFor(() => expect(screen.getByText("3")).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+    fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
     await waitFor(() => expect(refreshMock).toHaveBeenCalledTimes(1));
   });
 
@@ -177,7 +180,7 @@ describe("VoteList", () => {
     await waitFor(() => expect(screen.getByText("3")).toBeInTheDocument());
     expect(screen.queryByRole("link", { name: /Xで共有/ })).toBeNull();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "タコクラゲを応援する" }));
+      fireEvent.click(screen.getByRole("button", { name: /^タコクラゲを応援する/ }));
     });
     const links = await screen.findAllByRole("link", { name: /Xで共有/ });
     expect(links).toHaveLength(1);
@@ -191,17 +194,17 @@ describe("VoteList", () => {
     setup(3, [429, { error: "too_fast", remaining: 3 }]);
     await waitFor(() => expect(screen.getByText("3")).toBeInTheDocument());
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+      fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
     });
-    await waitFor(() => expect(screen.getByText(/速すぎる/)).toBeInTheDocument());
+    await waitFor(() => expect(notice()).toHaveTextContent(/速すぎる/));
     expect(screen.queryByRole("link", { name: /Xで共有/ })).toBeNull();
   });
 
   it("一覧では投票しても refresh しない", async () => {
     setup(3, [201, { remaining: 2 }]);
     await waitFor(() => expect(screen.getByText("3")).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
-    await waitFor(() => expect(screen.getByText(/1票入れました/)).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
+    await waitFor(() => expect(notice()).toHaveTextContent(/1票入れました/));
     expect(refreshMock).not.toHaveBeenCalled();
   });
 
@@ -214,34 +217,118 @@ describe("VoteList", () => {
 
   it("残り0票のときは、全部のボタンが押せない", async () => {
     setup(0);
-    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled());
-    expect(screen.getByRole("button", { name: "タコクラゲを応援する" })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: /^ミズクラゲを応援する/ })).toBeDisabled());
+    expect(screen.getByRole("button", { name: /^タコクラゲを応援する/ })).toBeDisabled();
   });
 
   it("3票使い切り(403)のときは、案内を出して残り0にする。票数は増えない", async () => {
     setup(1, [403, { error: "daily_limit", remaining: 0 }]);
     await waitFor(() => screen.getByText("1"));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "タコクラゲを応援する" }));
+      fireEvent.click(screen.getByRole("button", { name: /^タコクラゲを応援する/ }));
     });
-    await waitFor(() => expect(screen.getByText(/使い切りました/)).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeDisabled();
+    await waitFor(() => expect(notice()).toHaveTextContent(/使い切りました/));
+    expect(screen.getByRole("button", { name: /^ミズクラゲを応援する/ })).toBeDisabled();
     expect(screen.queryByText("6")).toBeNull();
+  });
+
+  it("結果は、押したカードの中にも出る(一覧の下のほうでは、上の案内が画面の外にあるため)。ほかのカードには出ない", async () => {
+    setup(3, [201, { remaining: 2 }]);
+    await waitFor(() => screen.getByText("3"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^タコクラゲを応援する/ }));
+    });
+    const cards = screen.getAllByRole("listitem");
+    await waitFor(() => expect(cards[1]).toHaveTextContent("タコクラゲに1票入れました!"));
+    expect(cards[0]).not.toHaveTextContent("1票入れました");
+    // 読み上げは上の案内だけ(カード内は aria-hidden で、二重に読まない)
+    expect(cards[1].querySelector(".vote-card-msg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("最後の1票が入ったときは、カードの中にも上限の説明が出る", async () => {
+    setup(1, [201, { remaining: 0 }]);
+    await waitFor(() => screen.getByText("1"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
+    });
+    const msg = () => screen.getAllByRole("listitem")[0].querySelector(".vote-card-msg");
+    await waitFor(() => expect(msg()).toHaveTextContent(/ミズクラゲに1票入れました!.*使い切りました.*0時/));
+  });
+
+  it("失敗(上限)も、押したカードの中に出る。ほかのカードには出ない", async () => {
+    setup(3, [403, { error: "daily_limit", remaining: 0 }]);
+    await waitFor(() => screen.getByText("3"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
+    });
+    const cards = screen.getAllByRole("listitem");
+    await waitFor(() => expect(cards[0].querySelector(".vote-card-msg")).toHaveTextContent(/使い切りました/));
+    expect(cards[1].querySelector(".vote-card-msg")).toBeNull();
+  });
+
+  it("送信中は、押したボタンだけ「送信中…」になり、全部のボタンが押せない。終わると元に戻る", async () => {
+    fetchMock.mockImplementationOnce(() => reply(200, { remaining: 3 }));
+    let resolvePost: (r: Response) => void = () => {};
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (resolvePost = r)));
+    render(<VoteList siteUrl="https://example.com" items={ITEMS} />);
+    await waitFor(() => screen.getByText("3"));
+    fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する(送信中…)" })).toBeDisabled());
+    expect(screen.getByRole("button", { name: "ミズクラゲを応援する(送信中…)" })).toHaveTextContent("送信中…");
+    expect(screen.getByRole("button", { name: "タコクラゲを応援する" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "タコクラゲを応援する" })).toHaveTextContent("応援する");
+    // 読み上げ用の案内(role="status")にも「送信中…」が出る
+    expect(notice()).toHaveTextContent("送信中…");
+    // 送信中の連打は、2回目の POST にならない
+    fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      resolvePost(new Response(JSON.stringify({ remaining: 2 }), { status: 201, headers: { "content-type": "application/json" } }));
+    });
+    await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
+    expect(screen.queryByText("送信中…")).toBeNull();
+    expect(notice()).toHaveTextContent("ミズクラゲに1票入れました!");
+  });
+
+  it("開いたままのページで投票が終わったら(POST が 503)、受付停止にして、ボタンも押せなくする", async () => {
+    setup(3, [503, { error: "no_active_election" }]);
+    await waitFor(() => screen.getByText("3"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
+    });
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /受付停止中/ })).toHaveLength(2));
+    for (const b of screen.getAllByRole("button", { name: /受付停止中/ })) expect(b).toBeDisabled();
+    expect(notice()).toHaveTextContent("いまは投票を受け付けていません");
+  });
+
+  it("使い切ったら、全部のボタンの文言が「使い切りました」に変わる(色だけで伝えない)", async () => {
+    setup(0);
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /使い切りました/ })).toHaveLength(2));
+    for (const b of screen.getAllByRole("button", { name: /使い切りました/ })) {
+      expect(b).toBeDisabled();
+      expect(b).toHaveTextContent("使い切りました");
+    }
+  });
+
+  it("受付停止中は、ボタンの文言が「受付停止中」になる", async () => {
+    fetchMock.mockImplementationOnce(() => reply(503, { error: "no_active_election" }));
+    render(<VoteList siteUrl="https://example.com" items={ITEMS} />);
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /受付停止中/ })).toHaveLength(2));
   });
 
   it("連打(429)とネットワークエラーは、案内だけ出す", async () => {
     setup(3, [429, { error: "too_fast", remaining: 3 }]);
     await waitFor(() => screen.getByText("3"));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+      fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
     });
-    await waitFor(() => expect(screen.getByText(/速すぎる/)).toBeInTheDocument());
+    await waitFor(() => expect(notice()).toHaveTextContent(/速すぎる/));
 
     fetchMock.mockImplementationOnce(() => Promise.reject(new Error("offline")));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "ミズクラゲを応援する" }));
+      fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
     });
-    await waitFor(() => expect(screen.getByText(/投票できませんでした/)).toBeInTheDocument());
+    await waitFor(() => expect(notice()).toHaveTextContent(/投票できませんでした/));
   });
 });
 
