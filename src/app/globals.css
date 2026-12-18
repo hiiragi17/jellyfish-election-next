@@ -878,6 +878,12 @@ body {
   gap: 14px;
   margin-top: 24px;
   padding: 14px 24px;
+  /* 長い一覧のどこで投票しても、残り票が見えるようにする。
+     ヘッダー(z-index: 10)の開いたメニューより下に置く。透けると写真に埋もれるので、背景は不透明 */
+  position: sticky;
+  top: calc(8px + env(safe-area-inset-top));
+  z-index: 9;
+  background: var(--dialog-bg);
 }
 .vote-remaining-label {
   color: var(--muted);

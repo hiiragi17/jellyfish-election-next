@@ -43,6 +43,21 @@ test("投票すると票数が増え、開き直しても残る", async ({ page 
   await expect(page.locator(".vote-remaining-num")).toHaveText("2");
 });
 
+test("一覧の下のほうで投票しても、きょうの残り票が画面の中に見える(#138)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openVotePage(page);
+  const last = JELLYFISHES[JELLYFISHES.length - 1];
+  const button = page.getByRole("button", { name: `${last.name}を応援する` });
+  await button.scrollIntoViewIfNeeded();
+  await button.click();
+  await expect(page.locator(".vote-remaining-num")).toHaveText("2");
+
+  // 先頭のカードが、スクロールで画面の外に出ていても、残り票は見えている
+  const box = await page.locator(".vote-remaining").boundingBox();
+  const viewport = page.viewportSize();
+  expect(box && viewport && box.y >= 0 && box.y + box.height <= viewport.height).toBe(true);
+});
+
 test("1日3票を使い切ると、それ以上は入らない", async ({ page }) => {
   await openVotePage(page);
   const button = page.getByRole("button", { name: `${second.name}を応援する` });
