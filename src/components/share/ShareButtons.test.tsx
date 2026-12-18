@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ShareButtons } from "./ShareButtons";
 
@@ -42,7 +42,9 @@ describe("ShareButtons", () => {
     render(<ShareButtons {...PROPS} copy />);
     fireEvent.click(screen.getByRole("button", { name: "リンクをコピーする(ミズクラゲ)" }));
     expect(writeText).toHaveBeenCalledWith(PROPS.url);
-    expect(await screen.findByRole("status")).toHaveTextContent("リンクをコピーしました");
+    // 状態の表示は、押したあとの非同期の結果(クリップボードの成功・失敗)を待ってから見る。
+    // role="status" の領域は最初から空で存在するので、findByRole だけだと、結果が入る前に拾ってしまう
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("リンクをコピーしました"));
   });
 
   it("URL が変わったら、前の URL のコピー結果は消す(新しい URL は未コピー)", async () => {
@@ -50,7 +52,7 @@ describe("ShareButtons", () => {
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     const { rerender } = render(<ShareButtons {...PROPS} copy />);
     fireEvent.click(screen.getByRole("button", { name: /リンクをコピー/ }));
-    expect(await screen.findByRole("status")).toHaveTextContent("リンクをコピーしました");
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("リンクをコピーしました"));
     rerender(<ShareButtons {...PROPS} url="https://example.com/tank?t=2" copy />);
     expect(screen.getByRole("status")).toHaveTextContent("");
     expect(screen.getByRole("status")).not.toHaveTextContent("コピーしました");
@@ -67,7 +69,7 @@ describe("ShareButtons", () => {
     fireEvent.click(screen.getByRole("button", { name: /リンクをコピー/ }));
     rerender(<ShareButtons {...PROPS} url="https://example.com/tank?t=2" copy />);
     fireEvent.click(screen.getByRole("button", { name: /リンクをコピー/ }));
-    expect(await screen.findByRole("status")).toHaveTextContent("コピーできませんでした");
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("コピーできませんでした"));
     await act(async () => {
       finishFirst();
     });
@@ -79,7 +81,7 @@ describe("ShareButtons", () => {
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: vi.fn().mockRejectedValue(new Error("denied")) } });
     render(<ShareButtons {...PROPS} copy />);
     fireEvent.click(screen.getByRole("button", { name: /リンクをコピー/ }));
-    expect(await screen.findByRole("status")).toHaveTextContent("コピーできませんでした");
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("コピーできませんでした"));
     // 手でコピーできるように、リンクを読み取り専用の入力欄に出す
     const field = screen.getByRole("textbox", { name: "共有リンク(ミズクラゲ)" });
     expect(field).toHaveValue(PROPS.url);
