@@ -30,6 +30,7 @@ const MESSAGES = {
   ip_limit: "この回線からの投票が多すぎるため、いまは受け付けられません。",
   no_active_election: "いまは投票を受け付けていません。",
   other: "投票できませんでした。時間をおいて、もう一度試してね。",
+  sending: "送信中…",
   load_failed: "残りの票数を読み込めませんでした。投票はできます。",
 } as const;
 
@@ -150,7 +151,9 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
   async function vote(item: VoteItem) {
     if (!ready || stopped || pendingId !== null) return;
     setPendingId(item.id);
-    setNotice(null);
+    // 送信中も、読み上げ用の案内(role="status")に出す。ボタンの名前の変化だけだと、無効になったボタンでは聞き逃されやすい。
+    // 完了・失敗の案内に置き換わる
+    setNotice({ kind: "ok", text: MESSAGES.sending });
     setCardResult(null);
     try {
       const res = await fetch("/api/vote", {

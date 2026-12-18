@@ -277,6 +277,8 @@ describe("VoteList", () => {
     expect(screen.getByRole("button", { name: "ミズクラゲを応援する(送信中…)" })).toHaveTextContent("送信中…");
     expect(screen.getByRole("button", { name: "タコクラゲを応援する" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "タコクラゲを応援する" })).toHaveTextContent("応援する");
+    // 読み上げ用の案内(role="status")にも「送信中…」が出る
+    expect(notice()).toHaveTextContent("送信中…");
     // 送信中の連打は、2回目の POST にならない
     fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -285,6 +287,7 @@ describe("VoteList", () => {
     });
     await waitFor(() => expect(screen.getByRole("button", { name: "ミズクラゲを応援する" })).toBeEnabled());
     expect(screen.queryByText("送信中…")).toBeNull();
+    expect(notice()).toHaveTextContent("ミズクラゲに1票入れました!");
   });
 
   it("使い切ったら、全部のボタンの文言が「使い切りました」に変わる(色だけで伝えない)", async () => {
