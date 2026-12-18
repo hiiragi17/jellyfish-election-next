@@ -2139,7 +2139,7 @@ body:has(.tk-page) .ambient-layer{display:none}
 .tk-watch{margin-top:32px}
 .tk-watch-bar{margin-top:24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .tk-watch-label{font-weight:700;color:var(--muted)}
-.tk-watch-spacer{flex:1 1 auto}
+.tk-watch-actions{margin-top:20px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .tk-watch-back{background:transparent;font-family:inherit;cursor:pointer}
 .tk-watch-list{margin-top:32px}
 .tk-watch-title{margin:0;font-size:1.625rem;font-weight:900}

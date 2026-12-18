@@ -156,7 +156,9 @@ export function WatchStep({ jellyfishes, picks, config, onChange, onBack, action
             )}
           </>
         )}
-        <span className="tk-watch-spacer" />
+      </div>
+      {/* 設定(速さ・名前・音)とは別の行に置く。設定のチップと並ぶと、画面を移るボタンまでトグルの1つに見える */}
+      <div className="tk-watch-actions">
         {onBack ? (
           <button type="button" className="btn btn-sub tk-watch-back" onClick={onBack}>
             水槽をととのえる
