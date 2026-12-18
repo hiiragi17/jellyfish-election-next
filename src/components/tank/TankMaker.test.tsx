@@ -672,6 +672,20 @@ describe("TankMaker のフォーカスと通知", () => {
     expect(screen.getByRole("status")).toHaveTextContent("2 / 12 匹");
   });
 
+  it("画面の下の固定バー(狭い幅で表示)。0 匹は押せず、匹数を示し、押すと手順 2 へ進む", () => {
+    const { container } = render(<TankMaker jellyfishes={LIST} />);
+    const bar = container.querySelector<HTMLElement>(".tk-bar")!;
+    const next = within(bar).getByRole("button", { name: "つぎへ:水槽をととのえる" });
+    expect(next).toBeDisabled();
+    expect(bar).toHaveTextContent("クラゲをえらんでね");
+    fireEvent.click(card("ミズクラゲ"));
+    fireEvent.click(card("アカクラゲ"));
+    expect(bar).toHaveTextContent("2 / 12 匹");
+    expect(next).toBeEnabled();
+    fireEvent.click(next);
+    expect(within(nav()).getByRole("button", { name: /水槽をととのえる/ })).toHaveAttribute("aria-current", "step");
+  });
+
   it("手順を切り替えると、フォーカスは手順の表示(いまの手順)へ移る", () => {
     render(<TankMaker jellyfishes={LIST} />);
     fireEvent.click(card("ミズクラゲ"));

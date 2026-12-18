@@ -132,6 +132,17 @@ export function PickStep({ jellyfishes, picks, onAdd, onRemove, onClear, canClea
           </button>
         </div>
       </aside>
+
+      {/* 幅が狭いとき(トレーが一覧の下に回るとき)だけ出す、画面の下の固定バー。一覧が長く、下のトレーまで行かないと次へ進めないため。
+          広い幅では display:none(読み上げにも出ない)。人数の読み上げは、トレー側の role="status" が受け持つ */}
+      <div className="tk-bar">
+        <span className="tk-bar-text" aria-hidden="true">
+          {total === 0 ? "クラゲをえらんでね" : `${total} / ${MAX_TOTAL} 匹`}
+        </span>
+        <button type="button" className="btn btn-main tk-bar-btn" disabled={total === 0} onClick={onNext}>
+          つぎへ:水槽をととのえる
+        </button>
+      </div>
     </div>
   );
 }
