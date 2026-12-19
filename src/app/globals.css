@@ -2109,6 +2109,11 @@ body:has(.tk-page) .ambient-layer{display:none}
 .tk-badge{position:absolute;top:8px;right:8px;min-width:30px;height:30px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:900;font-size:.9375rem;display:flex;align-items:center;justify-content:center}
 .tk-icon{display:block;width:56px;height:78px}
 .tk-mini{display:block;width:30px;height:42px;flex:none}
+/* 昼・夕方は、白に近いカードの上で、淡い色のクラゲが背景に溶ける(絵と背景のコントラストが 3:1 を下回る)。濃い色の細い縁取りで輪郭を出す。夜は暗い背景なので要らない(#145) */
+:root[data-theme="day"] .tk-pick .tk-icon svg,
+:root[data-theme="day"] .tk-pick .tk-mini svg,
+:root[data-theme="dusk"] .tk-pick .tk-icon svg,
+:root[data-theme="dusk"] .tk-pick .tk-mini svg{filter:drop-shadow(0 0 1px var(--text)) drop-shadow(0 0 1px var(--text)) drop-shadow(0 0 1px var(--text))}
 .tk-side{flex:1 1 300px;padding:24px;box-sizing:border-box}
 .tk-side-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .tk-side-title{margin:0;font-size:1.375rem;font-weight:900}
