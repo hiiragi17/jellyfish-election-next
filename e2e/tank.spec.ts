@@ -292,3 +292,15 @@ for (const theme of THEMES) {
     });
   }
 }
+
+test("昼・夕方は、一覧のクラゲに濃い縁取りが付き、夜は付かない(#145)", async ({ page }) => {
+  const filterOf = async () => card(page, "ミズクラゲ").locator(".tk-icon svg").evaluate((el) => getComputedStyle(el).filter);
+  for (const theme of ["day", "dusk"] as const) {
+    await openWithTheme(page, "/tank", theme);
+    await expect(card(page, "ミズクラゲ")).toBeVisible();
+    expect(await filterOf(), `${theme} は縁取りがある`).toContain("drop-shadow");
+  }
+  await openWithTheme(page, "/tank", "night");
+  await expect(card(page, "ミズクラゲ")).toBeVisible();
+  expect(await filterOf(), "night は縁取りがない").toBe("none");
+});
