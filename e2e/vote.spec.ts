@@ -58,6 +58,25 @@ test("一覧の下のほうで投票しても、きょうの残り票が画面�
   expect(box && viewport && box.y >= 0 && box.y + box.height <= viewport.height).toBe(true);
 });
 
+test("Shift+Tab で上へ戻っても、フォーカスしたボタンが、固定した残り票のカードに隠れない(#138)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openVotePage(page);
+  await page.locator(".vote-card").nth(30).getByRole("button").focus();
+
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("Shift+Tab");
+    const overlaps = await page.evaluate(() => {
+      const el = document.activeElement;
+      const bar = document.querySelector(".vote-remaining");
+      if (!el || !bar || !el.closest(".vote-card")) return false;
+      const f = el.getBoundingClientRect();
+      const c = bar.getBoundingClientRect();
+      return !(f.right <= c.left || f.left >= c.right || f.bottom <= c.top || f.top >= c.bottom);
+    });
+    expect(overlaps, "フォーカスが、固定したカードの下に隠れている").toBe(false);
+  }
+});
+
 test("1日3票を使い切ると、それ以上は入らない", async ({ page }) => {
   await openVotePage(page);
   const button = page.getByRole("button", { name: `${second.name}を応援する` });

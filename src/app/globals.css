@@ -885,6 +885,10 @@ body {
   z-index: 9;
   background: var(--dialog-bg);
 }
+/* 固定したカード(上端 8px + 高さ約 78px)の下に、フォーカスしたボタンが隠れないよう、スクロールの余白をとる */
+html:has(.vote-remaining) {
+  scroll-padding-top: calc(100px + env(safe-area-inset-top));
+}
 .vote-remaining-label {
   color: var(--muted);
   font-weight: 700;
