@@ -377,10 +377,12 @@ describe("きょう入れたクラゲの印(#139)", () => {
   });
 
   it("前の日の記録は出ない", async () => {
-    localStorage.setItem("jf-voted-today", JSON.stringify({ day: "2000-01-01", counts: { 1: 3 } }));
+    localStorage.setItem("jf-voted:2000-01-01:1:old", "1");
     setup(3);
     await waitFor(() => screen.getByText("3"));
     expect(screen.queryByText(/票、入れたよ/)).not.toBeInTheDocument();
+    // 前の日の記録は、開いたときに、ブラウザからも消える(長く残さない)
+    expect(localStorage.getItem("jf-voted:2000-01-01:1:old")).toBeNull();
   });
 
   it("ブラウザに保存できなくても、投票はできる(印が出ないだけ)", async () => {

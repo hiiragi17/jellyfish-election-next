@@ -3,54 +3,83 @@
  * 票そのものはサーバーが数えている。ここは「再読み込みしても、きょう入れたクラゲが分かる」ための目安で、
  * 別の端末・別のブラウザには引き継がれない。使えない環境(プライベートモードなど)では、何も覚えないだけで、投票は普通にできる。
  *
+ * 保存のしかた: 1票ごとに、別々のキー(`jf-voted:<JST の日付>:<クラゲの id>:<一意な文字列>`)を1つ足す。
+ * 数は、きょうの日付のキーを数えて出す。既存の値を読んで書き換えることがないので、複数のタブが同時に投票しても、
+ * お互いの記録を上書きしない(読み取り→書き込みの競合がない)。日付が前のキーは、見つけしだい消す(長く残さない)。
+ *
  * クライアントの部品から読むので、DB に触るモジュール(`@/lib/election/period` など)は import しない。
  */
 
-const KEY = "jf-voted-today";
+const PREFIX = "jf-voted:";
+const KEY_PATTERN = /^jf-voted:(\d{4}-\d{2}-\d{2}):(\d+):[\w-]+$/;
 const JST = 9 * 60 * 60 * 1000;
 
 /** クラゲの id → きょう入れた票数 */
 export type VotedToday = Record<number, number>;
 
-type Store = Pick<Storage, "getItem" | "setItem"> | null;
+type Store = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length"> | null;
 
-/** JST の日付(YYYY-MM-DD)。日付が変わる(JST 0:00)と、覚えていた票は捨てる。 */
+/** JST の日付(YYYY-MM-DD)。日付が変わる(JST 0:00)と、前の日の記録は、きょうの分に数えない。 */
 export function jstDay(nowMs: number): string {
   return new Date(nowMs + JST).toISOString().slice(0, 10);
 }
 
-function isCounts(value: unknown): value is VotedToday {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    !Array.isArray(value) &&
-    Object.values(value).every((n) => Number.isInteger(n) && (n as number) > 0)
-  );
+/** このモジュールが作ったキーだけを集める。 */
+function votedKeys(store: Store): string[] {
+  const keys: string[] = [];
+  if (!store) return keys;
+  for (let i = 0; i < store.length; i++) {
+    const key = store.key(i);
+    if (key?.startsWith(PREFIX)) keys.push(key);
+  }
+  return keys;
 }
 
-/** きょうの分だけ読む。読めない・古い・壊れているときは空。 */
+/** きょうの分だけ数える。読めない・古い・壊れているキーは、数えない。 */
 export function loadVotedToday(store: Store, nowMs: number): VotedToday {
+  const counts: VotedToday = {};
   try {
-    const raw = store?.getItem(KEY);
-    if (!raw) return {};
-    const data = JSON.parse(raw) as { day?: unknown; counts?: unknown };
-    if (data.day !== jstDay(nowMs) || !isCounts(data.counts)) return {};
-    return data.counts;
+    const today = jstDay(nowMs);
+    for (const key of votedKeys(store)) {
+      const m = KEY_PATTERN.exec(key);
+      if (!m || m[1] !== today) continue;
+      const id = Number(m[2]);
+      counts[id] = (counts[id] ?? 0) + 1;
+    }
   } catch {
     return {};
   }
+  return counts;
 }
 
-/** 1票ぶん足して保存し、新しい一覧を返す。保存できなかったときも、返す値は足したもの(ただし、画面の印は保存した値から読むので、出ない)。 */
-export function addVotedToday(store: Store, nowMs: number, jellyfishId: number): VotedToday {
-  const next = { ...loadVotedToday(store, nowMs) };
-  next[jellyfishId] = (next[jellyfishId] ?? 0) + 1;
+/** きょうより前の日付・形の違うキーを消す。 */
+export function purgeStaleVotes(store: Store, nowMs: number): void {
   try {
-    store?.setItem(KEY, JSON.stringify({ day: jstDay(nowMs), counts: next }));
+    const today = jstDay(nowMs);
+    for (const key of votedKeys(store)) {
+      const m = KEY_PATTERN.exec(key);
+      if (!m || m[1] !== today) store?.removeItem(key);
+    }
+  } catch {
+    // 消せなくても、数えるときに無視するだけ
+  }
+}
+
+function nonce(): string {
+  try {
+    return globalThis.crypto.randomUUID();
+  } catch {
+    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  }
+}
+
+/** 1票ぶんのキーを足す。`day` は、リクエストを送った時点の JST の日付。 */
+export function addVotedToday(store: Store, day: string, jellyfishId: number): void {
+  try {
+    store?.setItem(`${PREFIX}${day}:${jellyfishId}:${nonce()}`, "1");
   } catch {
     // 容量いっぱい・保存禁止など。印が出ないだけ
   }
-  return next;
 }
 
 /** `window.localStorage` を取る。アクセスするだけで例外になる環境があるので、包む。 */
@@ -71,8 +100,11 @@ const listeners = new Set<() => void>();
 export const votedTodayStore = {
   subscribe(onChange: () => void) {
     listeners.add(onChange);
+    // 開いたとき、前の日の記録を消す
+    purgeStaleVotes(browserStore(), Date.now());
+    // 別のタブの投票も、storage イベントで知る
     const onStorage = (e: StorageEvent) => {
-      if (e.key === KEY || e.key === null) onChange();
+      if (e.key === null || e.key.startsWith(PREFIX)) onChange();
     };
     window.addEventListener("storage", onStorage);
     return () => {
@@ -86,13 +118,18 @@ export const votedTodayStore = {
   getServerSnapshot(): string {
     return "{}";
   },
+  /** いまの JST の日付。リクエストを送る前に取っておき、`add` に渡す(応答が日付をまたいで届いても、送った日の票として数える)。 */
+  today(): string {
+    return jstDay(Date.now());
+  },
   /** 1票入れた。保存して、購読している画面に知らせる。 */
-  add(jellyfishId: number) {
-    addVotedToday(browserStore(), Date.now(), jellyfishId);
+  add(jellyfishId: number, day: string) {
+    addVotedToday(browserStore(), day, jellyfishId);
     this.notify();
   },
-  /** 日付が変わったかもしれないとき、読み直させる。 */
+  /** 日付が変わったかもしれないとき、前の日の記録を消して、読み直させる。 */
   notify() {
+    purgeStaleVotes(browserStore(), Date.now());
     for (const l of listeners) l();
   },
 };

@@ -1,19 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { addVotedToday, jstDay, loadVotedToday } from "./voted-today";
+import { addVotedToday, jstDay, loadVotedToday, purgeStaleVotes } from "./voted-today";
 
 function memoryStore(initial: Record<string, string> = {}) {
-  const data = { ...initial };
+  const data: Record<string, string> = { ...initial };
   return {
     data,
+    get length() {
+      return Object.keys(data).length;
+    },
+    key: (i: number) => Object.keys(data)[i] ?? null,
     getItem: (k: string) => (k in data ? data[k] : null),
     setItem: (k: string, v: string) => {
       data[k] = v;
+    },
+    removeItem: (k: string) => {
+      delete data[k];
     },
   };
 }
 
 // 2026-12-19 12:00 JST(= 03:00 UTC)
 const NOON = Date.UTC(2026, 11, 19, 3, 0, 0);
+const TODAY = jstDay(NOON);
 const NEXT_DAY = NOON + 24 * 60 * 60 * 1000;
 
 describe("jstDay", () => {
@@ -30,38 +38,73 @@ describe("きょう入れたクラゲの記録", () => {
 
   it("足した票が、読み直しても残る(同じクラゲは数が増える)", () => {
     const store = memoryStore();
-    expect(addVotedToday(store, NOON, 3)).toEqual({ 3: 1 });
-    expect(addVotedToday(store, NOON, 3)).toEqual({ 3: 2 });
-    expect(addVotedToday(store, NOON, 7)).toEqual({ 3: 2, 7: 1 });
+    addVotedToday(store, TODAY, 3);
+    addVotedToday(store, TODAY, 3);
+    addVotedToday(store, TODAY, 7);
     expect(loadVotedToday(store, NOON)).toEqual({ 3: 2, 7: 1 });
   });
 
-  it("日付(JST 0:00)が変わると、前日の分は出ない。足すと、新しい日だけになる", () => {
+  it("1票ごとに別のキーに書く。既存の値は読まず、書き換えない(別タブの記録を上書きしない)", () => {
     const store = memoryStore();
-    addVotedToday(store, NOON, 3);
+    addVotedToday(store, TODAY, 1);
+    const before = { ...store.data };
+    addVotedToday(store, TODAY, 2);
+    // 先にあったキーは、そのまま
+    for (const [k, v] of Object.entries(before)) expect(store.data[k]).toBe(v);
+    expect(Object.keys(store.data)).toHaveLength(2);
+
+    // 別のタブが、同じ時点の空の状態から書いた2票が、どちらも残る(読み取り→書き込みの競合がない)
+    const shared = memoryStore();
+    const tabA = { ...shared, setItem: shared.setItem };
+    const tabB = { ...shared, setItem: shared.setItem };
+    addVotedToday(tabA as never, TODAY, 1);
+    addVotedToday(tabB as never, TODAY, 2);
+    expect(loadVotedToday(shared, NOON)).toEqual({ 1: 1, 2: 1 });
+  });
+
+  it("日付(JST 0:00)が変わると、前の日の分は、きょうの分に数えない", () => {
+    const store = memoryStore();
+    addVotedToday(store, TODAY, 3);
     expect(loadVotedToday(store, NEXT_DAY)).toEqual({});
-    expect(addVotedToday(store, NEXT_DAY, 5)).toEqual({ 5: 1 });
+    addVotedToday(store, jstDay(NEXT_DAY), 5);
     expect(loadVotedToday(store, NEXT_DAY)).toEqual({ 5: 1 });
   });
 
-  it("壊れた値・形の違う値は、空として扱う", () => {
-    for (const raw of ["not json", "null", "[]", '{"day":"2026-12-19"}', '{"day":"2026-12-19","counts":{"1":"x"}}', '{"day":"2026-12-19","counts":{"1":0}}']) {
-      expect(loadVotedToday(memoryStore({ "jf-voted-today": raw }), NOON), raw).toEqual({});
-    }
+  it("送った日の票として数える(応答が日付をまたいで届いても、前の日の票は、翌日の分に入らない)", () => {
+    const store = memoryStore();
+    addVotedToday(store, TODAY, 3); // 送ったのは TODAY。保存する時点では、もう翌日
+    expect(loadVotedToday(store, NEXT_DAY)).toEqual({});
+  });
+
+  it("前の日・形の違うキーは消す。関係ないキーには触らない", () => {
+    const store = memoryStore({ "other-app": "keep", "jf-voted:broken": "1", "jf-voted:2000-01-01:1:abc": "1" });
+    addVotedToday(store, TODAY, 3);
+    purgeStaleVotes(store, NOON);
+    expect(Object.keys(store.data).sort()).toEqual(["other-app", expect.stringMatching(/^jf-voted:2026-12-19:3:/)].sort());
+    expect(store.data["other-app"]).toBe("keep");
   });
 
   it("保存先が無い・読み書きで例外になっても、投票は妨げない", () => {
     expect(loadVotedToday(null, NOON)).toEqual({});
-    expect(addVotedToday(null, NOON, 3)).toEqual({ 3: 1 });
+    expect(() => addVotedToday(null, TODAY, 3)).not.toThrow();
+    expect(() => purgeStaleVotes(null, NOON)).not.toThrow();
     const broken = {
+      length: 1,
+      key: () => {
+        throw new Error("blocked");
+      },
       getItem: () => {
         throw new Error("blocked");
       },
       setItem: () => {
         throw new Error("quota");
       },
+      removeItem: () => {
+        throw new Error("blocked");
+      },
     };
     expect(loadVotedToday(broken, NOON)).toEqual({});
-    expect(addVotedToday(broken, NOON, 3)).toEqual({ 3: 1 });
+    expect(() => addVotedToday(broken, TODAY, 3)).not.toThrow();
+    expect(() => purgeStaleVotes(broken, NOON)).not.toThrow();
   });
 });

@@ -157,6 +157,8 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
 
   async function vote(item: VoteItem) {
     if (!ready || stopped || pendingId !== null) return;
+    // 日付は、リクエストを送る前に取る(応答が日付をまたいで届いても、送った日の票として数える)
+    const sentDay = votedTodayStore.today();
     setPendingId(item.id);
     // 送信中も、読み上げ用の案内(role="status")に出す。ボタンの名前の変化だけだと、無効になったボタンでは聞き逃されやすい。
     // 完了・失敗の案内に置き換わる
@@ -174,7 +176,7 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
         if (typeof body.remaining === "number") setRemaining(body.remaining);
         burst(item.id);
         setVoted((v) => ({ ...v, [item.id]: true }));
-        votedTodayStore.add(item.id);
+        votedTodayStore.add(item.id, sentDay);
         // 詳細ページの順位はサーバーで数えているので、票が入ったら取り直す
         if (compact) router.refresh();
         const thanks = `${item.name}に1票入れました!`;
