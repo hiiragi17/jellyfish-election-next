@@ -912,6 +912,17 @@ html:has(.vote-remaining) {
 .vote-notice.is-error {
   color: var(--text);
 }
+/* きょう入れたクラゲの印(#139)。色だけに頼らず、文字で出す */
+.vote-mine {
+  margin: 10px 0 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+.vote-mine strong {
+  font-size: 1.125rem;
+  font-weight: 900;
+}
 /* 押したカードの中の結果。上の .vote-notice は一覧の下のほうでは画面の外にあるので、押した場所にも出す */
 .vote-card-msg {
   margin: 12px 0 0;

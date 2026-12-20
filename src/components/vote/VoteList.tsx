@@ -3,10 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Jellyfish } from "@/components/jellyfish/Jellyfish";
 import { ShareButtons } from "@/components/share/ShareButtons";
 import { jellyfishPageUrl, votedShareText } from "@/lib/share/share";
+import { votedTodayStore, type VotedToday } from "@/lib/vote/voted-today";
 import { AnimatedNumber } from "./AnimatedNumber";
 
 export type VoteItem = {
@@ -82,6 +83,10 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
   const [bursts, setBursts] = useState<Record<number, number>>({});
   // このページで投票できたクラゲ(共有ボタンを出す)
   const [voted, setVoted] = useState<Record<number, true>>({});
+  // きょう、どのクラゲに何票入れたか(再読み込みしても残る印。ブラウザに覚えておく目安で、サーバーの票とは別。#139)。
+  // サーバーの描画と食い違わないよう、サーバーでは空として描画し、ブラウザで読み直す
+  const votedTodayJson = useSyncExternalStore(votedTodayStore.subscribe, votedTodayStore.getSnapshot, votedTodayStore.getServerSnapshot);
+  const votedToday = useMemo(() => JSON.parse(votedTodayJson) as VotedToday, [votedTodayJson]);
   const burstSeq = useRef(0);
 
   // 取得した残り票数を画面に反映する。前回の取得失敗・受付停止の案内は、取れたら消す
@@ -123,6 +128,8 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
     let timer: ReturnType<typeof setTimeout>;
     const refresh = () => {
       void fetchRemaining().then(applyRemaining);
+      // 日付が変わっていたら、前日の印は消える
+      votedTodayStore.notify();
     };
     // 0:00 を過ぎるたびに取り直し、次の 0:00 のタイマーを張り直す
     const arm = () => {
@@ -167,6 +174,7 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
         if (typeof body.remaining === "number") setRemaining(body.remaining);
         burst(item.id);
         setVoted((v) => ({ ...v, [item.id]: true }));
+        votedTodayStore.add(item.id);
         // 詳細ページの順位はサーバーで数えているので、票が入ったら取り直す
         if (compact) router.refresh();
         const thanks = `${item.name}に1票入れました!`;
@@ -262,6 +270,11 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
                   ) : null}
                 </span>
               </div>
+              {votedToday[item.id] ? (
+                <p className="vote-mine">
+                  きょう <strong>{votedToday[item.id]}</strong> 票、入れたよ
+                </p>
+              ) : null}
               {cardResult?.id === item.id ? (
                 // 読み上げは、上の role="status" の案内が受け持つ。ここは見た目だけ(二重に読ませない)
                 <p className={`vote-card-msg is-${cardResult.kind}`} aria-hidden="true">
