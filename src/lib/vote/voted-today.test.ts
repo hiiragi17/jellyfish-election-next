@@ -84,6 +84,13 @@ describe("きょう入れたクラゲの記録", () => {
     expect(store.data["other-app"]).toBe("keep");
   });
 
+  it("消すのは「きょうより前」だけ。0:00 の直前に取った「きょう」で、別のタブが書いた新しい日のキーを消さない", () => {
+    const tomorrow = jstDay(NEXT_DAY);
+    const store = memoryStore({ [`jf-voted:${tomorrow}:3:from-another-tab`]: "1", [`jf-voted:${TODAY}:3:today`]: "1" });
+    purgeStaleVotes(store, NOON); // 古い「きょう」(TODAY)で消す
+    expect(Object.keys(store.data).sort()).toEqual([`jf-voted:${TODAY}:3:today`, `jf-voted:${tomorrow}:3:from-another-tab`].sort());
+  });
+
   it("保存先が無い・読み書きで例外になっても、投票は妨げない", () => {
     expect(loadVotedToday(null, NOON)).toEqual({});
     expect(() => addVotedToday(null, TODAY, 3)).not.toThrow();

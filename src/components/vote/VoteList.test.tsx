@@ -385,6 +385,25 @@ describe("きょう入れたクラゲの印(#139)", () => {
     expect(localStorage.getItem("jf-voted:2000-01-01:1:old")).toBeNull();
   });
 
+  it("最初の残り票の取得が終わっていなくても、JST 0:00 をまたいだら、前の日の印は消える", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-19T14:50:00Z")); // JST 23:50
+      localStorage.setItem("jf-voted:2026-12-19:1:abc", "1");
+      fetchMock.mockImplementationOnce(() => new Promise<Response>(() => {})); // GET が終わらない
+      render(<VoteList siteUrl="https://example.com" items={ITEMS} />);
+      expect(screen.getByText(/票、入れたよ/)).toHaveTextContent("きょう 1 票、入れたよ");
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(11 * 60 * 1000); // JST 0:01
+      });
+      expect(screen.queryByText(/票、入れたよ/)).not.toBeInTheDocument();
+      expect(localStorage.getItem("jf-voted:2026-12-19:1:abc")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("ブラウザに保存できなくても、投票はできる(印が出ないだけ)", async () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("quota");

@@ -52,13 +52,17 @@ export function loadVotedToday(store: Store, nowMs: number): VotedToday {
   return counts;
 }
 
-/** きょうより前の日付・形の違うキーを消す。 */
+/**
+ * きょうより前の日付・形の違うキーを消す。
+ * 「きょうと違う」ではなく「きょうより前」だけを消す: 0:00 の直前に取った「きょう」で、別のタブが 0:00 のあとに書いた新しい日のキーを、消してしまわないため。
+ */
 export function purgeStaleVotes(store: Store, nowMs: number): void {
   try {
     const today = jstDay(nowMs);
     for (const key of votedKeys(store)) {
       const m = KEY_PATTERN.exec(key);
-      if (!m || m[1] !== today) store?.removeItem(key);
+      // YYYY-MM-DD は、文字列の比較が、日付の前後と同じになる
+      if (!m || m[1] < today) store?.removeItem(key);
     }
   } catch {
     // 消せなくても、数えるときに無視するだけ

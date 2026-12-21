@@ -122,14 +122,33 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
     };
   }, [applyRemaining]);
 
-  // 日付が変わったら(JST 0:00 / 開いたままのタブに戻ったとき)、票が戻っているので取り直す
+  // 日付が変わったら(JST 0:00 / 開いたままのタブに戻ったとき)、前の日の印を消す。
+  // 最初の残り票の取得を待たない(取得が長引いても、印は日付が変わったら消える)
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const arm = () => {
+      timer = setTimeout(() => {
+        votedTodayStore.notify();
+        arm();
+      }, msUntilNextJstMidnight(Date.now()) + 1000);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") votedTodayStore.notify();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    arm();
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      clearTimeout(timer);
+    };
+  }, []);
+
+  // 日付が変わったら(JST 0:00 / 開いたままのタブに戻ったとき)、票が戻っているので残り票を取り直す
   useEffect(() => {
     if (!ready) return;
     let timer: ReturnType<typeof setTimeout>;
     const refresh = () => {
       void fetchRemaining().then(applyRemaining);
-      // 日付が変わっていたら、前日の印は消える
-      votedTodayStore.notify();
     };
     // 0:00 を過ぎるたびに取り直し、次の 0:00 のタイマーを張り直す
     const arm = () => {
