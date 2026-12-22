@@ -416,3 +416,72 @@ describe("きょう入れたクラゲの印(#139)", () => {
     vi.restoreAllMocks();
   });
 });
+
+describe("名前でさがす・並べ替え(#140)", () => {
+  const MORE: VoteItem[] = [
+    { id: 3, slug: "ankurage", name: "アンドンクラゲ", summary: "箱", color: "#7ee8e0", imageFile: null, imageAlt: null, votes: 1 },
+    ...ITEMS,
+  ];
+  const names = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+  const renderMore = () => {
+    fetchMock.mockImplementationOnce(() => reply(200, { remaining: 3 }));
+    render(<VoteList siteUrl="https://example.com" items={MORE} />);
+  };
+
+  it("最初は、渡された順(サーバーが返した、票の多い順)のまま、全部出る。さがす言葉が空なら、案内は出ない", async () => {
+    renderMore();
+    expect(names()).toEqual(["アンドンクラゲ", "ミズクラゲ", "タコクラゲ"]);
+    expect(document.querySelector(".vote-found")).toHaveTextContent("");
+    expect(screen.getByRole("button", { name: "いまの順位順" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("ひらがなで、カタカナの名前が見つかる。件数が、読み上げ用の案内に出る", async () => {
+    renderMore();
+    fireEvent.change(screen.getByLabelText("クラゲの名前でさがす"), { target: { value: "みず" } });
+    expect(names()).toEqual(["ミズクラゲ"]);
+    expect(document.querySelector(".vote-found")).toHaveTextContent("3匹のうち、1匹が見つかりました。");
+  });
+
+  it("合うクラゲがいないときは、そのことと、さがし方を伝える。クリアで元に戻る", async () => {
+    renderMore();
+    fireEvent.change(screen.getByLabelText("クラゲの名前でさがす"), { target: { value: "ぞう" } });
+    expect(screen.queryAllByRole("heading", { level: 2 })).toHaveLength(0);
+    expect(document.querySelector(".vote-found")).toHaveTextContent("「ぞう」に合うクラゲは、いません。");
+
+    fireEvent.click(screen.getByRole("button", { name: "クリア" }));
+    expect(names()).toHaveLength(3);
+    expect(screen.getByLabelText("クラゲの名前でさがす")).toHaveValue("");
+    // クリアのボタンは消えるので、フォーカスは、検索入力に戻る(キーボードで続けて入力できる)
+    expect(screen.getByLabelText("クラゲの名前でさがす")).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "クリア" })).not.toBeInTheDocument();
+  });
+
+  it("50音順に並べ替えられる。順位順に戻せる", async () => {
+    renderMore();
+    fireEvent.click(screen.getByRole("button", { name: "50音順" }));
+    expect(names()).toEqual(["アンドンクラゲ", "タコクラゲ", "ミズクラゲ"]);
+    expect(screen.getByRole("button", { name: "50音順" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "いまの順位順" }));
+    expect(names()).toEqual(["アンドンクラゲ", "ミズクラゲ", "タコクラゲ"]);
+  });
+
+  it("さがした結果の中でも投票できる(票数・押したカードの結果が正しく出る)", async () => {
+    fetchMock.mockImplementationOnce(() => reply(200, { remaining: 3 }));
+    fetchMock.mockImplementationOnce(() => reply(201, { remaining: 2 }));
+    render(<VoteList siteUrl="https://example.com" items={MORE} />);
+    await waitFor(() => screen.getByText("3"));
+    fireEvent.change(screen.getByLabelText("クラゲの名前でさがす"), { target: { value: "たこ" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^タコクラゲを応援する/ }));
+    });
+    await waitFor(() => expect(notice()).toHaveTextContent("タコクラゲに1票入れました!"));
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ jellyfishId: 2 });
+  });
+
+  it("詳細ページ用(compact)には、さがす・並べ替えを出さない", () => {
+    fetchMock.mockImplementationOnce(() => reply(200, { remaining: 3 }));
+    render(<VoteList siteUrl="https://example.com" items={ITEMS.slice(0, 1)} compact />);
+    expect(screen.queryByLabelText("クラゲの名前でさがす")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "50音順" })).not.toBeInTheDocument();
+  });
+});

@@ -935,6 +935,82 @@ html:has(.vote-remaining) {
 .vote-card-msg.is-error {
   color: var(--text);
 }
+.vote-tools {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 20px;
+}
+.vote-search {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.vote-search-label {
+  display: block;
+  font-weight: 700;
+  color: var(--text);
+}
+.vote-search-row {
+  margin-top: 6px;
+  display: flex;
+  gap: 8px;
+}
+.vote-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+}
+/* ブラウザ標準の「×」は、クリアのボタンと重複するので出さない */
+.vote-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+.vote-search-clear {
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.vote-order {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.vote-order-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.vote-order-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.vote-found {
+  flex: 1 0 100%;
+  /* 空白のない長い検索語が、そのまま案内に出ても、本文幅の中で折り返す */
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin: 0;
+  min-height: 1.5rem;
+  font-weight: 700;
+  color: var(--text);
+}
 .vote-grid {
   list-style: none;
   margin: 20px 0 0;
