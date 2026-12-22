@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DaysToResult } from "@/components/election/DaysToResult";
 import { Jellyfish } from "@/components/jellyfish/Jellyfish";
 import { JELLYFISH_COLORS } from "@/components/jellyfish/palette";
 import type { ElectionStatus } from "@/lib/election/period";
@@ -16,13 +17,7 @@ function Note({ status }: { status: ElectionStatus }) {
   if (status.kind === "open") {
     return (
       <p className="home-note">
-        {status.daysToResult <= 1 ? (
-          <>きょうが投票の最終日</>
-        ) : (
-          <>
-            開票まで あと <strong className="home-note-num">{status.daysToResult}</strong> 日
-          </>
-        )}
+        <DaysToResult days={status.daysToResult} />
         {"\u3000/\u3000"}
         {limit}
       </p>

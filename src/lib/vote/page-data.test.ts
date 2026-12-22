@@ -87,6 +87,17 @@ describe("loadDetailPageData", () => {
 });
 
 describe("loadRankingPageData", () => {
+  it("受付中の回は、開票(終了日の翌日)までの日数を返す。最終日は1。終わった回は null", async () => {
+    await db.execute(sql`update elections set ends_on = '2026-12-31'`);
+    const at = async (iso: string) => {
+      const data = await loadRankingPageData(() => db, undefined, Date.parse(iso));
+      return data.status === "ready" ? data.daysToResult : "not ready";
+    };
+    expect(await at("2026-12-22T12:00:00+09:00")).toBe(10);
+    expect(await at("2026-12-31T23:59:59+09:00")).toBe(1);
+    expect(await at("2027-01-01T00:00:00+09:00")).toBeNull();
+  });
+
   it("開催中の回のランキングと総票数を返す(open=true)", async () => {
     const [election] = await db.select().from(elections);
     const [b] = await db.select().from(jellyfishes).where(sql`slug = 'b'`);

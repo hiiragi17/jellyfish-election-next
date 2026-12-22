@@ -8,7 +8,7 @@ import {
   type RankedJellyfish,
 } from "@/lib/db/queries";
 import type { Election, Jellyfish } from "@/lib/db/schema";
-import { jstToday } from "@/lib/election/period";
+import { daysBetween, jstToday } from "@/lib/election/period";
 
 export type VotePageData =
   | { status: "open"; election: Election; items: RankedJellyfish[] }
@@ -72,6 +72,8 @@ export type RankingPageData =
       status: "ready";
       election: Election;
       open: boolean;
+      /** 受付中の回の、開票(終了日の翌日)までの日数(最終日なら 1)。終わった回は null */
+      daysToResult: number | null;
       items: RankedJellyfish[];
       total: number;
       /** 開始済みの回すべて(新しい順) */
@@ -104,7 +106,8 @@ export async function loadRankingPageData(
     const items = await getRanking(db, election.id);
     const total = items.reduce((sum, i) => sum + i.votes, 0);
     const rounds = started.map((e, i) => ({ slug: e.slug, title: e.title, latest: i === 0 }));
-    return { status: "ready", election, open, items, total, rounds, voting: active !== null };
+    const daysToResult = open ? daysBetween(today, election.endsOn) + 1 : null;
+    return { status: "ready", election, open, daysToResult, items, total, rounds, voting: active !== null };
   } catch (error) {
     console.error("開票結果のデータを読めませんでした", error);
     return { status: "unavailable" };

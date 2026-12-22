@@ -1319,6 +1319,9 @@ html:has(.vote-remaining) {
 .result-head .vote-title {
   margin-top: 18px;
 }
+.result-deadline {
+  margin-top: 8px;
+}
 .result-firsts {
   margin-top: 40px;
   display: flex;

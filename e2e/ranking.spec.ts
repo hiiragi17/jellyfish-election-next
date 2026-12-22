@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { JELLYFISHES } from "../src/lib/db/seed/jellyfishes";
 import { expectAxeClean, expectNoOverflow, openWithTheme, THEMES } from "./a11y-helpers";
-import { createFinishedRound, removeRound } from "./db";
+import { daysBetween, jstToday } from "../src/lib/election/period";
+import { createFinishedRound, endsOnOf, removeRound } from "./db";
 
 // 開票演出(#17)は終わった回だけ。過去の回を票つきで作って調べる
 const ROUND = "e2e-finished";
@@ -62,6 +63,21 @@ test("受付中の回には、結果発表のボタンを出さない", async ({
   await page.goto("/ranking/e2e");
   await expect(page.getByRole("heading", { level: 1, name: "開票結果" })).toBeVisible();
   await expect(page.getByRole("button", { name: /結果発表を見る/ })).toHaveCount(0);
+});
+
+test("開票までの日数は、受付中の回にだけ出し、終わった回には出さない(#143)", async ({ page }) => {
+  // 期待する日数は、入れた回の終了日から数える。途中で JST 0:00 をまたいでもよいように、開く前と後の両方で数える
+  const endsOn = await endsOnOf("e2e");
+  const daysNow = () => daysBetween(jstToday(Date.now()), endsOn) + 1;
+  const before = daysNow();
+  await page.goto("/ranking/e2e");
+  const note = page.locator(".result-deadline");
+  await expect(note).toBeVisible();
+  expect([`開票まで あと ${before} 日`, `開票まで あと ${daysNow()} 日`]).toContain(await note.textContent());
+  await page.goto(`/ranking/${ROUND}`);
+  // 読み込めなかった画面でも見出しは出るので、結果が出たことを先に確かめる
+  await expect(page.getByText(/票の最終結果です/)).toBeVisible();
+  await expect(page.getByText(/開票まで|最終日/)).toHaveCount(0);
 });
 
 test("動きを減らす設定では、結果発表のボタンを出さない", async ({ browser }) => {

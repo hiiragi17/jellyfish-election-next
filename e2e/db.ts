@@ -85,3 +85,16 @@ export async function clearModeration(): Promise<void> {
     await client.end();
   }
 }
+
+/** 回の終了日(YYYY-MM-DD)。 */
+export async function endsOnOf(slug: string): Promise<string> {
+  const client = new Client({ connectionString: E2E_DATABASE_URL });
+  await client.connect();
+  try {
+    const { rows } = await client.query<{ ends_on: string }>("select ends_on::text from elections where slug = $1", [slug]);
+    if (!rows[0]) throw new Error(`回が見つかりません: ${slug}`);
+    return rows[0].ends_on;
+  } finally {
+    await client.end();
+  }
+}

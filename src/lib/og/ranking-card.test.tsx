@@ -29,6 +29,7 @@ const ready = (items: { name: string; votes: number; rank: number; slug?: string
   status: "ready" as const,
   election: { id: 1, slug: "now", title: "第1回", startsOn: "2000-01-01", endsOn: "2999-12-31", createdAt: new Date() },
   open,
+  daysToResult: open ? 31 : null,
   items: items.map((i, n) => ({ ...i, id: n, slug: i.slug ?? `s${n}`, summary: "", color: "#ff9ecb", imageFile: null, imageAlt: null })),
   total: items.reduce((s, i) => s + i.votes, 0),
   rounds: [],
