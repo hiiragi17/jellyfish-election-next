@@ -3,10 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Jellyfish } from "@/components/jellyfish/Jellyfish";
 import { ShareButtons } from "@/components/share/ShareButtons";
 import { jellyfishPageUrl, votedShareText } from "@/lib/share/share";
+import { votedTodayStore, type VotedToday } from "@/lib/vote/voted-today";
 import { AnimatedNumber } from "./AnimatedNumber";
 
 export type VoteItem = {
@@ -82,6 +83,10 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
   const [bursts, setBursts] = useState<Record<number, number>>({});
   // このページで投票できたクラゲ(共有ボタンを出す)
   const [voted, setVoted] = useState<Record<number, true>>({});
+  // きょう、どのクラゲに何票入れたか(再読み込みしても残る印。ブラウザに覚えておく目安で、サーバーの票とは別。#139)。
+  // サーバーの描画と食い違わないよう、サーバーでは空として描画し、ブラウザで読み直す
+  const votedTodayJson = useSyncExternalStore(votedTodayStore.subscribe, votedTodayStore.getSnapshot, votedTodayStore.getServerSnapshot);
+  const votedToday = useMemo(() => JSON.parse(votedTodayJson) as VotedToday, [votedTodayJson]);
   const burstSeq = useRef(0);
 
   // 取得した残り票数を画面に反映する。前回の取得失敗・受付停止の案内は、取れたら消す
@@ -117,7 +122,28 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
     };
   }, [applyRemaining]);
 
-  // 日付が変わったら(JST 0:00 / 開いたままのタブに戻ったとき)、票が戻っているので取り直す
+  // 日付が変わったら(JST 0:00 / 開いたままのタブに戻ったとき)、前の日の印を消す。
+  // 最初の残り票の取得を待たない(取得が長引いても、印は日付が変わったら消える)
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const arm = () => {
+      timer = setTimeout(() => {
+        votedTodayStore.notify();
+        arm();
+      }, msUntilNextJstMidnight(Date.now()) + 1000);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") votedTodayStore.notify();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    arm();
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      clearTimeout(timer);
+    };
+  }, []);
+
+  // 日付が変わったら(JST 0:00 / 開いたままのタブに戻ったとき)、票が戻っているので残り票を取り直す
   useEffect(() => {
     if (!ready) return;
     let timer: ReturnType<typeof setTimeout>;
@@ -150,6 +176,8 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
 
   async function vote(item: VoteItem) {
     if (!ready || stopped || pendingId !== null) return;
+    // 日付は、リクエストを送る前に取る(応答が日付をまたいで届いても、送った日の票として数える)
+    const sentDay = votedTodayStore.today();
     setPendingId(item.id);
     // 送信中も、読み上げ用の案内(role="status")に出す。ボタンの名前の変化だけだと、無効になったボタンでは聞き逃されやすい。
     // 完了・失敗の案内に置き換わる
@@ -167,6 +195,7 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
         if (typeof body.remaining === "number") setRemaining(body.remaining);
         burst(item.id);
         setVoted((v) => ({ ...v, [item.id]: true }));
+        votedTodayStore.add(item.id, sentDay);
         // 詳細ページの順位はサーバーで数えているので、票が入ったら取り直す
         if (compact) router.refresh();
         const thanks = `${item.name}に1票入れました!`;
@@ -262,6 +291,11 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
                   ) : null}
                 </span>
               </div>
+              {votedToday[item.id] ? (
+                <p className="vote-mine">
+                  きょう <strong>{votedToday[item.id]}</strong> 票、入れたよ
+                </p>
+              ) : null}
               {cardResult?.id === item.id ? (
                 // 読み上げは、上の role="status" の案内が受け持つ。ここは見た目だけ(二重に読ませない)
                 <p className={`vote-card-msg is-${cardResult.kind}`} aria-hidden="true">

@@ -81,6 +81,23 @@ for (const rootPx of [16, 32]) {
   });
 }
 
+test("きょう入れたクラゲには、再読み込みしても『きょう N 票、入れたよ』が出る(#139)", async ({ page }) => {
+  await openVotePage(page);
+  await expect(card(page, first.name).getByText(/票、入れたよ/)).toHaveCount(0);
+
+  await page.getByRole("button", { name: `${first.name}を応援する` }).click();
+  await expect(card(page, first.name).getByText(/票、入れたよ/)).toHaveText("きょう 1 票、入れたよ");
+
+  await page.reload();
+  await expect(page.locator(".vote-remaining-num")).toHaveText("2");
+  await expect(card(page, first.name).getByText(/票、入れたよ/)).toHaveText("きょう 1 票、入れたよ");
+  // 入れていないクラゲには出ない
+  await expect(card(page, second.name).getByText(/票、入れたよ/)).toHaveCount(0);
+
+  await page.getByRole("button", { name: `${first.name}を応援する` }).click();
+  await expect(card(page, first.name).getByText(/票、入れたよ/)).toHaveText("きょう 2 票、入れたよ");
+});
+
 test("1日3票を使い切ると、それ以上は入らない", async ({ page }) => {
   await openVotePage(page);
   const button = page.getByRole("button", { name: `${second.name}を応援する` });

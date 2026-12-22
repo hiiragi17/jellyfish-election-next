@@ -15,6 +15,7 @@ const reply = (status: number, body: unknown) =>
 
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
+  localStorage.clear();
   refreshMock.mockClear();
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
@@ -337,5 +338,81 @@ describe("msUntilNextJstMidnight", () => {
     expect(msUntilNextJstMidnight(Date.parse("2026-12-07T14:59:00Z"))).toBe(60_000); // JST 23:59
     expect(msUntilNextJstMidnight(Date.parse("2026-12-07T15:00:00Z"))).toBe(24 * 60 * 60 * 1000); // ちょうど0:00
     expect(msUntilNextJstMidnight(Date.parse("2026-12-07T00:00:00Z"))).toBe(15 * 60 * 60 * 1000); // JST 9:00
+  });
+});
+
+describe("きょう入れたクラゲの印(#139)", () => {
+  const vote = async (name: RegExp) => {
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name }));
+    });
+  };
+
+  it("投票すると、そのカードに『きょう N 票、入れたよ』が出る(同じクラゲなら数が増える)", async () => {
+    setup(3, [201, { remaining: 2 }], [201, { remaining: 1 }]);
+    await waitFor(() => screen.getByText("3"));
+    expect(screen.queryByText(/票、入れたよ/)).not.toBeInTheDocument();
+
+    await vote(/^ミズクラゲを応援する/);
+    await waitFor(() => expect(screen.getByText(/票、入れたよ/)).toHaveTextContent("きょう 1 票、入れたよ"));
+
+    await vote(/^ミズクラゲを応援する/);
+    await waitFor(() => expect(screen.getByText(/票、入れたよ/)).toHaveTextContent("きょう 2 票、入れたよ"));
+    // 入れていないクラゲには出ない
+    expect(screen.getAllByText(/票、入れたよ/)).toHaveLength(1);
+  });
+
+  it("開き直しても(再読み込みしても)、きょう入れたクラゲの印が残る", async () => {
+    setup(3, [201, { remaining: 2 }]);
+    await waitFor(() => screen.getByText("3"));
+    await vote(/^タコクラゲを応援する/);
+    await waitFor(() => screen.getByText(/票、入れたよ/));
+    document.body.innerHTML = "";
+
+    fetchMock.mockImplementationOnce(() => reply(200, { remaining: 2 }));
+    render(<VoteList siteUrl="https://example.com" items={ITEMS} />);
+    await waitFor(() => expect(screen.getByText(/票、入れたよ/)).toHaveTextContent("きょう 1 票、入れたよ"));
+    const card = screen.getByText(/票、入れたよ/).closest("li")!;
+    expect(card).toHaveTextContent("タコクラゲ");
+  });
+
+  it("前の日の記録は出ない", async () => {
+    localStorage.setItem("jf-voted:2000-01-01:1:old", "1");
+    setup(3);
+    await waitFor(() => screen.getByText("3"));
+    expect(screen.queryByText(/票、入れたよ/)).not.toBeInTheDocument();
+    // 前の日の記録は、開いたときに、ブラウザからも消える(長く残さない)
+    expect(localStorage.getItem("jf-voted:2000-01-01:1:old")).toBeNull();
+  });
+
+  it("最初の残り票の取得が終わっていなくても、JST 0:00 をまたいだら、前の日の印は消える", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-19T14:50:00Z")); // JST 23:50
+      localStorage.setItem("jf-voted:2026-12-19:1:abc", "1");
+      fetchMock.mockImplementationOnce(() => new Promise<Response>(() => {})); // GET が終わらない
+      render(<VoteList siteUrl="https://example.com" items={ITEMS} />);
+      expect(screen.getByText(/票、入れたよ/)).toHaveTextContent("きょう 1 票、入れたよ");
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(11 * 60 * 1000); // JST 0:01
+      });
+      expect(screen.queryByText(/票、入れたよ/)).not.toBeInTheDocument();
+      expect(localStorage.getItem("jf-voted:2026-12-19:1:abc")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ブラウザに保存できなくても、投票はできる(印が出ないだけ)", async () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+    setup(3, [201, { remaining: 2 }]);
+    await waitFor(() => screen.getByText("3"));
+    await vote(/^ミズクラゲを応援する/);
+    await waitFor(() => expect(notice()).toHaveTextContent("ミズクラゲに1票入れました!"));
+    expect(screen.queryByText(/票、入れたよ/)).not.toBeInTheDocument();
+    vi.restoreAllMocks();
   });
 });
