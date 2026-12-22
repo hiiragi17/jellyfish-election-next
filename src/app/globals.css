@@ -165,9 +165,13 @@ body {
   box-shadow: 0 0 44px 10px rgba(150, 190, 255, 0.2);
   opacity: calc(var(--night-o) * 0.9);
 }
-/* スマホでは月が見出しや本文の後ろを通る。明るい月に淡い文字が溶けないよう、月を暗めにする */
+/* スマホでは月が本文の後ろを通ると読みにくいので、小さくしてメニューの左下に置く(#142) */
 @media (max-width: 480px) {
   .moon {
+    top: 64px;
+    right: 72px;
+    width: 56px;
+    height: 56px;
     opacity: calc(var(--night-o) * 0.4);
   }
 }
