@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SpeciesKurage } from "@/components/jellyfish/SpeciesKurage";
 import { ShareButtons } from "@/components/share/ShareButtons";
+import { VotedBadge } from "@/components/vote/VotedBadge";
 import { revealGroups } from "@/lib/ranking/reveal";
 import { RevealShow } from "./RevealShow";
 import type { RankedJellyfish } from "@/lib/db/queries";
@@ -38,6 +39,7 @@ function Podium({ firsts, others, open }: { firsts: RankedJellyfish[]; others: R
               </Link>
             </h2>
             <div className="result-first-votes">{votesText(first.votes)}</div>
+            {open && <VotedBadge jellyfishId={first.id} />}
           </section>
         ))}
       </div>
@@ -52,6 +54,7 @@ function Podium({ firsts, others, open }: { firsts: RankedJellyfish[]; others: R
                 </Link>
               </h2>
               <div className="result-second-votes">{votesText(j.votes)}</div>
+              {open && <VotedBadge jellyfishId={j.id} />}
             </section>
           ))}
         </div>
@@ -144,6 +147,7 @@ export function RankingView({ data }: { data: Exclude<RankingPageData, { status:
               <Link href={`/vote/${j.slug}`} className="result-row-name vote-name-link">
                 {j.name}
               </Link>
+              {open && <VotedBadge jellyfishId={j.id} className="result-row-mine" />}
               <span className="result-track" aria-hidden="true">
                 <span className="result-bar" style={{ width: `${Math.round((j.votes / max) * 100)}%` }} />
               </span>

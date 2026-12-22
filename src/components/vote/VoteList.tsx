@@ -8,7 +8,10 @@ import { Jellyfish } from "@/components/jellyfish/Jellyfish";
 import { ShareButtons } from "@/components/share/ShareButtons";
 import { jellyfishPageUrl, votedShareText } from "@/lib/share/share";
 import { matchesQuery, sortItems, type VoteOrder } from "@/lib/vote/search";
-import { votedTodayStore, type VotedToday } from "@/lib/vote/voted-today";
+import { msUntilNextJstMidnight, votedTodayStore, type VotedToday } from "@/lib/vote/voted-today";
+
+// 既存の import 先(テスト)のために、ここからも出す
+export { msUntilNextJstMidnight };
 import { AnimatedNumber } from "./AnimatedNumber";
 
 export type VoteItem = {
@@ -35,13 +38,6 @@ const MESSAGES = {
   sending: "送信中…",
   load_failed: "残りの票数を読み込めませんでした。投票はできます。",
 } as const;
-
-/** 次の JST 0:00 までのミリ秒(JST は UTC+9 で、夏時間はない)。 */
-export function msUntilNextJstMidnight(nowMs: number): number {
-  const DAY = 24 * 60 * 60 * 1000;
-  const JST = 9 * 60 * 60 * 1000;
-  return (Math.floor((nowMs + JST) / DAY) + 1) * DAY - JST - nowMs;
-}
 
 /** 今日の残り票数を取る。投票を受け付けていなければ "stopped"、取れなければ null。 */
 async function fetchRemaining(): Promise<number | "stopped" | null> {
@@ -132,27 +128,6 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
       cancelled = true;
     };
   }, [applyRemaining]);
-
-  // 日付が変わったら(JST 0:00 / 開いたままのタブに戻ったとき)、前の日の印を消す。
-  // 最初の残り票の取得を待たない(取得が長引いても、印は日付が変わったら消える)
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const arm = () => {
-      timer = setTimeout(() => {
-        votedTodayStore.notify();
-        arm();
-      }, msUntilNextJstMidnight(Date.now()) + 1000);
-    };
-    const onVisible = () => {
-      if (document.visibilityState === "visible") votedTodayStore.notify();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    arm();
-    return () => {
-      document.removeEventListener("visibilitychange", onVisible);
-      clearTimeout(timer);
-    };
-  }, []);
 
   // 日付が変わったら(JST 0:00 / 開いたままのタブに戻ったとき)、票が戻っているので残り票を取り直す
   useEffect(() => {

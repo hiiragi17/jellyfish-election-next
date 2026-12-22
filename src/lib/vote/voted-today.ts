@@ -14,6 +14,12 @@ const PREFIX = "jf-voted:";
 const KEY_PATTERN = /^jf-voted:(\d{4}-\d{2}-\d{2}):(\d+):[\w-]+$/;
 const JST = 9 * 60 * 60 * 1000;
 
+/** 次の JST 0:00 までのミリ秒(JST は UTC+9 で、夏時間はない)。 */
+export function msUntilNextJstMidnight(nowMs: number): number {
+  const DAY = 24 * 60 * 60 * 1000;
+  return (Math.floor((nowMs + JST) / DAY) + 1) * DAY - JST - nowMs;
+}
+
 /** クラゲの id → きょう入れた票数 */
 export type VotedToday = Record<number, number>;
 
@@ -101,9 +107,35 @@ export function browserStore(): Store {
  */
 const listeners = new Set<() => void>();
 
+/**
+ * 購読している画面がある間だけ、日付が変わったとき(次の JST 0:00)と、開いたままのタブに戻ったときに、
+ * 前の日の記録を消して、読み直させる。ストアの側で持つので、投票ページに限らず、
+ * 印だけを出しているページ(トップ・開票結果)でも、日付をまたいだら、前の日の印が消える。
+ */
+function startWatchingDay(): () => void {
+  let timer: ReturnType<typeof setTimeout>;
+  const arm = () => {
+    timer = setTimeout(() => {
+      votedTodayStore.notify();
+      arm();
+    }, msUntilNextJstMidnight(Date.now()) + 1000);
+  };
+  const onVisible = () => {
+    if (document.visibilityState === "visible") votedTodayStore.notify();
+  };
+  document.addEventListener("visibilitychange", onVisible);
+  arm();
+  return () => {
+    document.removeEventListener("visibilitychange", onVisible);
+    clearTimeout(timer);
+  };
+}
+let stopWatchingDay: (() => void) | null = null;
+
 export const votedTodayStore = {
   subscribe(onChange: () => void) {
     listeners.add(onChange);
+    if (listeners.size === 1) stopWatchingDay = startWatchingDay();
     // 開いたとき、前の日の記録を消す
     purgeStaleVotes(browserStore(), Date.now());
     // 別のタブの投票も、storage イベントで知る
@@ -113,6 +145,10 @@ export const votedTodayStore = {
     window.addEventListener("storage", onStorage);
     return () => {
       listeners.delete(onChange);
+      if (listeners.size === 0) {
+        stopWatchingDay?.();
+        stopWatchingDay = null;
+      }
       window.removeEventListener("storage", onStorage);
     };
   },

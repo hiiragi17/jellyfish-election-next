@@ -1011,6 +1011,24 @@ html:has(.vote-remaining) {
   font-weight: 700;
   color: var(--text);
 }
+/* ランキングでの、きょう入れたクラゲの印(#141)。文字で出す。色だけに頼らない */
+.voted-badge {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-text);
+  color: var(--accent-text);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.voted-badge strong {
+  font-weight: 900;
+}
+.result-row-mine {
+  margin-top: 0;
+}
 .vote-grid {
   list-style: none;
   margin: 20px 0 0;

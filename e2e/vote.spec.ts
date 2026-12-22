@@ -139,6 +139,31 @@ test("名前でさがして(ひらがなでも見つかる)、50音順に並べ�
   expect(names).toEqual(sorted);
 });
 
+test("きょう入れたクラゲは、ランキング(開票結果・トップ)にも印が出る。3つのテーマで axe の違反がない(#141)", async ({ page }) => {
+  for (const theme of THEMES) {
+    // 時計をテーマの時刻に合わせる(ブラウザに覚える日付と、読む日付が、同じになる)
+    await openWithTheme(page, "/vote", theme);
+    await expect(page.locator(".vote-remaining-num")).not.toHaveText("–");
+    await page.getByRole("button", { name: `${first.name}を応援する` }).click();
+    await expect(card(page, first.name).getByText(/票、入れたよ/)).toBeVisible();
+
+    await openWithTheme(page, "/ranking", theme);
+    const badge = page.locator(".voted-badge").filter({ hasText: /票、入れたよ/ });
+    await expect(badge).toHaveCount(1);
+    await expect(page.getByRole("listitem").filter({ has: badge }).or(page.locator("section").filter({ has: badge }))).toContainText(first.name);
+    await expectAxeClean(page, theme);
+
+    await openWithTheme(page, "/", theme);
+    await expect(page.locator(".voted-badge")).toHaveCount(1);
+  }
+});
+
+test("投票していなければ、ランキングに印は出ない(#141)", async ({ page }) => {
+  await page.goto("/ranking");
+  await expect(page.getByRole("heading", { level: 1, name: "開票結果" })).toBeVisible();
+  await expect(page.locator(".voted-badge")).toHaveCount(0);
+});
+
 test("1日3票を使い切ると、それ以上は入らない", async ({ page }) => {
   await openVotePage(page);
   const button = page.getByRole("button", { name: `${second.name}を応援する` });

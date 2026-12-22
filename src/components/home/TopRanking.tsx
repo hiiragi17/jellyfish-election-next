@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SpeciesKurage } from "@/components/jellyfish/SpeciesKurage";
+import { VotedBadge } from "@/components/vote/VotedBadge";
 import type { RankingPageData } from "@/lib/vote/page-data";
 
 /** トップの TOP3。開票結果ページと同じ集計(開始済みの最新の回)から、上の3件だけ出す。 */
@@ -34,6 +35,7 @@ export function TopRanking({ data }: { data: RankingPageData }) {
                   </Link>
                 </div>
                 <div className="rank-votes">{item.votes.toLocaleString("ja-JP")} 票</div>
+                {ready?.open && <VotedBadge jellyfishId={item.id} />}
               </li>
             ))}
           </ol>
