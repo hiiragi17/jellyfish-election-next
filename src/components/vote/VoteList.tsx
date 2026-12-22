@@ -92,6 +92,7 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
   // 並びは、サーバーが返した時点の票で決める(投票しても、押したカードが動かない)
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState<VoteOrder>("ranking");
+  const searchRef = useRef<HTMLInputElement>(null);
   const shown = useMemo(
     () => sortItems(items, order).filter((i) => compact || matchesQuery(i.name, query)),
     [items, order, query, compact],
@@ -257,6 +258,7 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
             <div className="vote-search-row">
               <input
                 id="vote-search"
+                ref={searchRef}
                 type="search"
                 className="vote-search-input"
                 value={query}
@@ -266,7 +268,15 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
                 enterKeyHint="search"
               />
               {query !== "" && (
-                <button type="button" className="btn btn-sub vote-search-clear" onClick={() => setQuery("")}>
+                <button
+                  type="button"
+                  className="btn btn-sub vote-search-clear"
+                  onClick={() => {
+                    setQuery("");
+                    // クリアのボタンは、空になると消える。フォーカスを入力に戻して、続けて入力できるようにする
+                    searchRef.current?.focus();
+                  }}
+                >
                   クリア
                 </button>
               )}

@@ -451,6 +451,8 @@ describe("名前でさがす・並べ替え(#140)", () => {
     fireEvent.click(screen.getByRole("button", { name: "クリア" }));
     expect(names()).toHaveLength(3);
     expect(screen.getByLabelText("クラゲの名前でさがす")).toHaveValue("");
+    // クリアのボタンは消えるので、フォーカスは、検索入力に戻る(キーボードで続けて入力できる)
+    expect(screen.getByLabelText("クラゲの名前でさがす")).toHaveFocus();
     expect(screen.queryByRole("button", { name: "クリア" })).not.toBeInTheDocument();
   });
 

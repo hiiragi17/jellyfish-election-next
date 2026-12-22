@@ -99,6 +99,7 @@ test("きょう入れたクラゲには、再読み込みしても『きょう N
 });
 
 test("名前でさがして(ひらがなでも見つかる)、50音順に並べ替えられ、さがした結果の中でも投票できる(#140)", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
   await openVotePage(page);
   const search = page.getByLabel("クラゲの名前でさがす");
   const total = await page.locator(".vote-card").count();
@@ -121,8 +122,14 @@ test("名前でさがして(ひらがなでも見つかる)、50音順に並べ�
   await expect(page.locator(".vote-card")).toHaveCount(0);
   await expect(page.locator(".vote-found")).toContainText("に合うクラゲは、いません");
 
-  // クリアすると、全部戻る。50音順に並べ替えられる
+  // 空白のない長い検索語でも、案内が横にあふれない
+  await search.fill("a".repeat(100));
+  await expect(page.locator(".vote-found")).toContainText("に合うクラゲは、いません");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), "横スクロールが出ている").toBe(0);
+
+  // クリアすると、全部戻る。フォーカスは検索入力に戻る。50音順に並べ替えられる
   await page.getByRole("button", { name: "クリア" }).click();
+  await expect(search).toBeFocused();
   await expect(page.locator(".vote-card")).toHaveCount(total);
   await page.getByRole("button", { name: "50音順" }).click();
   await expect(page.getByRole("button", { name: "50音順" })).toHaveAttribute("aria-pressed", "true");
