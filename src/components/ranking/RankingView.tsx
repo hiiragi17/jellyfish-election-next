@@ -117,7 +117,8 @@ export function RankingView({ data }: { data: Exclude<RankingPageData, { status:
               ? `いまの暫定順位です(全${total.toLocaleString("ja-JP")}票)。投票は受付中!`
               : `全${total.toLocaleString("ja-JP")}票の最終結果です。`}
         </p>
-        {daysToResult !== null && (
+        {/* デプロイの前に作られたキャッシュには項目がないので、null でないかではなく、数かどうかで見る */}
+        {typeof daysToResult === "number" && (
           <p className="home-note result-deadline">
             <DaysToResult days={daysToResult} />
           </p>
