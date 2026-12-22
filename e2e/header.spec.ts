@@ -52,3 +52,34 @@ for (const theme of ["day", "dusk", "night"] as const) {
     await expectAxeClean(page, theme);
   });
 }
+
+test("スマホ幅の夜テーマで、月がメニューボタンにも本文にも重ならない(大きい見出しは除く。#142)", async ({ page }) => {
+  for (const width of [360, 390, 480]) {
+    await page.setViewportSize({ width, height: 740 });
+    for (const path of ["/ranking", "/vote", "/references", "/terms", "/tank"]) {
+      await openWithTheme(page, path, "night");
+      // 文字の行と月の円が重なる箇所を数える(箱でなく行で見る: 中央寄せの短い行は、箱より狭い)
+      const hits = await page.evaluate(() => {
+        const moon = document.querySelector(".moon")!.getBoundingClientRect();
+        const [cx, cy, r] = [moon.x + moon.width / 2, moon.y + moon.height / 2, moon.width / 2];
+        const touches = (q: DOMRect) =>
+          Math.hypot(Math.max(q.left, Math.min(cx, q.right)) - cx, Math.max(q.top, Math.min(cy, q.bottom)) - cy) < r;
+        const found: string[] = [];
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.textContent?.trim() || !node.parentElement?.checkVisibility()) continue;
+          // 大きい文字(24px 以上)は基準が 3:1 で、月の上でも読める
+          if (parseFloat(getComputedStyle(node.parentElement).fontSize) >= 24) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          if ([...range.getClientRects()].some(touches)) found.push(node.textContent.trim());
+        }
+        for (const button of document.querySelectorAll(".site-header button")) {
+          if (button.checkVisibility() && touches(button.getBoundingClientRect())) found.push("メニューボタン");
+        }
+        return found;
+      });
+      expect(hits, `${width}px ${path}`).toEqual([]);
+    }
+  }
+});
