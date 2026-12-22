@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { Jellyfish } from "@/components/jellyfish/Jellyfish";
 import { ShareButtons } from "@/components/share/ShareButtons";
 import { jellyfishPageUrl, votedShareText } from "@/lib/share/share";
+import { matchesQuery, sortItems, type VoteOrder } from "@/lib/vote/search";
 import { votedTodayStore, type VotedToday } from "@/lib/vote/voted-today";
 import { AnimatedNumber } from "./AnimatedNumber";
 
@@ -87,6 +88,15 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
   // サーバーの描画と食い違わないよう、サーバーでは空として描画し、ブラウザで読み直す
   const votedTodayJson = useSyncExternalStore(votedTodayStore.subscribe, votedTodayStore.getSnapshot, votedTodayStore.getServerSnapshot);
   const votedToday = useMemo(() => JSON.parse(votedTodayJson) as VotedToday, [votedTodayJson]);
+  // 名前でさがす・並べ替え(一覧だけ。詳細ページには出さない。#140)。
+  // 並びは、サーバーが返した時点の票で決める(投票しても、押したカードが動かない)
+  const [query, setQuery] = useState("");
+  const [order, setOrder] = useState<VoteOrder>("ranking");
+  const shown = useMemo(
+    () => sortItems(items, order).filter((i) => compact || matchesQuery(i.name, query)),
+    [items, order, query, compact],
+  );
+  const searching = query.trim() !== "";
   const burstSeq = useRef(0);
 
   // 取得した残り票数を画面に反映する。前回の取得失敗・受付停止の案内は、取れたら消す
@@ -238,8 +248,50 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
       <p className={`vote-notice${notice ? ` is-${notice.kind}` : ""}`} role="status" aria-live="polite">
         {notice?.text}
       </p>
+      {!compact && (
+        <div className="vote-tools">
+          <div className="vote-search">
+            <label htmlFor="vote-search" className="vote-search-label">
+              クラゲの名前でさがす
+            </label>
+            <div className="vote-search-row">
+              <input
+                id="vote-search"
+                type="search"
+                className="vote-search-input"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="例: あか"
+                autoComplete="off"
+                enterKeyHint="search"
+              />
+              {query !== "" && (
+                <button type="button" className="btn btn-sub vote-search-clear" onClick={() => setQuery("")}>
+                  クリア
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="vote-order" role="group" aria-label="並べ替え">
+            <button type="button" className="vote-order-btn" aria-pressed={order === "ranking"} onClick={() => setOrder("ranking")}>
+              いまの順位順
+            </button>
+            <button type="button" className="vote-order-btn" aria-pressed={order === "kana"} onClick={() => setOrder("kana")}>
+              50音順
+            </button>
+          </div>
+          {/* 読み上げ用。role="status" は、上の投票結果の案内に1つだけ持たせる(画面に2つあると、どちらか区別できない) */}
+          <p className="vote-found" aria-live="polite">
+            {searching
+              ? shown.length > 0
+                ? `${items.length}匹のうち、${shown.length}匹が見つかりました。`
+                : `「${query.trim()}」に合うクラゲは、いません。名前の一部や、ひらがなでも、さがせます。`
+              : ""}
+          </p>
+        </div>
+      )}
       <ul className="vote-grid">
-        {items.map((item) => (
+        {shown.map((item) => (
           <li key={item.id} className="card vote-card">
             {!compact && (
               <div className="vote-photo" style={{ background: `linear-gradient(135deg, ${item.color}, #5a56c9)` }}>

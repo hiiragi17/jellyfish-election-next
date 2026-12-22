@@ -98,6 +98,40 @@ test("きょう入れたクラゲには、再読み込みしても『きょう N
   await expect(card(page, first.name).getByText(/票、入れたよ/)).toHaveText("きょう 2 票、入れたよ");
 });
 
+test("名前でさがして(ひらがなでも見つかる)、50音順に並べ替えられ、さがした結果の中でも投票できる(#140)", async ({ page }) => {
+  await openVotePage(page);
+  const search = page.getByLabel("クラゲの名前でさがす");
+  const total = await page.locator(".vote-card").count();
+  expect(total).toBeGreaterThan(10);
+
+  // ひらがなで、カタカナの名前が見つかる
+  await search.fill("あかくらげ");
+  await expect(page.locator(".vote-card")).toHaveCount(1);
+  await expect(page.locator(".vote-found")).toHaveText(`${total}匹のうち、1匹が見つかりました。`);
+  await expect(card(page, first.name)).toBeVisible();
+
+  // さがした結果の中で、投票できる(ほかのテストの票が入っていても良いよう、増えた分で確かめる)
+  const before = Number(await votesOf(page, first.name).innerText());
+  await page.getByRole("button", { name: `${first.name}を応援する` }).click();
+  await expect(votesOf(page, first.name)).toHaveText(String(before + 1));
+  await expect(page.locator(".vote-remaining-num")).toHaveText("2");
+
+  // 合うクラゲがいないとき
+  await search.fill("ぞうさん");
+  await expect(page.locator(".vote-card")).toHaveCount(0);
+  await expect(page.locator(".vote-found")).toContainText("に合うクラゲは、いません");
+
+  // クリアすると、全部戻る。50音順に並べ替えられる
+  await page.getByRole("button", { name: "クリア" }).click();
+  await expect(page.locator(".vote-card")).toHaveCount(total);
+  await page.getByRole("button", { name: "50音順" }).click();
+  await expect(page.getByRole("button", { name: "50音順" })).toHaveAttribute("aria-pressed", "true");
+  // 画面の外のカードは innerText が空になることがあるので、textContent で読む
+  const names = await page.locator(".vote-card .vote-name-link").allTextContents();
+  const sorted = [...names].sort((a, b) => a.localeCompare(b, "ja"));
+  expect(names).toEqual(sorted);
+});
+
 test("1日3票を使い切ると、それ以上は入らない", async ({ page }) => {
   await openVotePage(page);
   const button = page.getByRole("button", { name: `${second.name}を応援する` });
