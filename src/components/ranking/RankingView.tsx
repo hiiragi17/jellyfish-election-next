@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DaysToResult } from "@/components/election/DaysToResult";
 import { SpeciesKurage } from "@/components/jellyfish/SpeciesKurage";
 import { ShareButtons } from "@/components/share/ShareButtons";
 import { revealGroups } from "@/lib/ranking/reveal";
@@ -97,7 +98,7 @@ export function RankingView({ data }: { data: Exclude<RankingPageData, { status:
     );
   }
 
-  const { election, open, items, total, rounds, voting } = data;
+  const { election, open, daysToResult, items, total, rounds, voting } = data;
   // 同票は同順位なので、配列の位置ではなく順位で分ける(3位が2人いれば、2人とも表彰台に載せる)
   const firsts = items.filter((i) => i.rank === 1);
   const seconds = items.filter((i) => i.rank >= 2 && i.rank <= 3);
@@ -116,6 +117,11 @@ export function RankingView({ data }: { data: Exclude<RankingPageData, { status:
               ? `いまの暫定順位です(全${total.toLocaleString("ja-JP")}票)。投票は受付中!`
               : `全${total.toLocaleString("ja-JP")}票の最終結果です。`}
         </p>
+        {daysToResult !== null && (
+          <p className="home-note result-deadline">
+            <DaysToResult days={daysToResult} />
+          </p>
+        )}
         {!open && total > 0 && <RevealShow title={election.title} groups={revealGroups(items)} />}
       </div>
 

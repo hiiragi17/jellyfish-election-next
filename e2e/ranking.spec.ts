@@ -64,6 +64,15 @@ test("受付中の回には、結果発表のボタンを出さない", async ({
   await expect(page.getByRole("button", { name: /結果発表を見る/ })).toHaveCount(0);
 });
 
+test("開票までの日数は、受付中の回にだけ出し、終わった回には出さない(#143)", async ({ page }) => {
+  await page.goto("/ranking/e2e");
+  // E2E の回は、きょうの30日後が終了日(e2e/global-setup.ts)
+  await expect(page.getByText("開票まで あと 31 日")).toBeVisible();
+  await page.goto(`/ranking/${ROUND}`);
+  await expect(page.getByRole("heading", { level: 1, name: "開票結果" })).toBeVisible();
+  await expect(page.getByText(/開票まで|最終日/)).toHaveCount(0);
+});
+
 test("動きを減らす設定では、結果発表のボタンを出さない", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
