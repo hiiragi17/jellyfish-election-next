@@ -239,7 +239,8 @@ function winterSound(ctx: AudioContext, master: GainNode): () => void {
     if (ctx.state === "running") {
       const frequency = 1400 + Math.random() * 1400;
       creak(frequency, 0.07, 0.35);
-      if (Math.random() < 0.4) second = setTimeout(() => creak(frequency * 1.3, 0.04, 0.25), 90);
+      // 待つ間にタブが裏になったら鳴らさない(戻ったときに、まとめて鳴らないように)
+      if (Math.random() < 0.4) second = setTimeout(() => ctx.state === "running" && creak(frequency * 1.3, 0.04, 0.25), 90);
     }
     timer = setTimeout(schedule, 1800 + Math.random() * 2700);
   };

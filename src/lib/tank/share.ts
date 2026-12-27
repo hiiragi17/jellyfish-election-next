@@ -63,7 +63,7 @@ export function decodeShare(raw: string | null | undefined, catalog: ShareCatalo
   const name = decodeName(encodedName);
   if (name === null) return null;
 
-  const m = /^(\d)(\d)(\d)(\d{1,3})$/.exec(look);
+  const m = /^(\d)(\d)(\d)(\d{1,4})$/.exec(look); // 切り替えが10個で、番号は最大 1023
   if (!m) return null;
   const mask = Number(m[4]);
   const config: Record<string, unknown> = { ...DEFAULT_TANK_CONFIG, name };

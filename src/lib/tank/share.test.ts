@@ -151,3 +151,11 @@ describe("冬の設定の共有", () => {
     expect(config).toMatchObject({ water: "day", showNames: true, snowfall: false, snowman: false });
   });
 });
+
+describe("飾りを全部オンにした共有", () => {
+  it("切り替えが全部オン(番号が4桁)でも、リンクを開ける", () => {
+    const config = { ...DEFAULT_TANK_CONFIG, airStone: true, weed: true, coral: true, snow: true, rays: true, sand: true, slow: true, showNames: true, snowfall: true, snowman: true };
+    const decoded = decodeShare(encodeShare({ picks: { mizukurage: 1 }, config }, CATALOG), CATALOG);
+    expect(decoded?.config).toEqual(config);
+  });
+});
