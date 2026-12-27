@@ -61,6 +61,8 @@ export function WatchStep({ jellyfishes, picks, config, onChange, onBack, action
     sound.current = startTankSound(() => bubbleRef.current, volume, config.snowfall);
     setSoundOn(sound.current !== null);
   };
+  // 鳴らしている間に雪の設定が変わったら(別のタブの変更が届いたとき)、止める。鳴らし直しは、ボタンの操作が要る端末があるのでしない
+  useEffect(() => stopSound, [config.snowfall, stopSound]);
   useEffect(() => {
     const onVisibility = () => (document.visibilityState === "hidden" ? sound.current?.suspend() : sound.current?.resume());
     // ページを離れる(戻るで BFCache に入る場合を含む)ときは、止めるだけでなく「音なし」の表示に戻す。

@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TankJellyfish } from "@/lib/tank/page-data";
+import { DEFAULT_TANK_CONFIG } from "@/lib/tank/config";
 import { TankMaker } from "./TankMaker";
+import { WatchStep } from "./WatchStep";
 
 const LIST: TankJellyfish[] = [{ id: 1, slug: "mizukurage", name: "ミズクラゲ", summary: "身近", taxClass: "鉢虫綱", scientificName: null }];
 
@@ -116,6 +118,15 @@ describe("「ながめる」の音(#100)", () => {
     fireEvent.click(screen.getByRole("button", { name: "音を出す" }));
     expect(cutoffs()).toContain(230);
     expect(cutoffs()).not.toContain(800);
+  });
+
+  it("鳴らしている間に雪の設定が変わったら(別のタブからの反映)、止める", () => {
+    const view = (snowfall: boolean) => <WatchStep jellyfishes={LIST} picks={{ mizukurage: 1 }} config={{ ...DEFAULT_TANK_CONFIG, snowfall }} onChange={() => undefined} />;
+    const { rerender } = render(view(false));
+    fireEvent.click(screen.getByRole("button", { name: "音を出す" }));
+    rerender(view(true));
+    expect(created[0].close).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "音を出す" })).toBeInTheDocument();
   });
 
   it("ページを閉じる(アンマウント)でも止まる", () => {
