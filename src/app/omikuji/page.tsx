@@ -1,37 +1,24 @@
 import type { Metadata } from "next";
-import { Omikuji } from "@/components/omikuji/Omikuji";
-import { getElectionStatus, getTankPageData } from "@/lib/cache/loaders";
-import { siteUrl } from "@/lib/site";
+import { OmikujiView } from "@/components/omikuji/OmikujiView";
+import { SITE_NAME, siteUrl } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "クラゲおみくじ",
-  description: "おみくじを引いて、今年の相棒クラゲと運勢を占おう。相棒が決まったら、投票で応援。",
-};
+const TITLE = "クラゲおみくじ";
+const DESCRIPTION = "おみくじを引いて、今年の相棒クラゲと運勢を占おう。相棒が決まったら、投票で応援。";
+
+export function generateMetadata(): Metadata {
+  const title = `${TITLE} | ${SITE_NAME}`;
+  // openGraph・twitter はレイアウトの値と浅くマージされる(丸ごと置き換わる)ので、残したい項目も書く。画像は opengraph-image が入れる
+  return {
+    title: TITLE,
+    description: DESCRIPTION,
+    openGraph: { type: "website", siteName: SITE_NAME, locale: "ja_JP", title, description: DESCRIPTION, url: `${siteUrl()}/omikuji` },
+    twitter: { card: "summary_large_image", title, description: DESCRIPTION },
+  };
+}
 
 // クラゲや回の状態が変わったら反映したいので、ビルド時に作り置きしない
 export const dynamic = "force-dynamic";
 
-export default async function OmikujiPage() {
-  // クラゲの一覧は、水槽づくりと同じもの(同じキャッシュ)を使う
-  const [data, status] = await Promise.all([getTankPageData(), getElectionStatus()]);
-
-  return (
-    <main className="vote-page omikuji-page">
-      <h1 className="vote-title">クラゲおみくじ</h1>
-      {data.status === "unavailable" || data.jellyfishes.length === 0 ? (
-        <p className="vote-lead" role="status">
-          ただいま読み込めませんでした。少し待ってから、もう一度開いてね。
-        </p>
-      ) : (
-        <>
-          <p className="vote-lead">引くと、今年の相棒クラゲと運勢が出ます。</p>
-          <Omikuji
-            jellyfishes={data.jellyfishes.map((j) => ({ slug: j.slug, name: j.name, summary: j.summary }))}
-            votingOpen={status.kind === "open"}
-            shareUrl={`${siteUrl()}/omikuji`}
-          />
-        </>
-      )}
-    </main>
-  );
+export default function OmikujiPage() {
+  return <OmikujiView />;
 }

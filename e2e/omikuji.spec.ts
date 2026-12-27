@@ -43,3 +43,21 @@ for (const theme of THEMES) {
     await expectAxeClean(page, theme);
   });
 }
+
+test("共有した結果の URL は、友だちの結果と専用の OGP 画像を持つ", async ({ page, request }) => {
+  await page.goto("/omikuji/2027-0-mizukurage");
+  await expect(page.getByText("友だちの2027年の運勢は大吉、相棒はミズクラゲ。")).toBeVisible();
+  await expect(page.getByRole("button", { name: "おみくじを引く" })).toBeVisible();
+
+  for (const path of ["/omikuji/2027-0-mizukurage", "/omikuji"]) {
+    await page.goto(path);
+    const image = new URL((await page.locator('meta[property="og:image"]').getAttribute("content"))!);
+    expect(image.pathname).toContain(`${path}/opengraph-image`);
+    const response = await request.get(image.pathname + image.search);
+    expect(response.headers()["content-type"]).toBe("image/png");
+  }
+
+  // 読めない結果は、おみくじのページへ戻す
+  await page.goto("/omikuji/unknown");
+  await expect(page).toHaveURL(/\/omikuji$/);
+});

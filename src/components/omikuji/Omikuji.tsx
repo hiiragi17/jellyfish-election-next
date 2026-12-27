@@ -6,6 +6,7 @@ import { SpeciesKurage } from "@/components/jellyfish/SpeciesKurage";
 import { OmikujiEffects } from "@/components/omikuji/OmikujiEffects";
 import { ShareButtons } from "@/components/share/ShareButtons";
 import { FORTUNES, LUCKY_SPOT_PARTS, draw, jstYear, type Draw } from "@/lib/omikuji/omikuji";
+import { encodeResult } from "@/lib/omikuji/result";
 import { voiceOf } from "@/lib/omikuji/voices";
 import { omikujiShareText } from "@/lib/share/share";
 
@@ -15,7 +16,7 @@ export type OmikujiProps = {
   jellyfishes: OmikujiJellyfish[];
   /** 開催中の回があるか。なければ、投票ではなく詳細ページへ案内する */
   votingOpen: boolean;
-  /** 共有に載せる、このページの絶対 URL */
+  /** このページの絶対 URL。共有では、後ろに結果を付ける */
   shareUrl: string;
 };
 
@@ -88,7 +89,7 @@ export function Omikuji({ jellyfishes, votingOpen, shareUrl }: OmikujiProps) {
         </Link>
         <ShareButtons
           text={omikujiShareText({ year: result.year, rank: fortune.rank, name: partner.name })}
-          url={shareUrl}
+          url={`${shareUrl}/${encodeResult(result)}`}
           subject="おみくじの結果"
           className="omikuji-share"
         />
