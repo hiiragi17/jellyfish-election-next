@@ -51,8 +51,13 @@ const listeners = new Set<() => void>();
 export const omikujiStore = {
   subscribe(onChange: () => void) {
     listeners.add(onChange);
-    // 別のタブで引いた結果も反映する
-    window.addEventListener("storage", onChange);
+    // 別のタブで引いた結果も反映する。あとから保存されたものがあれば、保存できなかった結果は捨てる
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== OMIKUJI_STORAGE_KEY) return;
+      unsaved = null;
+      onChange();
+    };
+    window.addEventListener("storage", onStorage);
     // 開いたまま年が明けたら、前の年の結果を下げる。日付が変わるときと、タブに戻ったときに読み直す
     let timer: ReturnType<typeof setTimeout>;
     const arm = () => {
@@ -66,7 +71,7 @@ export const omikujiStore = {
     return () => {
       listeners.delete(onChange);
       clearTimeout(timer);
-      window.removeEventListener("storage", onChange);
+      window.removeEventListener("storage", onStorage);
       document.removeEventListener("visibilitychange", onChange);
     };
   },
@@ -78,7 +83,12 @@ export const omikujiStore = {
       return null;
     }
   },
-  save(result: Draw) {
+  /** 今年の結果がまだなければ保存する。別のウィンドウが先に引いていたら、上書きせずにそちらを出す。 */
+  save(result: Draw, slugs: readonly string[]) {
+    if (parseDraw(this.getSnapshot(), result.year, slugs)) {
+      for (const l of listeners) l();
+      return;
+    }
     const raw = JSON.stringify(result);
     try {
       window.localStorage.setItem(OMIKUJI_STORAGE_KEY, raw);

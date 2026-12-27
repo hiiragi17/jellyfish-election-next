@@ -111,7 +111,7 @@ export default function PrivacyPage() {
       <section className="legal-section">
         <h2>クラゲおみくじの保存</h2>
         <p>
-          おみくじの結果(年・相棒クラゲ・運勢)は、そのブラウザの localStorage(<code>{OMIKUJI_STORAGE_KEY}</code>)にだけ保存し、サーバーへは送りません。ブラウザの設定で消せます。
+          おみくじの結果(年・相棒クラゲ・運勢)は、そのブラウザの localStorage(<code>{OMIKUJI_STORAGE_KEY}</code>)に保存します。保存した内容をサーバーへ送ることはありません。ただし、結果から相棒クラゲのページを開くと、ほかのページを見るときと同じように、どのクラゲのページかはサーバーに届きます。保存した内容は、ブラウザの設定で消せます。
         </p>
       </section>
 

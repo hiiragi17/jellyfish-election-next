@@ -35,7 +35,7 @@ export function Omikuji({ jellyfishes, votingOpen, serverYear }: OmikujiProps) {
 
   function onDraw() {
     drawn.current = true;
-    omikujiStore.save(draw(slugs, jstYear(Date.now())));
+    omikujiStore.save(draw(slugs, jstYear(Date.now())), slugs);
   }
 
   if (!result || !partner) {

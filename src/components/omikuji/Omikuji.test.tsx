@@ -1,12 +1,16 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { OMIKUJI_STORAGE_KEY } from "@/lib/omikuji/omikuji";
+import { OMIKUJI_STORAGE_KEY, omikujiStore } from "@/lib/omikuji/omikuji";
 import { Omikuji } from "./Omikuji";
 
 const jellyfishes = [{ slug: "mizukurage", name: "ミズクラゲ", summary: "紹介文" }];
 
 beforeEach(() => {
   localStorage.clear();
+  // 保存に失敗した結果はモジュールのメモリに残るので、別のウィンドウで消されたときと同じ通知で捨てる
+  const unsubscribe = omikujiStore.subscribe(() => {});
+  window.dispatchEvent(new StorageEvent("storage", { key: null }));
+  unsubscribe();
   vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
   vi.setSystemTime(new Date("2027-01-01T09:00:00+09:00"));
 });
@@ -62,5 +66,31 @@ describe("Omikuji", () => {
     render(<Omikuji jellyfishes={jellyfishes} votingOpen serverYear="2027" />);
     fireEvent.click(screen.getByRole("button", { name: "おみくじを引く" }));
     expect(screen.getByText("ミズクラゲ")).toBeInTheDocument();
+  });
+
+  it("別のウィンドウが先に引いていたら、上書きせずにその結果を出す", () => {
+    render(<Omikuji jellyfishes={jellyfishes} votingOpen serverYear="2027" />);
+    // storage イベントが届く前に、このウィンドウのボタンが押された状態
+    const other = JSON.stringify({ year: "2027", slug: "mizukurage", fortune: 4 });
+    localStorage.setItem(OMIKUJI_STORAGE_KEY, other);
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    fireEvent.click(screen.getByRole("button", { name: "おみくじを引く" }));
+    expect(localStorage.getItem(OMIKUJI_STORAGE_KEY)).toBe(other);
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("末吉");
+  });
+
+  it("保存できなかった結果より、あとから別のウィンドウが保存した結果を出す", () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    render(<Omikuji jellyfishes={jellyfishes} votingOpen serverYear="2027" />);
+    fireEvent.click(screen.getByRole("button", { name: "おみくじを引く" }));
+    setItem.mockRestore();
+    localStorage.setItem(OMIKUJI_STORAGE_KEY, JSON.stringify({ year: "2027", slug: "mizukurage", fortune: 4 }));
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: OMIKUJI_STORAGE_KEY }));
+    });
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("末吉");
   });
 });
