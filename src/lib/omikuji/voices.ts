@@ -70,5 +70,6 @@ const SHAPE_VOICES: Record<KurageShape, string> = {
 };
 
 export function voiceOf(slug: string): string {
-  return VOICES[slug] ?? SHAPE_VOICES[lookOf(slug).shape];
+  // `constructor` のような slug で、Object から受け継いだ値を返さない
+  return Object.hasOwn(VOICES, slug) ? VOICES[slug] : SHAPE_VOICES[lookOf(slug).shape];
 }

@@ -11,6 +11,7 @@ describe("voiceOf", () => {
   });
 
   it("後から足した種にも、ひとことが出る", () => {
-    expect(voiceOf("not-in-seed")).toBeTruthy();
+    expect(voiceOf("not-in-seed")).toBeTypeOf("string");
+    expect(voiceOf("constructor")).toBeTypeOf("string");
   });
 });
