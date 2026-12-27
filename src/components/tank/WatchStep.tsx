@@ -57,7 +57,8 @@ export function WatchStep({ jellyfishes, picks, config, onChange, onBack, action
   }, []);
   const toggleSound = () => {
     if (sound.current) return stopSound();
-    sound.current = startTankSound(() => bubbleRef.current, volume);
+    // 雪は「ととのえる」で切り替えるので、鳴らし始めたときの設定で音を決める
+    sound.current = startTankSound(() => bubbleRef.current, volume, config.snowfall);
     setSoundOn(sound.current !== null);
   };
   useEffect(() => {
