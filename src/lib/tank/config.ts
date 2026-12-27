@@ -18,6 +18,7 @@ export type TankConfig = {
   snow: boolean;
   /** 水に降る雪と、底の積雪(`snow` はマリンスノー)。 */
   snowfall: boolean;
+  snowman: boolean;
   rays: boolean;
   sand: boolean;
   /** 空なら表示のときに既定の名前になる(`tankTitle`)。 */
@@ -36,6 +37,7 @@ export const DEFAULT_TANK_CONFIG: TankConfig = {
   coral: false,
   snow: false,
   snowfall: false,
+  snowman: false,
   rays: true,
   sand: true,
   name: "",
@@ -80,7 +82,7 @@ export const WATER_INFO: Readonly<Record<WaterKey, { label: string; background: 
 };
 
 /** 冬のおすすめ。緑の水草は雪に合わないので外す。 */
-export const WINTER_PRESET = { water: "aurora", snowfall: true, weed: false } as const satisfies Partial<TankConfig>;
+export const WINTER_PRESET = { water: "aurora", snowfall: true, snowman: true, weed: false } as const satisfies Partial<TankConfig>;
 
 /** 保存値や入力値を、正しい設定に直す(壊れた値は既定に戻す)。 */
 export function normalizeConfig(input: unknown): TankConfig {
@@ -99,6 +101,7 @@ export function normalizeConfig(input: unknown): TankConfig {
     coral: bool(o.coral, d.coral),
     snow: bool(o.snow, d.snow),
     snowfall: bool(o.snowfall, d.snowfall),
+    snowman: bool(o.snowman, d.snowman),
     rays: bool(o.rays, d.rays),
     sand: bool(o.sand, d.sand),
     name: typeof o.name === "string" ? truncateName(o.name) : d.name,

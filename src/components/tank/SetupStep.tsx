@@ -34,13 +34,14 @@ const SHAPE_ICON: Readonly<Record<(typeof TANK_SHAPES)[number], string>> = {
   tall: "tk-icon-tall",
 };
 
-const TOGGLES: readonly { key: "weed" | "coral" | "sand" | "rays" | "snow" | "snowfall"; label: string }[] = [
+const TOGGLES: readonly { key: "weed" | "coral" | "sand" | "rays" | "snow" | "snowfall" | "snowman"; label: string }[] = [
   { key: "weed", label: "水草" },
   { key: "coral", label: "サンゴ" },
   { key: "sand", label: "砂と岩" },
   { key: "rays", label: "光の筋" },
   { key: "snow", label: "マリンスノー" },
   { key: "snowfall", label: "雪" },
+  { key: "snowman", label: "雪だるま" },
 ];
 
 function Group({ legend, children }: { legend: string; children: ReactNode }) {
@@ -65,7 +66,7 @@ export function SetupStep({ picks, order, names, config, onChange, onWatch, onBa
           <button type="button" className="tk-chip" aria-describedby="tank-winter-hint" onClick={() => onChange(WINTER_PRESET)}>
             冬のおすすめ
           </button>
-          <p id="tank-winter-hint" className="tk-hint">オーロラの水と雪にして、水草を外します。</p>
+          <p id="tank-winter-hint" className="tk-hint">オーロラの水と雪にして、雪だるまを置き、水草を外します。</p>
         </Group>
 
         <Group legend="水槽のかたち">

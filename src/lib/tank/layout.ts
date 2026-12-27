@@ -191,9 +191,10 @@ export function decorate(
         left: round1(round ? 8 + x2 * 84 : 1 + x2 * 97),
         // 動きを止めたときは、この高さにそのまま置く
         top: round1(y2 * 86),
-        size: crystal ? 12 + (i % 4) * 3 : 3 + (i % 4),
+        size: crystal ? 18 + ((i / 6) % 3) * 5 : 3 + (i % 4),
         duration: 11 + ((i * 5) % 11),
-        delay: round1((i * 2.3) % 20),
+        // 落ち始めの位置が横一列にそろわないように、周期の中でばらす
+        delay: round1((((i * i * 7 + i * 3) % 41) / 41) * (11 + ((i * 5) % 11))),
         crystal,
       });
     }

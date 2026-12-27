@@ -98,11 +98,12 @@ describe("Tank: 見えないあいだは止める", () => {
 describe("冬の水槽", () => {
   it("オーロラと雪は、選んだときだけ、飾りとして出る", () => {
     const { container, rerender } = render(<Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} />);
-    expect(container.querySelector(".tk-aurora, .tk-flake, .tk-drift")).toBeNull();
+    expect(container.querySelector(".tk-aurora, .tk-flake, .tk-drift, .tk-snowman")).toBeNull();
     rerender(<Tank picks={picks} order={order} names={names} config={{ ...DEFAULT_TANK_CONFIG, ...WINTER_PRESET }} />);
     expect(container.querySelector(".tk-aurora")).toHaveAttribute("aria-hidden", "true");
     expect(container.querySelectorAll(".tk-flake").length).toBeGreaterThan(0);
     expect(container.querySelector(".tk-drift")).not.toBeNull();
+    expect(container.querySelector(".tk-snowman")).toHaveAttribute("aria-hidden", "true");
     expect(container.querySelector(".tk-weed")).toBeNull();
   });
 });

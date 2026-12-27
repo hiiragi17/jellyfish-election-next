@@ -23,6 +23,33 @@ export type TankProps = {
   children?: ReactNode;
 };
 
+/** 雪の結晶の枝(上向きの1本)。小枝が2段のものと、先がひし形のもの。 */
+const CRYSTAL_ARMS = ["M0-3V-10.5M-3.2-9.4L0-6.6L3.2-9.4M-2-6L0-4.2L2-6", "M0-3V-8M-2.8-7.8L0-5.4L2.8-7.8M0-8L-1.4-9.6L0-11.2L1.4-9.6Z"] as const;
+
+/** 水槽の底に立つ雪だるま。 */
+function Snowman() {
+  return (
+    <svg className="tk-snowman" viewBox="0 0 80 100" aria-hidden="true">
+      <path d="M20 56L5 44M10 48L8 39M60 56L75 42M70 47L76 49" fill="none" stroke="#8a5f3c" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="40" cy="73" r="25" fill="#f7fbff" />
+      <circle cx="40" cy="38" r="19" fill="#fff" />
+      <path d="M62 62A25 25 0 0 1 22 90A30 30 0 0 0 62 62Z" fill="#cfdcf2" />
+      <path d="M25 21L29 5H51L55 21Z" fill="#3f6fc4" />
+      <rect x="20" y="19" width="40" height="5" rx="2.5" fill="#2f579e" />
+      <circle cx="33" cy="35" r="2.6" fill="#26314d" />
+      <circle cx="47" cy="35" r="2.6" fill="#26314d" />
+      <path d="M40 39L55 43L40 45Z" fill="#ff9240" />
+      <path d="M33 47Q40 52 47 47" fill="none" stroke="#26314d" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="28" cy="43" r="3.4" fill="#ffaebb" />
+      <circle cx="54" cy="47" r="3" fill="#ffaebb" />
+      <path d="M24 52Q40 61 56 52L57 59Q40 69 23 59Z" fill="#e5484d" />
+      <path d="M46 61L54 61L57 77L48 78Z" fill="#c93a40" />
+      <circle cx="40" cy="73" r="2.8" fill="#26314d" />
+      <circle cx="40" cy="84" r="2.8" fill="#26314d" />
+    </svg>
+  );
+}
+
 type FishVars = CSSProperties & { "--sx": string; "--sy": string };
 
 const pct = (n: number) => `${Math.round(n * 10) / 10}%`;
@@ -96,6 +123,9 @@ export function Tank({ picks, order, names, config, onSelectFish, children }: Ta
 
       {config.snowfall && !config.sand && <div className="tk-drift" aria-hidden="true" />}
 
+      {/* 積雪や砂より後ろに書いて、上に立たせる */}
+      {config.snowman && <Snowman />}
+
       {empty && <div className="tk-empty"><span>まだクラゲがいません</span></div>}
 
       {fish.map((f) => {
@@ -140,8 +170,12 @@ export function Tank({ picks, order, names, config, onSelectFish, children }: Ta
       {deco.flakes.map((s, i) => (
         <div key={`fl${i}`} className={s.crystal ? "tk-flake tk-crystal" : "tk-flake"} style={{ left: `${s.left}%`, top: `${s.top}%`, width: s.size, height: s.size, animationDuration: `${s.duration}s`, animationDelay: `-${s.delay}s` }} aria-hidden="true">
           {s.crystal && (
-            <svg viewBox="-10 -10 20 20">
-              <path d="M0-9V9M-7.8-4.5L7.8 4.5M-7.8 4.5L7.8-4.5M-3-8L0-5L3-8M-3 8L0 5L3 8" />
+            <svg viewBox="-12 -12 24 24">
+              {/* 1本の枝を6方向に回して、六花にする。形は2種類を交互に使う */}
+              {[0, 60, 120, 180, 240, 300].map((deg) => (
+                <path key={deg} transform={`rotate(${deg})`} d={CRYSTAL_ARMS[i % 12 === 0 ? 0 : 1]} />
+              ))}
+              <path d="M0-3.2L2.8-1.6V1.6L0 3.2L-2.8 1.6V-1.6Z" />
             </svg>
           )}
         </div>

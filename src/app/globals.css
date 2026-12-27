@@ -2180,9 +2180,12 @@ button.btn {
 @keyframes tkAurora{from{transform:translateX(-6%) scaleY(.85);opacity:.3}to{transform:translateX(6%) scaleY(1.15);opacity:.65}}
 .tk-flake{position:absolute;z-index:3;border-radius:50%;background:#fff;opacity:.8;pointer-events:none;animation:tkFlake 14s linear infinite}
 .tk-crystal{background:none}
-.tk-crystal svg{display:block;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round}
+.tk-crystal svg{display:block;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px rgba(170,215,255,.95))}
 @keyframes tkFlake{0%{top:-4%;transform:translateX(0);opacity:0}10%{opacity:.9}35%{transform:translateX(12px) rotate(60deg)}70%{transform:translateX(-10px) rotate(130deg)}92%{opacity:.85}100%{top:96%;transform:translateX(4px) rotate(180deg);opacity:0}}
 .tk-drift{position:absolute;left:-5%;right:-5%;bottom:-2%;height:13%;z-index:1;pointer-events:none;border-radius:50% 50% 0 0 / 40% 40% 0 0;background:linear-gradient(180deg,#f2f7ff,#b9cbe9)}
+.tk-snowman{position:absolute;z-index:1;left:64%;bottom:6%;width:13%;aspect-ratio:4 / 5;pointer-events:none}
+.tk-round .tk-snowman{left:54%;bottom:11%;width:14%}
+.tk-tall .tk-snowman{width:20%}
 .tk-sand{position:absolute;left:-5%;right:-5%;bottom:-2%;height:12%;z-index:1;border-radius:50% 50% 0 0 / 40% 40% 0 0;background:linear-gradient(180deg,#e2cf9f,#a38a5f)}
 .tk-rock{position:absolute;z-index:1;border-radius:46% 54% 40% 60% / 60% 55% 45% 40%;background:radial-gradient(circle at 35% 30%,#8d97a8,#4a5263)}
 .tk-fish{position:absolute;z-index:2;display:block;padding:0;border:0;background:none;cursor:pointer;aspect-ratio:200 / 280;font-family:inherit}

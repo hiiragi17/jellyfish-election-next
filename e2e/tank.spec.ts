@@ -315,6 +315,7 @@ for (const theme of THEMES) {
     await expect(page.getByRole("button", { name: "雪", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("button", { name: "オーロラ" })).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".tk-aurora")).toBeVisible();
+    await expect(page.locator(".tk-snowman")).toBeVisible();
     // 「動きを減らす」設定なので、雪は止まったまま、水槽の中に見える
     const flake = page.locator(".tk-flake").nth(1);
     await expect(flake).toBeVisible();

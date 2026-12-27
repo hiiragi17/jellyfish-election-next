@@ -138,8 +138,8 @@ describe("共有の文面", () => {
 });
 
 describe("冬の設定の共有", () => {
-  it("オーロラと雪が、リンクで行き来できる", () => {
-    const state = { picks: { mizukurage: 1 }, config: { ...DEFAULT_TANK_CONFIG, water: "aurora" as const, snowfall: true, showNames: true } };
+  it("オーロラ・雪・雪だるまが、リンクで行き来できる", () => {
+    const state = { picks: { mizukurage: 1 }, config: { ...DEFAULT_TANK_CONFIG, water: "aurora" as const, snowfall: true, snowman: true, showNames: true } };
     const decoded = decodeShare(encodeShare(state, CATALOG), CATALOG)!;
     expect(decoded.config).toEqual(state.config);
   });
@@ -148,6 +148,6 @@ describe("冬の設定の共有", () => {
     // 形=横長・水=昼の海・泡=すこし・全部の切り替えがオン(255)
     const old = encodeShare({ picks: { mizukurage: 1 }, config: DEFAULT_TANK_CONFIG }, CATALOG)!.replace(/^2\.\d+\./, "2.041255.");
     const { config } = decodeShare(old, CATALOG)!;
-    expect(config).toMatchObject({ water: "day", showNames: true, snowfall: false });
+    expect(config).toMatchObject({ water: "day", showNames: true, snowfall: false, snowman: false });
   });
 });
