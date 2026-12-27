@@ -1,7 +1,59 @@
 import { lookOf, type KurageShape } from "@/lib/tank/species";
 
-/** 相棒クラゲのひとこと。種ごとではなく、絵の形(13種類)ごとに持つ。 */
-export const VOICES: Record<KurageShape, string> = {
+/** 相棒クラゲのひとこと。図鑑の紹介文にある特徴に寄せて書く。 */
+export const VOICES: Record<string, string> = {
+  akakurage: "くしゃみが出たら、いい知らせの合図かもね。",
+  asagaokurage: "いい場所を見つけたら、ぴたっと落ち着こう。",
+  amakusakurage: "小さなつぶつぶみたいに、うれしいことを集めよう。",
+  andonkurage: "ちいさくても元気がいちばん。足もとは明るく照らすよ。",
+  ibokurage: "でこぼこ道も、堂々と泳げば大丈夫。",
+  urashimakurage: "時間を忘れるほど、夢中になれることがありますように。",
+  urikurage: "触手がなくても平気。自分のやり方でいこう。",
+  echizenkurage: "どーんと構えて。大きな夢もまるごと応援するよ。",
+  okikurage: "ここぞという時に、きみもぴかっと光れるよ。",
+  obikurage: "まっすぐじゃなくていい。くねくね進むのも楽しいよ。",
+  owankurage: "落ち込んだ日は、緑の光でそっと照らすね。",
+  kaginotekurage: "ちいさくても、つかんだチャンスは離さないで。",
+  katsuonoeboshi: "風をうまくつかまえて。ただし、近づきすぎには気をつけてね。",
+  kabutokurage: "かぶとのひもを締めて。勝負の日は虹色で応援するよ。",
+  kamikurage: "春には、ふさふさの楽しいことがやってくるよ。",
+  colorjellyfish: "まわりの色に染まっても、きみはきみだよ。",
+  karakasakurage: "雨の日も心配しないで。ただよううちに晴れるから。",
+  kitakabutokurage: "くねくねした道にこそ、きみらしさが出るんだ。",
+  kitamizukurage: "ゆっくり色づくように、きみも育っている途中だよ。",
+  kitayuureikurage: "たてがみをなびかせて、勇気を出していこう。",
+  cannonballjelly: "まるい心で、勢いよくぽーんと飛び出そう。",
+  giyamankurage: "繊細な気持ちは、大切にしていいんだよ。",
+  ginkakurage: "銀貨みたいな小さな幸運が、ぷかりと流れてくるよ。",
+  cotylorhiza: "朝ごはんをしっかり食べれば、いい一日になるよ。",
+  compassjellyfish: "迷ったら、わくわくする方角へ。そっちが正解かも。",
+  sakasakurage: "逆さまに見れば、困りごとも違って見えるかも。",
+  samukurage: "寒い日は、あったかいものを食べて元気を出してね。",
+  sarushiakurage: "背伸びした分だけ、ちゃんと届くようになるよ。",
+  seawalnut: "いい習慣は、ひとつ始めるとどんどん増えるよ。",
+  solida: "そっくりに見えても、きみだけのよさがあるよ。",
+  tamakurage: "助け合える相手を大事にね。わたしもそのひとり。",
+  chichukaibenikurage: "何度でもやり直せるよ。わたしが見本。",
+  choukurage: "ひらひら軽やかに、新しい場所へ出かけよう。",
+  tsunokurage: "とがって見えても、心はやわらかくね。",
+  dofurainkurage: "バツがついても大丈夫。もうすぐ春が来るよ。",
+  punctata: "点と点は、いつかつながるよ。",
+  purplestripedjelly: "積み重ねた日々が、いつかすてきな模様になるよ。",
+  hanagasakurage: "きらきらの花を咲かせる一年にしよう。",
+  habukurage: "夏の海では足もとに注意。慎重さも強さだよ。",
+  pulmo: "たるみたいに、楽しい思い出をたっぷりためよう。",
+  higasakurage: "急いで泳がなくていいよ。ここで一緒にひと休み。",
+  hizenkurage: "打たれ強さは、きみの大事な持ち味だよ。",
+  bizenkurage: "夕方には、うれしい仲間が集まってくるかも。",
+  hitodamakurage: "暗い気持ちの夜は、青白くそばで灯っているね。",
+  plocamiaseanettle: "遠くの海にも目を向けて。世界は思うより広いよ。",
+  mamizukurage: "みんなと違う場所でも、ちゃんと輝けるよ。",
+  mizukurage: "四つ葉の模様で、身近な幸せを見つける手伝いをするね。",
+  yanagikurage: "柳のように、しなやかに受け流していこう。",
+};
+
+/** 管理画面で後から足した種は、絵の形(13種類)ごとのひとことにする。 */
+const SHAPE_VOICES: Record<KurageShape, string> = {
   nettle: "長い触手で、いい知らせをたぐりよせておくね。",
   moon: "まんまる気分でいこう。今年もそばにいるよ。",
   root: "どっしり泳ぐよ。迷ったら、あとをついてきて。",
@@ -18,5 +70,5 @@ export const VOICES: Record<KurageShape, string> = {
 };
 
 export function voiceOf(slug: string): string {
-  return VOICES[lookOf(slug).shape];
+  return VOICES[slug] ?? SHAPE_VOICES[lookOf(slug).shape];
 }
