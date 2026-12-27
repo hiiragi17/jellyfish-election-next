@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { IP_HOURLY_CAP, VOTER_DAILY_CAP, VOTER_INTERVAL_SEC } from "@/lib/comments/limits";
+import { OMIKUJI_STORAGE_KEY } from "@/lib/omikuji/omikuji";
 import { THEME_STORAGE_KEY } from "@/lib/theme/resolve";
 import { TANK_STORAGE_KEY } from "@/lib/tank/storage";
 import { IP_BURST_CAP, IP_DAILY_CAP } from "@/lib/vote/cast";
@@ -108,6 +109,13 @@ export default function PrivacyPage() {
       </section>
 
       <section className="legal-section">
+        <h2>クラゲおみくじの保存</h2>
+        <p>
+          おみくじの結果(年・相棒クラゲ・運勢)は、そのブラウザの localStorage(<code>{OMIKUJI_STORAGE_KEY}</code>)にだけ保存し、サーバーへは送りません。ブラウザの設定で消せます。
+        </p>
+      </section>
+
+      <section className="legal-section">
         <h2>サイトを動かしているサービス</h2>
         <p>
           サイトは Vercel、データベースは Neon で動かしています。これらのサービスが、運営のためにアクセスの記録をとることがあります。
@@ -138,7 +146,7 @@ export default function PrivacyPage() {
         <p>扱う情報が変わったときは、このページを書き直して知らせます。</p>
       </section>
 
-      <p className="legal-date">2026年12月8日 制定 / 2026年12月12日 改定(コメントについて追加) / 2026年12月13日 改定(アクセス解析・コメントのブロックについて追加) / 2026年12月15日 改定(水槽づくりの保存について追加) / 2026年12月17日 改定(水槽の共有リンクについて追加)</p>
+      <p className="legal-date">2026年12月8日 制定 / 2026年12月12日 改定(コメントについて追加) / 2026年12月13日 改定(アクセス解析・コメントのブロックについて追加) / 2026年12月15日 改定(水槽づくりの保存について追加) / 2026年12月17日 改定(水槽の共有リンクについて追加) / 2026年12月27日 改定(おみくじの保存について追加)</p>
     </main>
   );
 }

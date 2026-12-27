@@ -848,6 +848,44 @@ body {
   }
 }
 
+/* クラゲおみくじ */
+.omikuji-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 560px;
+  margin: 24px auto 0;
+  padding: 32px 24px;
+  text-align: center;
+}
+.omikuji-card p,
+.omikuji-card h2 {
+  margin: 0;
+}
+.omikuji-year {
+  display: block;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.omikuji-rank {
+  font-size: 3rem;
+  font-weight: 900;
+  color: var(--accent-text);
+}
+.omikuji-name {
+  font-size: 1.75rem;
+  font-weight: 900;
+}
+.omikuji-message {
+  line-height: 1.8;
+}
+.omikuji-note {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
 /* 投票一覧ページ */
 .sr-only {
   position: absolute;
