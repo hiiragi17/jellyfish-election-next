@@ -2,7 +2,7 @@
  * クラゲおみくじ。引いた結果は端末の localStorage にだけ持ち、同じ年(JST)は同じ結果を出す(サーバーへは送らない)。
  * クライアントの部品から読むので、DB に触るモジュールは import しない。
  */
-import { jstDay } from "@/lib/vote/voted-today";
+import { jstDay, msUntilNextJstMidnight } from "@/lib/vote/voted-today";
 
 export const OMIKUJI_STORAGE_KEY = "jellyfish-election:omikuji";
 
@@ -43,8 +43,9 @@ export function parseDraw(raw: string | null, year: string, slugs: readonly stri
   return { year, slug, fortune };
 }
 
-// 保存できない環境(プライベートモード等)でも結果が出るように、この画面の間はメモリにも持つ
-let memory: string | null = null;
+// 書き込めない環境(プライベートモード・容量いっぱい等)でも結果が出るように、この画面の間はメモリに持つ。
+// 古い保存が読める場合があるので、書き込みに失敗した結果は、保存より優先する
+let unsaved: string | null = null;
 const listeners = new Set<() => void>();
 
 export const omikujiStore = {
@@ -52,24 +53,38 @@ export const omikujiStore = {
     listeners.add(onChange);
     // 別のタブで引いた結果も反映する
     window.addEventListener("storage", onChange);
+    // 開いたまま年が明けたら、前の年の結果を下げる。日付が変わるときと、タブに戻ったときに読み直す
+    let timer: ReturnType<typeof setTimeout>;
+    const arm = () => {
+      timer = setTimeout(() => {
+        onChange();
+        arm();
+      }, msUntilNextJstMidnight(Date.now()) + 1000);
+    };
+    arm();
+    document.addEventListener("visibilitychange", onChange);
     return () => {
       listeners.delete(onChange);
+      clearTimeout(timer);
       window.removeEventListener("storage", onChange);
+      document.removeEventListener("visibilitychange", onChange);
     };
   },
   getSnapshot(): string | null {
+    if (unsaved !== null) return unsaved;
     try {
-      return window.localStorage.getItem(OMIKUJI_STORAGE_KEY) ?? memory;
+      return window.localStorage.getItem(OMIKUJI_STORAGE_KEY);
     } catch {
-      return memory;
+      return null;
     }
   },
   save(result: Draw) {
-    memory = JSON.stringify(result);
+    const raw = JSON.stringify(result);
     try {
-      window.localStorage.setItem(OMIKUJI_STORAGE_KEY, memory);
+      window.localStorage.setItem(OMIKUJI_STORAGE_KEY, raw);
+      unsaved = null;
     } catch {
-      // 保存できなくても、メモリの結果は出る
+      unsaved = raw;
     }
     for (const l of listeners) l();
   },

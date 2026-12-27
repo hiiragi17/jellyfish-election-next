@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OMIKUJI_STORAGE_KEY } from "@/lib/omikuji/omikuji";
 import { Omikuji } from "./Omikuji";
@@ -7,11 +7,12 @@ const jellyfishes = [{ slug: "mizukurage", name: "ミズクラゲ", summary: "�
 
 beforeEach(() => {
   localStorage.clear();
-  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
   vi.setSystemTime(new Date("2027-01-01T09:00:00+09:00"));
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("Omikuji", () => {
@@ -40,5 +41,26 @@ describe("Omikuji", () => {
     localStorage.setItem(OMIKUJI_STORAGE_KEY, JSON.stringify({ year: "2027", slug: "mizukurage", fortune: 0 }));
     render(<Omikuji jellyfishes={jellyfishes} votingOpen={false} serverYear="2027" />);
     expect(screen.getByRole("link", { name: "相棒のことを見る" })).toHaveAttribute("href", "/vote/mizukurage");
+  });
+
+  it("開いたまま年が明けたら、前の年の結果を下げて、また引ける", () => {
+    vi.setSystemTime(new Date("2026-12-31T23:59:00+09:00"));
+    render(<Omikuji jellyfishes={jellyfishes} votingOpen serverYear="2026" />);
+    fireEvent.click(screen.getByRole("button", { name: "おみくじを引く" }));
+    act(() => {
+      vi.advanceTimersByTime(2 * 60 * 1000);
+    });
+    expect(screen.getByRole("button", { name: "おみくじを引く" })).toBeInTheDocument();
+    expect(screen.getByText("2027年の運試し")).toBeInTheDocument();
+  });
+
+  it("前の年の保存が残っていて書き込みに失敗しても、引いた結果は出る", () => {
+    localStorage.setItem(OMIKUJI_STORAGE_KEY, JSON.stringify({ year: "2026", slug: "mizukurage", fortune: 0 }));
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    render(<Omikuji jellyfishes={jellyfishes} votingOpen serverYear="2027" />);
+    fireEvent.click(screen.getByRole("button", { name: "おみくじを引く" }));
+    expect(screen.getByText("ミズクラゲ")).toBeInTheDocument();
   });
 });
