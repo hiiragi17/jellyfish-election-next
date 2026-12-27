@@ -15,6 +15,11 @@ describe("クラゲおみくじ", () => {
     expect(draw(SLUGS, "2027", undefined, () => 0.9999)).toEqual({ year: "2027", slug: "tako", fortune: FORTUNES.length - 1 });
   });
 
+  it("相棒と運勢は、別々の乱数で選ぶ", () => {
+    const values = [0.9999, 0];
+    expect(draw(SLUGS, "2027", undefined, () => values.shift()!)).toEqual({ year: "2027", slug: "tako", fortune: 0 });
+  });
+
   it("直前と同じクラゲは続けて出さない(1種しかなければ、それを出す)", () => {
     expect(draw(SLUGS, "2027", "mizu", () => 0).slug).toBe("tako");
     expect(draw(SLUGS, "2027", "tako", () => 0.9999).slug).toBe("mizu");
