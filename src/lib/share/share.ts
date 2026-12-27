@@ -23,6 +23,11 @@ export function xIntentUrl(text: string, url: string): string {
   return `https://x.com/intent/post?${params.toString()}`;
 }
 
+/** クラゲおみくじの結果を共有するときの文面。 */
+export function omikujiShareText({ year, rank, name }: { year: string; rank: string; name: string }): string {
+  return `${SITE_NAME}のおみくじで、${year}年の運勢は${rank}!相棒は${name} ${HASHTAG}`;
+}
+
 /** 開票結果を共有するときの文面。受付中は「途中経過」、終わった回は「結果」。1位が同票なら全員の名前を並べる。 */
 export function resultShareText({ title, open, firstNames }: { title: string; open: boolean; firstNames: string[] }): string {
   const firsts = firstNames.join("・");

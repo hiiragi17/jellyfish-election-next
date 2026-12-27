@@ -1,12 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LUCKY_SPOT } from "@/lib/omikuji/omikuji";
+import { voiceOf } from "@/lib/omikuji/voices";
 import { Omikuji } from "./Omikuji";
 
 const jellyfishes = [
   { slug: "mizukurage", name: "ミズクラゲ", summary: "紹介文1" },
   { slug: "takokurage", name: "タコクラゲ", summary: "紹介文2" },
 ];
+const URL = "https://example.test/omikuji";
 const name = () => document.querySelector(".omikuji-name")?.textContent;
 
 beforeEach(() => {
@@ -21,7 +23,7 @@ afterEach(() => {
 describe("Omikuji", () => {
   it("引くと運勢・相棒・ラッキースポットが出て、投票へのリンクになる", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
-    render(<Omikuji jellyfishes={jellyfishes} votingOpen />);
+    render(<Omikuji jellyfishes={jellyfishes} votingOpen shareUrl={URL} />);
     fireEvent.click(screen.getByRole("button", { name: "おみくじを引く" }));
     const rank = screen.getByRole("heading", { level: 2 });
     expect(rank).toHaveTextContent("2027年の運勢大吉");
@@ -33,7 +35,7 @@ describe("Omikuji", () => {
 
   it("もう一度引くと、直前と違うクラゲが出る", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
-    render(<Omikuji jellyfishes={jellyfishes} votingOpen />);
+    render(<Omikuji jellyfishes={jellyfishes} votingOpen shareUrl={URL} />);
     fireEvent.click(screen.getByRole("button", { name: "おみくじを引く" }));
     expect(name()).toBe("ミズクラゲ");
     fireEvent.click(screen.getByRole("button", { name: "もう一度引く" }));
@@ -44,8 +46,30 @@ describe("Omikuji", () => {
   });
 
   it("開催中の回がなければ、投票とは書かない", () => {
-    render(<Omikuji jellyfishes={jellyfishes} votingOpen={false} />);
+    render(<Omikuji jellyfishes={jellyfishes} votingOpen={false} shareUrl={URL} />);
     fireEvent.click(screen.getByRole("button", { name: "おみくじを引く" }));
     expect(screen.getByRole("link", { name: "相棒のことを見る" })).toBeInTheDocument();
+  });
+
+  it("相棒のひとことと、結果を共有するリンクが出る", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    render(<Omikuji jellyfishes={jellyfishes} votingOpen shareUrl={URL} />);
+    fireEvent.click(screen.getByRole("button", { name: "おみくじを引く" }));
+    expect(screen.getByText(`「${voiceOf("mizukurage")}」`)).toBeInTheDocument();
+    const href = new globalThis.URL(screen.getByRole("link", { name: /Xで共有/ }).getAttribute("href")!);
+    expect(href.searchParams.get("text")).toBe("クラゲ総選挙のおみくじで、2027年の運勢は大吉!相棒はミズクラゲ #クラゲ総選挙");
+    expect(href.searchParams.get("url")).toBe(URL);
+  });
+
+  it("大吉だけ、クラゲの群れの特別演出になる", () => {
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    render(<Omikuji jellyfishes={jellyfishes} votingOpen shareUrl={URL} />);
+    fireEvent.click(screen.getByRole("button", { name: "おみくじを引く" }));
+    expect(screen.getByText("クラゲの群れがお祝い中")).toBeInTheDocument();
+    expect(document.querySelectorAll(".omikuji-swarm").length).toBeGreaterThan(0);
+    random.mockReturnValue(0.99);
+    fireEvent.click(screen.getByRole("button", { name: "もう一度引く" }));
+    expect(screen.queryByText("クラゲの群れがお祝い中")).toBeNull();
+    expect(document.querySelector(".omikuji-swarm")).toBeNull();
   });
 });

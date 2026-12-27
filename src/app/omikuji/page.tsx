@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Omikuji } from "@/components/omikuji/Omikuji";
 import { getElectionStatus, getTankPageData } from "@/lib/cache/loaders";
+import { siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "クラゲおみくじ",
@@ -27,6 +28,7 @@ export default async function OmikujiPage() {
           <Omikuji
             jellyfishes={data.jellyfishes.map((j) => ({ slug: j.slug, name: j.name, summary: j.summary }))}
             votingOpen={status.kind === "open"}
+            shareUrl={`${siteUrl()}/omikuji`}
           />
         </>
       )}
