@@ -11,7 +11,7 @@ import { parseTank, type TankState } from "./storage";
  * `gen`(世代)は端末ごとの値なので入れない。読むときは保存と同じ `parseTank` で検証する(壊れた値・知らない id・上限超過は捨てる)。
  */
 const VERSION = "2";
-const FLAGS = ["airStone", "weed", "coral", "snow", "rays", "sand", "slow", "showNames"] as const satisfies readonly (keyof TankConfig)[];
+const FLAGS = ["airStone", "weed", "coral", "snow", "rays", "sand", "slow", "showNames", "snowfall"] as const satisfies readonly (keyof TankConfig)[];
 /** 匹数を入れる幅。`id × COUNT_BASE + 匹数`。匹数は 5 匹まで(MAX_EACH)なので、これで足りる */
 const COUNT_BASE = 16;
 

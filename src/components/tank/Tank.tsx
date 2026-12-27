@@ -57,6 +57,12 @@ export function Tank({ picks, order, names, config, onSelectFish, children }: Ta
 
   return (
     <div ref={rootRef} className={`tk-tank tk-${config.shape}${running ? "" : " tk-paused"}`} style={{ background: WATER_INFO[config.water].background }}>
+      {config.water === "aurora" && (
+        <div className="tk-aurora" aria-hidden="true">
+          <i /><i /><i />
+        </div>
+      )}
+
       {config.rays && <div className="tk-rays" aria-hidden="true" />}
 
       {deco.weeds.map((w, i) => (
@@ -67,9 +73,11 @@ export function Tank({ picks, order, names, config, onSelectFish, children }: Ta
         </svg>
       ))}
 
+      {/* 積雪は砂の上、岩と水草より後ろ */}
       {config.sand && (
         <div aria-hidden="true">
           <div className="tk-sand" />
+          {config.snowfall && <div className="tk-drift" />}
           {deco.rocks.map((r, i) => (
             <div key={i} className="tk-rock" style={{ left: pct(r.left), bottom: `${r.bottom}%`, width: pct(r.width), aspectRatio: String(r.aspect) }} />
           ))}
@@ -85,6 +93,8 @@ export function Tank({ picks, order, names, config, onSelectFish, children }: Ta
       ))}
 
       {config.airStone && <div className="tk-stone" style={{ left: pct(deco.stoneLeft) }} aria-hidden="true" />}
+
+      {config.snowfall && !config.sand && <div className="tk-drift" aria-hidden="true" />}
 
       {empty && <div className="tk-empty"><span>まだクラゲがいません</span></div>}
 
@@ -125,6 +135,16 @@ export function Tank({ picks, order, names, config, onSelectFish, children }: Ta
       ))}
       {deco.snow.map((s, i) => (
         <div key={`sn${i}`} className="tk-snow" style={{ left: `${s.left}%`, width: s.size, height: s.size, animationDuration: `${s.duration}s`, animationDelay: `-${s.delay}s` }} aria-hidden="true" />
+      ))}
+
+      {deco.flakes.map((s, i) => (
+        <div key={`fl${i}`} className={s.crystal ? "tk-flake tk-crystal" : "tk-flake"} style={{ left: `${s.left}%`, top: `${s.top}%`, width: s.size, height: s.size, animationDuration: `${s.duration}s`, animationDelay: `-${s.delay}s` }} aria-hidden="true">
+          {s.crystal && (
+            <svg viewBox="-10 -10 20 20">
+              <path d="M0-9V9M-7.8-4.5L7.8 4.5M-7.8 4.5L7.8-4.5M-3-8L0-5L3-8M-3 8L0 5L3 8" />
+            </svg>
+          )}
+        </div>
       ))}
 
       <div className="tk-glass" aria-hidden="true" />

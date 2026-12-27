@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { DEFAULT_TANK_CONFIG, WATER_INFO } from "@/lib/tank/config";
+import { DEFAULT_TANK_CONFIG, WATER_INFO, WINTER_PRESET } from "@/lib/tank/config";
 import { Tank } from "./Tank";
 
 const names = { mizukurage: "ミズクラゲ", akakurage: "アカクラゲ", sakasakurage: "サカサクラゲ" };
@@ -92,5 +92,17 @@ describe("Tank: 見えないあいだは止める", () => {
     } finally {
       Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
     }
+  });
+});
+
+describe("冬の水槽", () => {
+  it("オーロラと雪は、選んだときだけ、飾りとして出る", () => {
+    const { container, rerender } = render(<Tank picks={picks} order={order} names={names} config={DEFAULT_TANK_CONFIG} />);
+    expect(container.querySelector(".tk-aurora, .tk-flake, .tk-drift")).toBeNull();
+    rerender(<Tank picks={picks} order={order} names={names} config={{ ...DEFAULT_TANK_CONFIG, ...WINTER_PRESET }} />);
+    expect(container.querySelector(".tk-aurora")).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelectorAll(".tk-flake").length).toBeGreaterThan(0);
+    expect(container.querySelector(".tk-drift")).not.toBeNull();
+    expect(container.querySelector(".tk-weed")).toBeNull();
   });
 });

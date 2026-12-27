@@ -9,6 +9,7 @@ import {
   WATER_INFO,
   WATER_KEYS,
   DEFAULT_TANK_NAME,
+  WINTER_PRESET,
   type BubbleLevel,
   type TankConfig,
 } from "@/lib/tank/config";
@@ -33,12 +34,13 @@ const SHAPE_ICON: Readonly<Record<(typeof TANK_SHAPES)[number], string>> = {
   tall: "tk-icon-tall",
 };
 
-const TOGGLES: readonly { key: "weed" | "coral" | "sand" | "rays" | "snow"; label: string }[] = [
+const TOGGLES: readonly { key: "weed" | "coral" | "sand" | "rays" | "snow" | "snowfall"; label: string }[] = [
   { key: "weed", label: "水草" },
   { key: "coral", label: "サンゴ" },
   { key: "sand", label: "砂と岩" },
   { key: "rays", label: "光の筋" },
   { key: "snow", label: "マリンスノー" },
+  { key: "snowfall", label: "雪" },
 ];
 
 function Group({ legend, children }: { legend: string; children: ReactNode }) {
@@ -59,6 +61,13 @@ export function SetupStep({ picks, order, names, config, onChange, onWatch, onBa
       </div>
 
       <aside className="card tk-side tk-settings" aria-label="水槽の設定">
+        <Group legend="季節">
+          <button type="button" className="tk-chip" aria-describedby="tank-winter-hint" onClick={() => onChange(WINTER_PRESET)}>
+            冬のおすすめ
+          </button>
+          <p id="tank-winter-hint" className="tk-hint">オーロラの水と雪にして、水草を外します。</p>
+        </Group>
+
         <Group legend="水槽のかたち">
           {TANK_SHAPES.map((s) => (
             <button key={s} type="button" className={config.shape === s ? "tk-opt on" : "tk-opt"} aria-pressed={config.shape === s} onClick={() => onChange({ shape: s })}>
