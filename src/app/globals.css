@@ -874,16 +874,18 @@ body {
   font-weight: 900;
   color: var(--accent-text);
 }
+.omikuji-spot {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font-size: 1.25rem;
+  font-weight: 900;
+}
 .omikuji-name {
   font-size: 1.75rem;
   font-weight: 900;
 }
 .omikuji-message {
   line-height: 1.8;
-}
-.omikuji-note {
-  font-size: 0.875rem;
-  color: var(--muted);
 }
 
 /* 投票一覧ページ */

@@ -5,9 +5,10 @@ test("トップからおみくじを引いて、相棒の投票ページへ進�
   await page.goto("/");
   await page.getByRole("link", { name: "おみくじのページへ" }).click();
   await page.getByRole("button", { name: "おみくじを引く" }).click();
+  const first = await page.locator(".omikuji-name").textContent();
+  await page.getByRole("button", { name: "もう一度引く" }).click();
+  await expect(page.locator(".omikuji-name")).not.toHaveText(first!);
   const name = await page.locator(".omikuji-name").textContent();
-  await page.reload();
-  await expect(page.locator(".omikuji-name")).toHaveText(name!);
   await page.getByRole("link", { name: "相棒に投票する" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(name!);
 });

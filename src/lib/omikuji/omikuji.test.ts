@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { FORTUNES, draw, jstYear, parseDraw } from "./omikuji";
+import { FORTUNES, draw, jstYear } from "./omikuji";
 
 const SLUGS = ["mizu", "tako"];
 
@@ -11,17 +11,13 @@ describe("クラゲおみくじ", () => {
   });
 
   it("乱数の端から端まで、範囲内の相棒と運勢を選ぶ", () => {
-    expect(draw(SLUGS, "2027", () => 0)).toEqual({ year: "2027", slug: "mizu", fortune: 0 });
-    expect(draw(SLUGS, "2027", () => 0.9999)).toEqual({ year: "2027", slug: "tako", fortune: FORTUNES.length - 1 });
+    expect(draw(SLUGS, "2027", undefined, () => 0)).toEqual({ year: "2027", slug: "mizu", fortune: 0 });
+    expect(draw(SLUGS, "2027", undefined, () => 0.9999)).toEqual({ year: "2027", slug: "tako", fortune: FORTUNES.length - 1 });
   });
 
-  it("同じ年の保存は読み戻し、別の年・いないクラゲ・壊れた値は捨てる", () => {
-    const saved = JSON.stringify({ year: "2027", slug: "tako", fortune: 1 });
-    expect(parseDraw(saved, "2027", SLUGS)).toEqual({ year: "2027", slug: "tako", fortune: 1 });
-    expect(parseDraw(saved, "2028", SLUGS)).toBeNull();
-    expect(parseDraw(saved, "2027", ["mizu"])).toBeNull();
-    for (const bad of [null, "", "{", "null", '{"year":"2027","slug":"tako","fortune":99}', '{"year":"2027","slug":"tako","fortune":1.5}']) {
-      expect(parseDraw(bad, "2027", SLUGS)).toBeNull();
-    }
+  it("直前と同じクラゲは続けて出さない(1種しかなければ、それを出す)", () => {
+    expect(draw(SLUGS, "2027", "mizu", () => 0).slug).toBe("tako");
+    expect(draw(SLUGS, "2027", "tako", () => 0.9999).slug).toBe("mizu");
+    expect(draw(["mizu"], "2027", "mizu", () => 0).slug).toBe("mizu");
   });
 });

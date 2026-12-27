@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Omikuji } from "@/components/omikuji/Omikuji";
 import { getElectionStatus, getTankPageData } from "@/lib/cache/loaders";
-import { jstYear } from "@/lib/omikuji/omikuji";
 
 export const metadata: Metadata = {
   title: "クラゲおみくじ",
@@ -28,8 +27,6 @@ export default async function OmikujiPage() {
           <Omikuji
             jellyfishes={data.jellyfishes.map((j) => ({ slug: j.slug, name: j.name, summary: j.summary }))}
             votingOpen={status.kind === "open"}
-            // eslint-disable-next-line react-hooks/purity -- リクエストごとに描くページ
-            serverYear={jstYear(Date.now())}
           />
         </>
       )}
