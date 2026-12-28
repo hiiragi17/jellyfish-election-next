@@ -304,3 +304,23 @@ test("昼・夕方は、一覧のクラゲに濃い縁取りが付き、夜は�
   await expect(card(page, "ミズクラゲ")).toBeVisible();
   expect(await filterOf(), "night は縁取りがない").toBe("none");
 });
+
+for (const theme of THEMES) {
+  test(`冬のおすすめで、オーロラと雪の水槽になる: ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await openWithTheme(page, "/tank", theme);
+    await card(page, "ミズクラゲ").click();
+    await steps(page).getByRole("button", { name: /ととのえる/ }).click();
+    await page.getByRole("button", { name: "冬のおすすめ" }).click();
+    await expect(page.getByRole("button", { name: "雪", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "オーロラ" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".tk-aurora")).toBeVisible();
+    await expect(page.locator(".tk-snowman")).toBeVisible();
+    // 「動きを減らす」設定なので、雪は止まったまま、水槽の中に見える
+    const flake = page.locator(".tk-flake").nth(1);
+    await expect(flake).toBeVisible();
+    expect(await flake.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+    await expectAxeClean(page, theme);
+    await expectNoOverflow(page);
+  });
+}
