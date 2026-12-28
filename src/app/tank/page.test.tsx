@@ -98,5 +98,18 @@ describe("水槽づくりページ", () => {
       // 画像のファイルがある
       expect(existsSync("public/og/tank-shared.png")).toBe(true);
     });
+
+    it.each([
+      ["オーロラ", { water: "aurora" }],
+      ["雪", { snowfall: true }],
+      ["雪だるま", { snowman: true }],
+    ] as const)("メタデータ: 冬の水槽(%s)の共有リンクは、冬の OGP 画像にする", async (_, winter) => {
+      const t = encodeShare({ picks: { mizukurage: 1 }, config: { ...DEFAULT_TANK_CONFIG, ...winter } }, CATALOG)!;
+      const m = await generateMetadata(search(t));
+      const og = m.openGraph?.images as { url: string }[];
+      expect(og.map((i) => i.url)).toEqual(["/og/tank-shared-winter.png"]);
+      expect((m.twitter?.images as { url: string }[]).map((i) => i.url)).toEqual(["/og/tank-shared-winter.png"]);
+      expect(existsSync("public/og/tank-shared-winter.png")).toBe(true);
+    });
   });
 });

@@ -9,6 +9,8 @@ import { SITE_NAME, siteUrl } from "@/lib/site";
 /** 共有リンク用の固定の OGP 画像。作り方は docs/share.md */
 const SHARED_OG_IMAGE = "/og/tank-shared.png";
 const SHARED_OG_ALT = "クラゲ総選挙の水槽が届きました(クラゲが泳ぐ水槽のイラスト)";
+const WINTER_OG_IMAGE = "/og/tank-shared-winter.png";
+const WINTER_OG_ALT = "クラゲ総選挙の冬の水槽が届きました(オーロラと雪の水槽に、クラゲと雪だるまがいるイラスト)";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -35,9 +37,11 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
   if (!shared) return { title: "水槽をつくる", robots: { index: false } };
   const title = tankTitle(shared.config.name);
   const description = `${SITE_NAME}で、クラゲの水槽をつくりました。`;
-  // 水槽ごとの画像は作らず、共有リンク専用の固定の1枚(public/og/tank-shared.png)を使う。
+  // 水槽ごとの画像は作らず、共有リンク専用の固定の画像(ふつう・冬の2枚)を使う。
   // openGraph・twitter はレイアウトの値と浅くマージされる(丸ごと置き換わる)ので、残したい項目も書く
-  const images = [{ url: SHARED_OG_IMAGE, width: 1200, height: 630, alt: SHARED_OG_ALT }];
+  const { water, snowfall, snowman } = shared.config;
+  const winter = water === "aurora" || snowfall || snowman;
+  const images = [{ url: winter ? WINTER_OG_IMAGE : SHARED_OG_IMAGE, width: 1200, height: 630, alt: winter ? WINTER_OG_ALT : SHARED_OG_ALT }];
   return {
     title,
     description,
