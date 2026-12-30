@@ -131,7 +131,10 @@ export type Weed = { left: number; width: number; color1: string; color2: string
 export type Coral = { left: number; width: number; color: string };
 export type Rock = { left: number; bottom: number; width: number; aspect: number };
 
+export type Flake = Bubble & { top: number; crystal: boolean };
+
 export type Decorations = {
+  flakes: Flake[];
   bubbles: Bubble[];
   snow: Bubble[];
   weeds: Weed[];
@@ -140,13 +143,13 @@ export type Decorations = {
   stoneLeft: number;
 };
 
-/** 泡・エアストーンの泡・マリンスノー・水草・サンゴ・岩の位置。まるい水槽は底が狭いので中央寄せ。 */
+/** 泡・エアストーンの泡・マリンスノー・雪・水草・サンゴ・岩の位置。まるい水槽は底が狭いので中央寄せ。 */
 export function decorate(
-  c: Pick<TankConfig, "shape" | "bubbles" | "airStone" | "snow" | "weed" | "coral" | "sand">,
+  c: Pick<TankConfig, "shape" | "bubbles" | "airStone" | "snow" | "snowfall" | "weed" | "coral" | "sand">,
 ): Decorations {
   const round = c.shape === "round";
   const x = (t: number) => (round ? 26 + t * 48 : 3 + t * (92 - 3));
-  const out: Decorations = { bubbles: [], snow: [], weeds: [], corals: [], rocks: [], stoneLeft: round ? 46 : 60 };
+  const out: Decorations = { flakes: [], bubbles: [], snow: [], weeds: [], corals: [], rocks: [], stoneLeft: round ? 46 : 60 };
 
   const nb = c.bubbles === "many" ? 22 : c.bubbles === "some" ? 9 : 0;
   for (let i = 0; i < nb; i++) {
@@ -174,6 +177,25 @@ export function decorate(
         size: 2 + (i % 3),
         duration: 14 + ((i * 5) % 12),
         delay: round1(i * 1.3),
+      });
+    }
+  }
+
+  if (c.snowfall) {
+    for (let i = 0; i < 42; i++) {
+      const crystal = i % 6 === 0;
+      // 横と縦を別々の無理数でずらし、止めたときにも線に並ばないようにする(R2 列)
+      const x2 = (0.5 + i * 0.7548776662) % 1;
+      const y2 = (0.5 + i * 0.5698402909) % 1;
+      out.flakes.push({
+        left: round1(round ? 8 + x2 * 84 : 1 + x2 * 97),
+        // 動きを止めたときは、この高さにそのまま置く
+        top: round1(y2 * 86),
+        size: crystal ? 18 + ((i / 6) % 3) * 5 : 3 + (i % 4),
+        duration: 11 + ((i * 5) % 11),
+        // 落ち始めの位置が横一列にそろわないように、周期の中でばらす
+        delay: round1((((i * i * 7 + i * 3) % 41) / 41) * (11 + ((i * 5) % 11))),
+        crystal,
       });
     }
   }

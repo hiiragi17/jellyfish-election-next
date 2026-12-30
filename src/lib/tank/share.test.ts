@@ -136,3 +136,26 @@ describe("共有の文面", () => {
     expect(tankShareText("  ")).toBe("わたしのクラゲ水槽をつくりました! #クラゲ総選挙");
   });
 });
+
+describe("冬の設定の共有", () => {
+  it("オーロラ・雪・雪だるまが、リンクで行き来できる", () => {
+    const state = { picks: { mizukurage: 1 }, config: { ...DEFAULT_TANK_CONFIG, water: "aurora" as const, snowfall: true, snowman: true, showNames: true } };
+    const decoded = decodeShare(encodeShare(state, CATALOG), CATALOG)!;
+    expect(decoded.config).toEqual(state.config);
+  });
+
+  it("冬の設定を足す前に作ったリンクは、同じ見た目のまま読める", () => {
+    // 形=横長・水=昼の海・泡=すこし・全部の切り替えがオン(255)
+    const old = encodeShare({ picks: { mizukurage: 1 }, config: DEFAULT_TANK_CONFIG }, CATALOG)!.replace(/^2\.\d+\./, "2.041255.");
+    const { config } = decodeShare(old, CATALOG)!;
+    expect(config).toMatchObject({ water: "day", showNames: true, snowfall: false, snowman: false });
+  });
+});
+
+describe("飾りを全部オンにした共有", () => {
+  it("切り替えが全部オン(番号が4桁)でも、リンクを開ける", () => {
+    const config = { ...DEFAULT_TANK_CONFIG, airStone: true, weed: true, coral: true, snow: true, rays: true, sand: true, slow: true, showNames: true, snowfall: true, snowman: true };
+    const decoded = decodeShare(encodeShare({ picks: { mizukurage: 1 }, config }, CATALOG), CATALOG);
+    expect(decoded?.config).toEqual(config);
+  });
+});

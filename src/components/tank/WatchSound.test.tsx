@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TankJellyfish } from "@/lib/tank/page-data";
+import { DEFAULT_TANK_CONFIG } from "@/lib/tank/config";
 import { TankMaker } from "./TankMaker";
+import { WatchStep } from "./WatchStep";
 
 const LIST: TankJellyfish[] = [{ id: 1, slug: "mizukurage", name: "ミズクラゲ", summary: "身近", taxClass: "鉢虫綱", scientificName: null }];
 
@@ -39,9 +41,15 @@ class FakeContext {
     return { getChannelData: () => new Float32Array(400) };
   }
   createBufferSource = node;
-  createBiquadFilter = node;
+  filters: { frequency: { value: number } }[] = [];
+  createBiquadFilter = () => {
+    const f = node();
+    this.filters.push(f as { frequency: { value: number } });
+    return f;
+  };
   createOscillator = node;
   createStereoPanner = node;
+  createDelay = () => ({ ...node(), delayTime: { value: 0 } });
 }
 
 beforeEach(() => {
@@ -93,6 +101,31 @@ describe("「ながめる」の音(#100)", () => {
     expect(created[0].close).toHaveBeenCalled();
     // 戻ると、また音なしから
     fireEvent.click(within(screen.getByRole("navigation", { name: "水槽づくりの手順" })).getByRole("button", { name: /ながめる/ }));
+    expect(screen.getByRole("button", { name: "音を出す" })).toBeInTheDocument();
+  });
+
+  it("雪がオンのときは、水の音の代わりに冬の音(氷の下の海と雪風)を鳴らす", () => {
+    const cutoffs = () => created.at(-1)!.filters.map((f) => f.frequency.value);
+    openWatch();
+    fireEvent.click(screen.getByRole("button", { name: "音を出す" }));
+    expect(cutoffs()).toContain(800);
+    expect(cutoffs()).not.toContain(230);
+
+    const steps = within(screen.getByRole("navigation", { name: "水槽づくりの手順" }));
+    fireEvent.click(steps.getByRole("button", { name: /ととのえる/ }));
+    fireEvent.click(screen.getByRole("button", { name: "冬のおすすめ" }));
+    fireEvent.click(steps.getByRole("button", { name: /ながめる/ }));
+    fireEvent.click(screen.getByRole("button", { name: "音を出す" }));
+    expect(cutoffs()).toContain(230);
+    expect(cutoffs()).not.toContain(800);
+  });
+
+  it("鳴らしている間に雪の設定が変わったら(別のタブからの反映)、止める", () => {
+    const view = (snowfall: boolean) => <WatchStep jellyfishes={LIST} picks={{ mizukurage: 1 }} config={{ ...DEFAULT_TANK_CONFIG, snowfall }} onChange={() => undefined} />;
+    const { rerender } = render(view(false));
+    fireEvent.click(screen.getByRole("button", { name: "音を出す" }));
+    rerender(view(true));
+    expect(created[0].close).toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "音を出す" })).toBeInTheDocument();
   });
 

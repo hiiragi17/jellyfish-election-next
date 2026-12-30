@@ -2,7 +2,7 @@
 export const TANK_SHAPES = ["wide", "round", "tall"] as const;
 export type TankShape = (typeof TANK_SHAPES)[number];
 
-export const WATER_KEYS = ["deep", "night", "sunset", "black", "day"] as const;
+export const WATER_KEYS = ["deep", "night", "sunset", "black", "day", "aurora"] as const;
 export type WaterKey = (typeof WATER_KEYS)[number];
 
 export const BUBBLE_LEVELS = ["none", "some", "many"] as const;
@@ -16,6 +16,9 @@ export type TankConfig = {
   weed: boolean;
   coral: boolean;
   snow: boolean;
+  /** 水に降る雪と、底の積雪(`snow` はマリンスノー)。 */
+  snowfall: boolean;
+  snowman: boolean;
   rays: boolean;
   sand: boolean;
   /** 空なら表示のときに既定の名前になる(`tankTitle`)。 */
@@ -33,6 +36,8 @@ export const DEFAULT_TANK_CONFIG: TankConfig = {
   weed: true,
   coral: false,
   snow: false,
+  snowfall: false,
+  snowman: false,
   rays: true,
   sand: true,
   name: "",
@@ -72,7 +77,12 @@ export const WATER_INFO: Readonly<Record<WaterKey, { label: string; background: 
   sunset: { label: "夕やけ", background: "linear-gradient(180deg,#f59a7a 0%,#a8547e 45%,#2b2459 100%)", glow: 3 },
   black: { label: "ブラックライト", background: "radial-gradient(ellipse at 50% 30%,#3b1e80 0%,#170a3d 60%,#07031a 100%)", glow: 12 },
   day: { label: "昼の海", background: "linear-gradient(180deg,#86d9f0 0%,#3aa5d4 50%,#17608f 100%)", glow: 2 },
+  // 上の緑と紫は、水面の向こうのオーロラ(揺れる光は CSS の .tk-aurora)。見本の丸にも同じ色が出る
+  aurora: { label: "オーロラ", background: "radial-gradient(ellipse at 22% 0%,rgba(77,255,184,.45),transparent 55%),radial-gradient(ellipse at 78% 4%,rgba(138,107,255,.45),transparent 52%),linear-gradient(180deg,#0a1c45 0%,#0b2c55 55%,#040b20 100%)", glow: 8 },
 };
+
+/** 冬のおすすめ。緑の水草は雪に合わないので外す。 */
+export const WINTER_PRESET = { water: "aurora", snowfall: true, snowman: true, weed: false } as const satisfies Partial<TankConfig>;
 
 /** 保存値や入力値を、正しい設定に直す(壊れた値は既定に戻す)。 */
 export function normalizeConfig(input: unknown): TankConfig {
@@ -90,6 +100,8 @@ export function normalizeConfig(input: unknown): TankConfig {
     weed: bool(o.weed, d.weed),
     coral: bool(o.coral, d.coral),
     snow: bool(o.snow, d.snow),
+    snowfall: bool(o.snowfall, d.snowfall),
+    snowman: bool(o.snowman, d.snowman),
     rays: bool(o.rays, d.rays),
     sand: bool(o.sand, d.sand),
     name: typeof o.name === "string" ? truncateName(o.name) : d.name,

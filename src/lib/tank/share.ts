@@ -11,7 +11,7 @@ import { parseTank, type TankState } from "./storage";
  * `gen`(世代)は端末ごとの値なので入れない。読むときは保存と同じ `parseTank` で検証する(壊れた値・知らない id・上限超過は捨てる)。
  */
 const VERSION = "2";
-const FLAGS = ["airStone", "weed", "coral", "snow", "rays", "sand", "slow", "showNames"] as const satisfies readonly (keyof TankConfig)[];
+const FLAGS = ["airStone", "weed", "coral", "snow", "rays", "sand", "slow", "showNames", "snowfall", "snowman"] as const satisfies readonly (keyof TankConfig)[];
 /** 匹数を入れる幅。`id × COUNT_BASE + 匹数`。匹数は 5 匹まで(MAX_EACH)なので、これで足りる */
 const COUNT_BASE = 16;
 
@@ -63,7 +63,7 @@ export function decodeShare(raw: string | null | undefined, catalog: ShareCatalo
   const name = decodeName(encodedName);
   if (name === null) return null;
 
-  const m = /^(\d)(\d)(\d)(\d{1,3})$/.exec(look);
+  const m = /^(\d)(\d)(\d)(\d{1,4})$/.exec(look); // 切り替えが10個で、番号は最大 1023
   if (!m) return null;
   const mask = Number(m[4]);
   const config: Record<string, unknown> = { ...DEFAULT_TANK_CONFIG, name };
