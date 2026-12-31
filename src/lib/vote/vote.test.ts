@@ -286,6 +286,12 @@ describe("投票のブロック", () => {
     expect((await castVote(db, { ...who("v1", "ip2"), jellyfishId: 1 })).ok).toBe(true);
   });
 
+  it("3票を使い切った人には、ブロック中でもふつうと同じ daily_limit を返す", async () => {
+    for (let i = 0; i < DAILY_VOTES; i++) await castVote(db, { ...who("v1"), jellyfishId: 1 });
+    await addVoteBlocks(db, ["ip1"], null);
+    expect(await castVote(db, { ...who("v1"), jellyfishId: 1 })).toEqual({ ok: false, reason: "daily_limit", remaining: 0 });
+  });
+
   it("同じ回線を何度足しても、エラーにならない", async () => {
     await addVoteBlocks(db, ["ip1"], null);
     await expect(addVoteBlocks(db, ["ip1", "ip2"], "控え")).resolves.toBeUndefined();

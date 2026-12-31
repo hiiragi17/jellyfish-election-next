@@ -54,7 +54,8 @@ export async function castVote(db: Db, voter: Voter & { jellyfishId: number }): 
   const { electionId, voterHash, ipHash, jellyfishId } = voter;
   // ブロック中の回線は、上限に達したときと同じ応答にする(ブロックされたと気づいて、回線を替えられにくいように)
   if (await isVoteBlocked(db, ipHash)) {
-    return { ok: false, reason: "ip_limit", remaining: await getRemainingVotes(db, voter) };
+    const remaining = await getRemainingVotes(db, voter);
+    return { ok: false, reason: remaining === 0 ? "daily_limit" : "ip_limit", remaining };
   }
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const inserted = await db.execute(sql`
