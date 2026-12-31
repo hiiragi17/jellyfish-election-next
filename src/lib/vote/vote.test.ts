@@ -299,3 +299,29 @@ describe("投票のブロック", () => {
     expect(parseVoteBlockForm(form)).toMatchObject({ ok: false });
   });
 });
+
+describe("ボット対策", () => {
+  const post = (verifyHuman: (token: unknown) => Promise<boolean>) =>
+    handleVotePost(
+      new Request("http://localhost/api/vote", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jellyfishId: 1, turnstileToken: "t" }),
+      }),
+      { db, secret: SECRET, verifyHuman },
+    );
+
+  it("確認に通らなければ 403 で、票は入らない", async () => {
+    const res = await post(async () => false);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "bot_check" });
+    expect(await db.$count(votes)).toBe(0);
+  });
+
+  it("送られたトークンを確かめて、通れば入る", async () => {
+    const verify = vi.fn(async () => true);
+    expect((await post(verify)).status).toBe(201);
+    expect(verify).toHaveBeenCalledWith("t");
+    expect(await db.$count(votes)).toBe(1);
+  });
+});

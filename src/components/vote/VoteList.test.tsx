@@ -485,3 +485,41 @@ describe("名前でさがす・並べ替え(#140)", () => {
     expect(screen.queryByRole("button", { name: "50音順" })).not.toBeInTheDocument();
   });
 });
+
+describe("VoteList のボット対策", () => {
+  let options: Record<string, (value?: string) => unknown>;
+  const api = (execute: () => void) => ({
+    render: vi.fn((_: HTMLElement, o: typeof options) => {
+      options = o;
+      return "w1";
+    }),
+    execute: vi.fn(execute),
+    reset: vi.fn(),
+    remove: vi.fn(),
+  });
+
+  async function vote(turnstile: ReturnType<typeof api>, ...posts: Array<[number, unknown]>) {
+    vi.stubGlobal("turnstile", turnstile);
+    fetchMock.mockImplementationOnce(() => reply(200, { remaining: 3 }));
+    for (const [status, body] of posts) fetchMock.mockImplementationOnce(() => reply(status, body));
+    render(<VoteList siteUrl="https://example.com" items={ITEMS} turnstileSiteKey="site" />);
+    await waitFor(() => screen.getByText("3"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
+    });
+  }
+
+  it("取ったトークンを付けて投票する", async () => {
+    const turnstile = api(() => options.callback("tok"));
+    await vote(turnstile, [201, { remaining: 2 }]);
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ jellyfishId: 1, turnstileToken: "tok" });
+    expect(turnstile.render).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ sitekey: "site", action: "vote" }));
+  });
+
+  it("確認に失敗したら投票せず、理由を出して、ボタンは押せるままにする", async () => {
+    await vote(api(() => options["error-callback"]()));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(notice()).toHaveTextContent("ロボットでないことの確認ができませんでした");
+    expect(screen.getByRole("button", { name: /^ミズクラゲを応援する/ })).toBeEnabled();
+  });
+});

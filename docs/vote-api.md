@@ -26,4 +26,10 @@
 
 ## 未対応
 - 開始日・終了日の編集や、終了後の画面は #25。ここでは「今日が期間内の回」があれば受け付ける。
-- ボットの対策(Turnstile など)は入れていない。必要になったら別イシューで。
+- コメントには、ボット対策(Turnstile)を入れていない。
+
+## ボット対策(Cloudflare Turnstile)
+- `TURNSTILE_SITE_KEY` と `TURNSTILE_SECRET_KEY` の両方があるときだけ有効。片方でも空なら使わない(ローカル・E2E は空)。
+- 投票のたびにブラウザがトークンを取り、`turnstileToken` として送る。サーバーが Cloudflare で確かめ、通らなければ 403 `{ "error": "bot_check" }`(`src/lib/vote/turnstile.ts`)。IP は Cloudflare の API に送らない。
+- Cloudflare に繋がらないときも断る。投票が全部 `bot_check` になるときは、キーの入れ間違いか Cloudflare の障害を疑う。急ぎで止めるときは、環境変数を消して再デプロイする。
+- 本物のブラウザを操る自動化は通ることがある。

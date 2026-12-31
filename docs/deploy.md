@@ -42,6 +42,7 @@
 | `VOTER_HASH_SECRET` | 長いランダムな文字列 | 別のランダムな文字列 | 本番では**あとから変えない**(変えると、同じ人でも別人扱いになり、その日の票数がリセットされる) |
 | `ADMIN_PASSWORD` | 12文字以上 | 別のもの | docs/admin.md |
 | `SESSION_SECRET` | 32文字以上のランダムな文字列 | 別のもの | docs/admin.md |
+| `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile のキー(任意) | 入れない(ウィジェットに登録したホスト名以外では動かない) | 両方あるときだけボット対策が有効。変えたら再デプロイ。docs/vote-api.md |
 | `NEXT_PUBLIC_SITE_URL` | 入れない | 入れない | 独自ドメインにするときだけ入れる。空なら Vercel の本番ドメインを使う。プレビューでも本番のドメインになるので、プレビューの共有リンク・OGP 画像・サイトマップは本番のサイトを指す(プレビューは自分で試すだけなので、このままにしている) |
 | `DATABASE_DRIVER` | 入れない | 入れない | E2E テスト専用 |
 

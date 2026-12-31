@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { VoteList } from "@/components/vote/VoteList";
 import { getVotePageData } from "@/lib/cache/loaders";
 import { siteUrl } from "@/lib/site";
+import { turnstileSiteKey } from "@/lib/vote/turnstile";
 
 export const metadata: Metadata = { title: "投票する" };
 
@@ -17,7 +18,7 @@ export default async function VotePage() {
       {data.status === "open" ? (
         <>
           <p className="vote-lead">気になるクラゲの「応援する」を押してね。1日3票まで、同じクラゲにも入れられます。</p>
-          <VoteList items={data.items} siteUrl={siteUrl()} />
+          <VoteList items={data.items} siteUrl={siteUrl()} turnstileSiteKey={turnstileSiteKey()} />
         </>
       ) : (
         <p className="vote-lead" role="status">
