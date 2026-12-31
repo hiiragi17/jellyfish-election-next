@@ -286,6 +286,21 @@ describe("投票のブロック", () => {
     expect((await castVote(db, { ...who("v1", "ip2"), jellyfishId: 1 })).ok).toBe(true);
   });
 
+  it("確かめたあと、票を入れる前にブロックされても、票は入らない", async () => {
+    const original = db.execute.bind(db);
+    let blocked = false;
+    vi.spyOn(db, "execute").mockImplementation((async (query: Parameters<typeof original>[0]) => {
+      // 最初の INSERT の直前に、管理画面でブロックされたことにする
+      if (!blocked) {
+        blocked = true;
+        await addVoteBlocks(db, ["ip1"], null);
+      }
+      return original(query);
+    }) as unknown as typeof db.execute);
+    expect(await castVote(db, { ...who("v1"), jellyfishId: 1 })).toEqual({ ok: false, reason: "ip_limit", remaining: 3 });
+    expect(await db.$count(votes)).toBe(0);
+  });
+
   it("3票を使い切った人には、ブロック中でもふつうと同じ daily_limit を返す", async () => {
     for (let i = 0; i < DAILY_VOTES; i++) await castVote(db, { ...who("v1"), jellyfishId: 1 });
     await addVoteBlocks(db, ["ip1"], null);
