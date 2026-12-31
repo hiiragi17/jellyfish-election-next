@@ -1,5 +1,6 @@
 import { Hero } from "@/components/home/Hero";
 import { HowTo } from "@/components/home/HowTo";
+import { OmikujiIntro } from "@/components/home/OmikujiIntro";
 import { PhotoGallery } from "@/components/home/PhotoGallery";
 import { TankIntro } from "@/components/home/TankIntro";
 import { TopRanking } from "@/components/home/TopRanking";
@@ -18,6 +19,7 @@ export default async function Home() {
     <main>
       <Hero status={status} />
       <TopRanking data={ranking} />
+      <OmikujiIntro />
       <TankIntro />
       <PhotoGallery photos={photos} />
       <HowTo />

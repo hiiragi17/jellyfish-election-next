@@ -147,6 +147,27 @@ describe("VoteList", () => {
     }
   });
 
+  it("画面を閉じたら、泡を消すタイマーを残さない(閉じた後に state を更新しない)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      fetchMock.mockImplementationOnce(() => reply(200, { remaining: 3 }));
+      fetchMock.mockImplementationOnce(() => reply(201, { remaining: 2 }));
+      const { unmount } = render(<VoteList siteUrl="https://example.com" items={ITEMS} />);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /^ミズクラゲを応援する/ }));
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(notice()).toHaveTextContent("ミズクラゲに1票入れました!");
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("残り0票のあと、再取得に失敗したら、残りは不明に戻って投票できる", async () => {
     setup(0);
     await waitFor(() => expect(screen.getByRole("button", { name: /^ミズクラゲを応援する/ })).toBeDisabled());

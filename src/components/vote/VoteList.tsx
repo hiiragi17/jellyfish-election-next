@@ -95,6 +95,12 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
   );
   const searching = query.trim() !== "";
   const burstSeq = useRef(0);
+  const burstTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  // 画面を閉じた後に、泡を消すタイマーが動かないようにする
+  useEffect(() => {
+    const timers = burstTimers.current;
+    return () => timers.forEach(clearTimeout);
+  }, []);
 
   // 取得した残り票数を画面に反映する。前回の取得失敗・受付停止の案内は、取れたら消す
   const applyRemaining = useCallback((value: number | "stopped" | null) => {
@@ -157,7 +163,11 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
   function burst(id: number) {
     const key = ++burstSeq.current;
     setBursts((b) => ({ ...b, [id]: key }));
-    setTimeout(() => setBursts((b) => (b[id] === key ? { ...b, [id]: 0 } : b)), BURST_MS);
+    const timer = setTimeout(() => {
+      burstTimers.current.delete(timer);
+      setBursts((b) => (b[id] === key ? { ...b, [id]: 0 } : b));
+    }, BURST_MS);
+    burstTimers.current.add(timer);
   }
 
   async function vote(item: VoteItem) {
