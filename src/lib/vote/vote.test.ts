@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "@/lib/db/testing";
 import { getActiveElection } from "@/lib/db/queries";
 import { elections, jellyfishes, votes } from "@/lib/db/schema";
+import { addVoteBlocks, parseVoteBlockForm } from "./blocks";
 import { castVote, DAILY_VOTES, getRemainingVotes, IP_BURST_CAP, IP_DAILY_CAP } from "./cast";
 import { handleVoteGet, handleVotePost, VOTER_COOKIE } from "./handler";
 import { hashValue } from "./hash";
@@ -274,5 +275,27 @@ describe("GET /api/vote", () => {
       { db, secret: SECRET },
     );
     expect(await res.json()).toEqual({ remaining: 2 });
+  });
+});
+
+describe("投票のブロック", () => {
+  it("ブロック中の回線は ip_limit になり、票が入らない。ほかの回線は入る", async () => {
+    await addVoteBlocks(db, ["ip1"], null);
+    expect(await castVote(db, { ...who("v1"), jellyfishId: 1 })).toEqual({ ok: false, reason: "ip_limit", remaining: 3 });
+    expect(await db.$count(votes)).toBe(0);
+    expect((await castVote(db, { ...who("v1", "ip2"), jellyfishId: 1 })).ok).toBe(true);
+  });
+
+  it("同じ回線を何度足しても、エラーにならない", async () => {
+    await addVoteBlocks(db, ["ip1"], null);
+    await expect(addVoteBlocks(db, ["ip1", "ip2"], "控え")).resolves.toBeUndefined();
+  });
+
+  it("貼り付けは区切りと大文字をならし、重複をまとめる", () => {
+    const form = new FormData();
+    form.set("hashes", `"${"A".repeat(64)}",\n${"a".repeat(64)}\t${"b".repeat(64)}\r\n`);
+    expect(parseVoteBlockForm(form)).toMatchObject({ ok: true, hashes: ["a".repeat(64), "b".repeat(64)], note: null });
+    form.set("hashes", " ");
+    expect(parseVoteBlockForm(form)).toMatchObject({ ok: false });
   });
 });

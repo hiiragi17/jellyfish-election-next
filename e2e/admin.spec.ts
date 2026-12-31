@@ -179,3 +179,28 @@ test.describe("管理画面のアクセシビリティ", () => {
     }
   }
 });
+
+test("投票を断る回線を、ハッシュの貼り付けで足して解除できる", async ({ page }) => {
+  // テストのサーバーの投票者の IP とは一致しないハッシュにする(ほかの投票のテストを止めないため)
+  const hash = "f".repeat(64);
+  await signIn(page);
+  await page.goto("/admin/moderation");
+  await page.getByLabel(/断る回線の ip_hash/).fill(hash);
+  await page.getByLabel("控え").fill("E2E の控え");
+  await page.getByRole("button", { name: "投票を断る" }).click();
+  await expect(page).toHaveURL(/\/admin\/moderation\?done=vote-blocked$/);
+  const row = page.getByRole("row").filter({ hasText: "E2E の控え" });
+  await expect(row).toContainText(hash.slice(0, 12));
+
+  // 一覧に行がある状態でも、スマホ幅ではみ出さず、axe の違反がないこと
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const theme of THEMES) {
+    await openWithTheme(page, "/admin/moderation", theme);
+    await expectNoOverflow(page);
+    await expectAxeClean(page, theme);
+  }
+
+  await row.getByRole("button", { name: /解除/ }).click();
+  await expect(page).toHaveURL(/\/admin\/moderation\?done=unblocked$/);
+  await expect(row).toHaveCount(0);
+});

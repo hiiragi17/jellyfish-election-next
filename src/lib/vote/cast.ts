@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/queries";
 import { rowsOf } from "@/lib/db/rows";
+import { isVoteBlocked } from "./blocks";
 
 /** 1人(Cookie)が1回の選挙で、1日(JST)に入れられる票数。 */
 export const DAILY_VOTES = 3;
@@ -51,6 +52,10 @@ const MAX_ATTEMPTS = 2 * (DAILY_VOTES + IP_DAILY_CAP) + 1;
  */
 export async function castVote(db: Db, voter: Voter & { jellyfishId: number }): Promise<CastResult> {
   const { electionId, voterHash, ipHash, jellyfishId } = voter;
+  // ブロック中の回線は、上限に達したときと同じ応答にする(ブロックされたと気づいて、回線を替えられにくいように)
+  if (await isVoteBlocked(db, ipHash)) {
+    return { ok: false, reason: "ip_limit", remaining: await getRemainingVotes(db, voter) };
+  }
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const inserted = await db.execute(sql`
       insert into votes (election_id, jellyfish_id, voter_hash, ip_hash, voter_slot, ip_slot)

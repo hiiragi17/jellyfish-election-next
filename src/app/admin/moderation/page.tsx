@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { AdminHeader, DoneNotice } from "@/components/admin/AdminHeader";
 import { NgWordForm } from "@/components/admin/NgWordForm";
-import { addNgWord, removeNgWord, unblock } from "@/lib/actions/admin";
+import { VoteBlockForm } from "@/components/admin/VoteBlockForm";
+import { addNgWord, addVoteBlock, removeNgWord, unblock, unblockVote } from "@/lib/actions/admin";
 import { requireAdmin } from "@/lib/admin/auth";
 import { formatCommentDate } from "@/lib/comments/comments";
 import { listBlocks, listNgWords } from "@/lib/comments/moderation";
 import { getDb } from "@/lib/db";
+import { listVoteBlocks } from "@/lib/vote/blocks";
 
 export const metadata: Metadata = { title: "荒らし対策" };
 export const dynamic = "force-dynamic";
@@ -14,11 +16,16 @@ type Props = { searchParams: Promise<{ done?: string | string[] }> };
 
 const KIND_LABEL = { voter: "人(Cookie)", ip: "回線(IP)" } as const;
 
-/** 荒らし対策(#80): NG ワードと、ブロックの一覧・解除。ブロックはコメント一覧から行う。 */
+/** 荒らし対策(#80): NG ワードと、コメントのブロックの一覧・解除。投票を断る回線もここで足し引きする。 */
 export default async function AdminModerationPage({ searchParams }: Props) {
   await requireAdmin();
   const db = getDb();
-  const [{ done }, words, blocks] = await Promise.all([searchParams, listNgWords(db), listBlocks(db)]);
+  const [{ done }, words, blocks, voteBlocks] = await Promise.all([
+    searchParams,
+    listNgWords(db),
+    listBlocks(db),
+    listVoteBlocks(db),
+  ]);
   return (
     <main className="vote-page admin-page">
       <AdminHeader title="荒らし対策" current="moderation" />
@@ -52,7 +59,7 @@ export default async function AdminModerationPage({ searchParams }: Props) {
 
       <section aria-labelledby="block-heading" className="admin-section">
         <h2 id="block-heading" className="admin-section-title">
-          ブロック
+          コメントのブロック
         </h2>
         <p className="admin-hint">
           ブロック中の人・回線からは、コメントを書きこめません。ブロックはコメント一覧の「ブロック」から行います。回線のブロックは、同じ回線を使うほかの人(学校や家族など)も書けなくなるので注意してください。
@@ -86,6 +93,54 @@ export default async function AdminModerationPage({ searchParams }: Props) {
                       <form action={unblock.bind(null, b.id)} className="admin-ops">
                         <button type="submit" className="admin-op">
                           解除<span className="sr-only">({formatCommentDate(b.createdAt)} のブロック)</span>
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="vote-block-heading" className="admin-section">
+        <h2 id="vote-block-heading" className="admin-section-title">
+          投票のブロック
+        </h2>
+        <p className="admin-hint">
+          ここに登録した回線からは、投票できません。すでに入っている票は残ります。回線を替えられると効かず、同じ回線を使うほかの人(学校や家族など)も投票できなくなるので注意してください。
+        </p>
+        <VoteBlockForm action={addVoteBlock} />
+        {voteBlocks.length === 0 ? (
+          <p className="admin-empty">投票を断っている回線はありません。</p>
+        ) : (
+          <div className="admin-table-wrap card">
+            <table className="admin-table" aria-label="投票を断っている回線">
+              <thead>
+                <tr>
+                  <th scope="col">日時</th>
+                  <th scope="col">回線(ハッシュの先頭)</th>
+                  <th scope="col">控え</th>
+                  <th scope="col">
+                    <span className="sr-only">操作</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {voteBlocks.map((b) => (
+                  <tr key={b.id}>
+                    <td className="admin-num">
+                      <time dateTime={b.createdAt.toISOString()}>{formatCommentDate(b.createdAt)}</time>
+                    </td>
+                    <th scope="row">
+                      <code>{b.ipHash.slice(0, 12)}</code>
+                    </th>
+                    <td>{b.note ?? "—"}</td>
+                    <td>
+                      <form action={unblockVote.bind(null, b.id)} className="admin-ops">
+                        <button type="submit" className="admin-op">
+                          解除<span className="sr-only">(回線 {b.ipHash.slice(0, 12)})</span>
                         </button>
                       </form>
                     </td>

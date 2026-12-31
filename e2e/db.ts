@@ -81,6 +81,7 @@ export async function clearModeration(): Promise<void> {
   try {
     await client.query("delete from ng_words");
     await client.query("delete from comment_blocks");
+    await client.query("delete from vote_blocks");
   } finally {
     await client.end();
   }
