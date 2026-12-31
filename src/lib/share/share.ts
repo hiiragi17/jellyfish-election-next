@@ -25,7 +25,7 @@ export function xIntentUrl(text: string, url: string): string {
 
 /** クラゲおみくじの結果を共有するときの文面。 */
 export function omikujiShareText({ year, rank, name }: { year: string; rank: string; name: string }): string {
-  return `${SITE_NAME}のおみくじで、${year}年の運勢は${rank}!相棒は${name} ${HASHTAG}`;
+  return `${SITE_NAME}のおみくじで、${year}年の運勢は${rank}!相棒は${name} ${HASHTAG} #クラゲおみくじ`;
 }
 
 /** 開票結果を共有するときの文面。受付中は「途中経過」、終わった回は「結果」。1位が同票なら全員の名前を並べる。 */

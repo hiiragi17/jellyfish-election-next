@@ -57,7 +57,7 @@ describe("Omikuji", () => {
     fireEvent.click(screen.getByRole("button", { name: "おみくじを引く" }));
     expect(screen.getByText(`「${voiceOf("mizukurage")}」`)).toBeInTheDocument();
     const href = new globalThis.URL(screen.getByRole("link", { name: /Xで共有/ }).getAttribute("href")!);
-    expect(href.searchParams.get("text")).toBe("クラゲ総選挙のおみくじで、2027年の運勢は大吉!相棒はミズクラゲ #クラゲ総選挙");
+    expect(href.searchParams.get("text")).toBe("クラゲ総選挙のおみくじで、2027年の運勢は大吉!相棒はミズクラゲ #クラゲ総選挙 #クラゲおみくじ");
     expect(href.searchParams.get("url")).toBe(`${URL}/2027-0-mizukurage`);
   });
 
