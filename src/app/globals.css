@@ -863,6 +863,13 @@ body {
 .omikuji-card h2 {
   margin: 0;
 }
+.omikuji-waiting {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 8px;
+}
 .omikuji-year {
   display: block;
   font-size: 1rem;

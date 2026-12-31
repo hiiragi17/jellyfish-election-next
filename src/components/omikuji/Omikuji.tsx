@@ -10,6 +10,9 @@ import { encodeResult } from "@/lib/omikuji/result";
 import { voiceOf } from "@/lib/omikuji/voices";
 import { omikujiShareText } from "@/lib/share/share";
 
+// 引く前のかざり。OGP の表紙と同じ3匹
+const WAITING_SLUGS = ["kabutokurage", "mizukurage", "akakurage"] as const;
+
 export type OmikujiJellyfish = { slug: string; name: string; summary: string };
 
 export type OmikujiProps = {
@@ -47,6 +50,11 @@ export function Omikuji({ jellyfishes, votingOpen, shareUrl }: OmikujiProps) {
   if (!result || !partner) {
     return (
       <div className="card omikuji-card">
+        <div className="omikuji-waiting" aria-hidden="true">
+          {WAITING_SLUGS.map((slug) => (
+            <SpeciesKurage key={slug} slug={slug} width={80} />
+          ))}
+        </div>
         <p className="omikuji-year">今年の運試し</p>
         <button type="button" className="btn btn-main" onClick={onDraw}>
           おみくじを引く

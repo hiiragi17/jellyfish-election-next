@@ -33,6 +33,13 @@ describe("Omikuji", () => {
     expect(screen.getByRole("link", { name: "相棒に投票する" })).toHaveAttribute("href", "/vote/mizukurage");
   });
 
+  it("引く前は、かざりのクラゲが3匹いて、引くと相棒の1匹になる", () => {
+    const { container } = render(<Omikuji jellyfishes={jellyfishes} votingOpen shareUrl={URL} />);
+    expect(container.querySelectorAll('.omikuji-waiting[aria-hidden="true"] .sp-kurage')).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "おみくじを引く" }));
+    expect(container.querySelector(".omikuji-waiting")).toBeNull();
+  });
+
   it("もう一度引くと、直前と違うクラゲが出る", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     render(<Omikuji jellyfishes={jellyfishes} votingOpen shareUrl={URL} />);
