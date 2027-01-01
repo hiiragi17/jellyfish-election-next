@@ -7,7 +7,11 @@ import { identify, isJsonRequest, json, type VisitorDeps } from "./visitor";
 
 export { VOTER_COOKIE } from "./visitor";
 
-type Deps = VisitorDeps & { db: Db };
+type Deps = VisitorDeps & {
+  db: Db;
+  /** ボット対策(Turnstile)の確認。使わないときは渡さない */
+  verifyHuman?: (token: unknown) => Promise<boolean>;
+};
 
 /** GET: 今日あと何票入れられるか。 */
 export async function handleVoteGet(req: Request, deps: Deps): Promise<Response> {
@@ -18,7 +22,7 @@ export async function handleVoteGet(req: Request, deps: Deps): Promise<Response>
   return json({ remaining }, 200, [setCookie]);
 }
 
-/** POST: 1票入れる。本文は `{ "jellyfishId": 数値 }`。 */
+/** POST: 1票入れる。本文は `{ "jellyfishId": 数値, "turnstileToken"?: 文字列 }`。 */
 export async function handleVotePost(req: Request, deps: Deps): Promise<Response> {
   // 他サイトのフォームからの送信を防ぐ(JSON はクロスサイトの単純なフォームでは送れない)
   if (!isJsonRequest(req)) {
@@ -40,6 +44,11 @@ export async function handleVotePost(req: Request, deps: Deps): Promise<Response
     .where(eq(jellyfishes.id, jellyfishId))
     .limit(1);
   if (!jelly) return json({ error: "jellyfish_not_found" }, 404);
+
+  // 入力と回を確かめたあとで問い合わせる(トークンは1回しか使えない)
+  if (deps.verifyHuman && !(await deps.verifyHuman((body as { turnstileToken?: unknown }).turnstileToken))) {
+    return json({ error: "bot_check" }, 403);
+  }
 
   const { voterHash, ipHash, setCookie } = identify(req, deps);
   const result = await castVote(deps.db, { electionId: election.id, voterHash, ipHash, jellyfishId });

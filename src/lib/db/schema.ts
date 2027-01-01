@@ -172,6 +172,18 @@ export const commentBlocks = pgTable(
   (t) => [uniqueIndex("comment_blocks_kind_hash_uq").on(t.kind, t.hash)],
 );
 
+/**
+ * 投票を断る回線(不正投票の対策)。`ipHash` は `votes.ip_hash` と同じハッシュで、生の IP は持たない。解除すると行ごと消す。
+ * コメントのブロック(`comment_blocks`)とは別(コメントを止めたいだけの回線の票まで止めないため)。
+ */
+export const voteBlocks = pgTable("vote_blocks", {
+  id: serial("id").primaryKey(),
+  ipHash: text("ip_hash").notNull().unique(),
+  /** 管理画面で見分けるための控え(任意) */
+  note: text("note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type Jellyfish = typeof jellyfishes.$inferSelect;
 export type NewJellyfish = typeof jellyfishes.$inferInsert;
 export type Election = typeof elections.$inferSelect;
@@ -181,3 +193,4 @@ export type NewVote = typeof votes.$inferInsert;
 export type Comment = typeof comments.$inferSelect;
 export type NgWord = typeof ngWords.$inferSelect;
 export type CommentBlock = typeof commentBlocks.$inferSelect;
+export type VoteBlock = typeof voteBlocks.$inferSelect;

@@ -13,6 +13,7 @@ import { msUntilNextJstMidnight, votedTodayStore, type VotedToday } from "@/lib/
 // 既存の import 先(テスト)のために、ここからも出す
 export { msUntilNextJstMidnight };
 import { AnimatedNumber } from "./AnimatedNumber";
+import { useTurnstile } from "./useTurnstile";
 
 export type VoteItem = {
   id: number;
@@ -35,6 +36,8 @@ const MESSAGES = {
   ip_limit: "この回線からの投票が多すぎるため、いまは受け付けられません。",
   no_active_election: "いまは投票を受け付けていません。",
   other: "投票できませんでした。時間をおいて、もう一度試してね。",
+  bot_check: "ロボットでないことの確認ができませんでした。ページを読み込み直して、もう一度試してね。",
+  interactive: "画面の下に出た確認に、こたえてね。",
   sending: "送信中…",
   load_failed: "残りの票数を読み込めませんでした。投票はできます。",
 } as const;
@@ -58,7 +61,19 @@ type Notice = { kind: "ok" | "error"; text: string } | null;
  * `compact` は詳細ページ用。写真と名前のリンクを出さず、残り票・票数・ボタンだけにする。
  * `siteUrl` は共有する詳細ページの絶対 URL を作るのに使う(サーバーで `siteUrl()` を渡す)。
  */
-export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[]; siteUrl: string; compact?: boolean }) {
+export function VoteList({
+  items,
+  siteUrl,
+  compact = false,
+  turnstileSiteKey = null,
+}: {
+  items: VoteItem[];
+  siteUrl: string;
+  compact?: boolean;
+  /** ボット対策(Turnstile)のサイトキー。null なら使わない */
+  turnstileSiteKey?: string | null;
+}) {
+  const { containerRef: turnstileRef, getToken } = useTurnstile(turnstileSiteKey);
   const router = useRouter();
   const countsOf = (list: VoteItem[]) => Object.fromEntries(list.map((i) => [i.id, i.votes]));
   const [counts, setCounts] = useState<Record<number, number>>(() => countsOf(items));
@@ -172,18 +187,31 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
 
   async function vote(item: VoteItem) {
     if (!ready || stopped || pendingId !== null) return;
-    // 日付は、リクエストを送る前に取る(応答が日付をまたいで届いても、送った日の票として数える)
-    const sentDay = votedTodayStore.today();
     setPendingId(item.id);
     // 送信中も、読み上げ用の案内(role="status")に出す。ボタンの名前の変化だけだと、無効になったボタンでは聞き逃されやすい。
     // 完了・失敗の案内に置き換わる
     setNotice({ kind: "ok", text: MESSAGES.sending });
     setCardResult(null);
+    const fail = (text: string) => {
+      setNotice({ kind: "error", text });
+      setCardResult({ id: item.id, kind: "error", text });
+    };
     try {
+      let turnstileToken: string | undefined;
+      if (turnstileSiteKey) {
+        try {
+          turnstileToken = await getToken(() => setNotice({ kind: "ok", text: MESSAGES.interactive }));
+        } catch {
+          fail(MESSAGES.bot_check);
+          return;
+        }
+      }
+      // 日付は、リクエストを送る前に取る(応答が日付をまたいで届いても、送った日の票として数える)
+      const sentDay = votedTodayStore.today();
       const res = await fetch("/api/vote", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ jellyfishId: item.id }),
+        body: JSON.stringify({ jellyfishId: item.id, turnstileToken }),
       });
       const body = (await res.json().catch(() => ({}))) as { remaining?: number; error?: string };
       if (res.status === 201) {
@@ -204,12 +232,10 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
         // 開いたままのページで投票が終わったときも、最初の読み込みのときと同じ受付停止にする(ボタンを押せたままにしない)
         if (body.error === "no_active_election") setStopped(true);
         const known = body.error && body.error in MESSAGES ? (body.error as keyof typeof MESSAGES) : "other";
-        setNotice({ kind: "error", text: MESSAGES[known] });
-        setCardResult({ id: item.id, kind: "error", text: MESSAGES[known] });
+        fail(MESSAGES[known]);
       }
     } catch {
-      setNotice({ kind: "error", text: MESSAGES.other });
-      setCardResult({ id: item.id, kind: "error", text: MESSAGES.other });
+      fail(MESSAGES.other);
     } finally {
       setPendingId(null);
     }
@@ -361,6 +387,7 @@ export function VoteList({ items, siteUrl, compact = false }: { items: VoteItem[
           </li>
         ))}
       </ul>
+      {turnstileSiteKey ? <div ref={turnstileRef} className="vote-turnstile" /> : null}
     </>
   );
 }

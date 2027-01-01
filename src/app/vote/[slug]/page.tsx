@@ -12,6 +12,7 @@ import { getComments, getDetailPageData } from "@/lib/cache/loaders";
 import type { Jellyfish as JellyfishRow } from "@/lib/db/schema";
 import { cheerShareText, jellyfishPageUrl } from "@/lib/share/share";
 import { SITE_NAME, siteUrl } from "@/lib/site";
+import { turnstileSiteKey } from "@/lib/vote/turnstile";
 
 // ビルド時に作り置きしない(データは src/lib/cache/loaders.ts のキャッシュから。書きこむと捨てる)
 export const dynamic = "force-dynamic";
@@ -112,6 +113,7 @@ export default async function JellyfishDetailPage({ params }: Props) {
           <VoteList
             compact
             siteUrl={siteUrl()}
+            turnstileSiteKey={turnstileSiteKey()}
             items={[
               {
                 id: j.id,

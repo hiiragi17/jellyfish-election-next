@@ -1024,6 +1024,14 @@ html:has(.vote-remaining) {
   margin: 12px 0 0;
   font-weight: 700;
 }
+/* Turnstile の確認。一覧の下のほうで押しても見えるように、画面の下に固定する(ふだんは中身がなく見えない) */
+.vote-turnstile {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  z-index: 50;
+  transform: translateX(-50%);
+}
 .vote-notice.is-ok {
   color: var(--accent-text);
 }

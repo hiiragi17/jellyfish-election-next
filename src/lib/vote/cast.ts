@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/queries";
 import { rowsOf } from "@/lib/db/rows";
+import { isVoteBlocked } from "./blocks";
 
 /** 1人(Cookie)が1回の選挙で、1日(JST)に入れられる票数。 */
 export const DAILY_VOTES = 3;
@@ -52,6 +53,12 @@ const MAX_ATTEMPTS = 2 * (DAILY_VOTES + IP_DAILY_CAP) + 1;
 export async function castVote(db: Db, voter: Voter & { jellyfishId: number }): Promise<CastResult> {
   const { electionId, voterHash, ipHash, jellyfishId } = voter;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    // ブロック中の回線は、上限に達したときと同じ応答にする(ブロックされたと気づいて、回線を替えられにくいように)。
+    // 再試行のあいだに登録されることもあるので、毎回確かめる
+    if (await isVoteBlocked(db, ipHash)) {
+      const remaining = await getRemainingVotes(db, voter);
+      return { ok: false, reason: remaining === 0 ? "daily_limit" : "ip_limit", remaining };
+    }
     const inserted = await db.execute(sql`
       insert into votes (election_id, jellyfish_id, voter_hash, ip_hash, voter_slot, ip_slot)
       select ${electionId}, ${jellyfishId}, ${voterHash}, ${ipHash}, slots.voter_slot, slots.ip_slot
@@ -64,6 +71,7 @@ export async function castVote(db: Db, voter: Voter & { jellyfishId: number }): 
       ) slots
       where slots.voter_slot is not null
         and slots.ip_slot is not null
+        and not exists (select 1 from vote_blocks where ip_hash = ${ipHash})
         and (select count(*) from votes where ip_hash = ${ipHash} and created_at > now() - interval '1 minute') < ${IP_BURST_CAP}
       on conflict do nothing
       returning id

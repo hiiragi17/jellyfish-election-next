@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "@/lib/db/testing";
-import { commentBlocks, comments, elections, jellyfishes, ngWords, votes } from "@/lib/db/schema";
+import { commentBlocks, comments, elections, jellyfishes, ngWords, voteBlocks, votes } from "@/lib/db/schema";
 import { ADMIN_COOKIE, createSessionToken } from "@/lib/admin/session";
 import { updateTag } from "next/cache";
 
@@ -23,6 +23,7 @@ vi.mock("next/navigation", () => ({
 
 import {
   addNgWord,
+  addVoteBlock,
   blockAuthor,
   login,
   logout,
@@ -32,6 +33,7 @@ import {
   saveElection,
   saveJellyfish,
   unblock,
+  unblockVote,
 } from "./admin";
 
 const config = { password: "correct horse battery", secret: "s".repeat(32) };
@@ -252,5 +254,31 @@ describe("荒らし対策(#80)", () => {
     signIn();
     await expect(blockAuthor(999, "voter")).rejects.toThrow("REDIRECT:/admin/comments?done=missing");
     expect(await db.$count(commentBlocks)).toBe(0);
+  });
+});
+
+describe("投票のブロック", () => {
+  const hash = "a".repeat(64);
+
+  it("ログインしていなければ、足せないし解除もできない", async () => {
+    await expect(addVoteBlock({}, fd({ hashes: hash, note: "" }))).rejects.toThrow("REDIRECT:/admin/login");
+    await expect(unblockVote(1)).rejects.toThrow("REDIRECT:/admin/login");
+    expect(await db.$count(voteBlocks)).toBe(0);
+  });
+
+  it("貼り付けたハッシュをまとめて足し、解除できる。形が違えば何も足さない", async () => {
+    signIn();
+    const bad = await addVoteBlock({}, fd({ hashes: `${hash}\n203.0.113.5`, note: "控え" }));
+    expect(bad.errors?.hashes).toBeTruthy();
+    expect(bad.values).toEqual({ hashes: `${hash}\n203.0.113.5`, note: "控え" });
+    expect(await db.$count(voteBlocks)).toBe(0);
+
+    await expect(addVoteBlock({}, fd({ hashes: `${hash}\n${"b".repeat(64)}`, note: "控え" }))).rejects.toThrow(
+      "REDIRECT:/admin/moderation?done=vote-blocked",
+    );
+    const rows = await db.select().from(voteBlocks);
+    expect(rows.map((r) => r.note)).toEqual(["控え", "控え"]);
+    await expect(unblockVote(rows[0].id)).rejects.toThrow("REDIRECT:/admin/moderation?done=unblocked");
+    expect(await db.$count(voteBlocks)).toBe(1);
   });
 });

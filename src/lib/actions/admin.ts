@@ -31,6 +31,7 @@ import {
   type BlockKind,
 } from "@/lib/comments/moderation";
 import { getDb } from "@/lib/db";
+import { addVoteBlocks, parseVoteBlockForm, removeVoteBlock } from "@/lib/vote/blocks";
 
 /**
  * 管理画面(#13)の Server Actions。誰でも直接呼べる API と同じなので、ログインの確認は各関数の最初で必ずする。
@@ -142,6 +143,28 @@ export async function removeNgWord(id: number): Promise<void> {
 export async function unblock(id: number): Promise<void> {
   await ensureAdmin();
   await deleteBlock(getDb(), id);
+  redirect("/admin/moderation?done=unblocked");
+}
+
+export type VoteBlockState = { errors?: { hashes?: string; note?: string }; values?: { hashes: string; note: string } };
+
+/** 投票を断る回線を、ハッシュの貼り付けでまとめて足す */
+export async function addVoteBlock(_prev: VoteBlockState, formData: FormData): Promise<VoteBlockState> {
+  await ensureAdmin();
+  const parsed = parseVoteBlockForm(formData);
+  if (!parsed.ok) return { errors: parsed.errors, values: parsed.values };
+  try {
+    await addVoteBlocks(getDb(), parsed.hashes, parsed.note);
+  } catch (error) {
+    console.error("投票のブロックを保存できませんでした", error);
+    return { errors: { hashes: SAVE_FAILED }, values: parsed.values };
+  }
+  redirect("/admin/moderation?done=vote-blocked");
+}
+
+export async function unblockVote(id: number): Promise<void> {
+  await ensureAdmin();
+  await removeVoteBlock(getDb(), id);
   redirect("/admin/moderation?done=unblocked");
 }
 

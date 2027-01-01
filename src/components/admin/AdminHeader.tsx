@@ -36,6 +36,7 @@ const DONE_MESSAGES: Record<string, string> = {
   deleted: "削除しました。",
   blocked: "ブロックし、その人(回線)のコメントを削除しました。",
   unblocked: "ブロックを解除しました。",
+  "vote-blocked": "その回線からの投票を断るようにしました。",
   missing: "対象のコメントが見つからなかったため、ブロックできませんでした(ほかの画面で消された可能性があります)。",
 };
 

@@ -5,6 +5,7 @@ import { THEME_STORAGE_KEY } from "@/lib/theme/resolve";
 import { TANK_STORAGE_KEY } from "@/lib/tank/storage";
 import { IP_BURST_CAP, IP_DAILY_CAP } from "@/lib/vote/cast";
 import { VOTER_COOKIE } from "@/lib/vote/handler";
+import { turnstileSiteKey } from "@/lib/vote/turnstile";
 
 export const metadata: Metadata = {
   title: "プライバシーポリシー",
@@ -39,8 +40,23 @@ export default function PrivacyPage() {
           同じ回線からの大量の投票を止めるために、投票のときの IP アドレスを使います(1分に{IP_BURST_CAP}票、1日に
           {IP_DAILY_CAP}票まで)。学校などで1つの回線を大勢で使う場合を考えて、上限は1人分より多くしています。
           コメントも同じように、1つの回線から1時間に{IP_HOURLY_CAP}件までにしています。
+          不正な投票が見つかった回線は、投票できないようにすることがあります。そのために、その IP アドレスのハッシュを、解除するまで保存します。
         </p>
       </section>
+
+      {turnstileSiteKey() ? (
+        <section className="legal-section">
+          <h2>ボット対策</h2>
+          <p>
+            自動の投票を防ぐために、投票のページでは Cloudflare の Turnstile を使います。お使いのブラウザが Cloudflare
+            に直接つながり、IP アドレスやブラウザの情報などが Cloudflare に送られます。くわしくは
+            <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noreferrer">
+              Cloudflare のプライバシーポリシー
+            </a>
+            をご覧ください。
+          </p>
+        </section>
+      ) : null}
 
       <section className="legal-section">
         <h2>コメント</h2>
